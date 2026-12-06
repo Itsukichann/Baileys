@@ -104,6 +104,21 @@ export type BaileysEventMap = {
 		messageTimestamp?: number
 	}
 
+	'limit-sharing.update': {
+		id: string
+		author: string
+		action: 'on' | 'off'
+		trigger?: number | string
+		update_time?: number
+	}
+	'community-owner.update': {
+		id: string
+		author: string
+		user: string
+		new_role: string
+		update_time?: number
+	}
+
 	'blocklist.set': { blocklist: string[] }
 	'blocklist.update': { blocklist: string[]; type: 'add' | 'remove' }
 

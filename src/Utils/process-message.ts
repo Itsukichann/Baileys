@@ -648,6 +648,22 @@ const processMessage = async (
 				}
 
 				break
+			case proto.Message.ProtocolMessage.Type.LIMIT_SHARING:
+				const limitSharing = protocolMsg.limitSharing
+				const limitSharingSettingTimestamp = limitSharing?.limitSharingSettingTimestamp
+				ev.emit('limit-sharing.update', {
+					id: message.key.remoteJid!,
+					author: areJidsSameUser(message.key.remoteJid!, protocolMsg.key?.remoteJid ?? undefined)
+						? jidNormalizedUser(meId)
+						: message.key.remoteJid!,
+					action: limitSharing?.sharingLimited ? 'on' : 'off',
+					trigger: limitSharing?.trigger ?? undefined,
+					update_time:
+						limitSharingSettingTimestamp !== undefined && limitSharingSettingTimestamp !== null
+							? toNumber(limitSharingSettingTimestamp)
+							: undefined
+				})
+				break
 			case proto.Message.ProtocolMessage.Type.LID_MIGRATION_MAPPING_SYNC:
 				const encodedPayload = protocolMsg.lidMigrationMappingSyncMessage?.encodedMappingPayload!
 				const { pnToLidMappings, chatDbMigrationTimestamp } =

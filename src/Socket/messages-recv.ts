@@ -101,6 +101,21 @@ type ReachoutTimelockNotificationPayload = {
 	time_enforcement_ends?: string
 }
 
+type GroupPropChangePayload = {
+	updated_by?: { id?: string; pn?: string }
+	properties?: {
+		member_link_mode?: string
+		limit_sharing?: { limit_sharing_enabled?: boolean; limit_sharing_trigger?: number | string }
+	}
+	update_time?: number
+}
+
+type CommunityOwnerChangePayload = {
+	updated_by?: { id?: string; pn?: string }
+	role_updates?: { user?: { pn?: string; jid?: string }; new_role?: string }[]
+	update_time?: number
+}
+
 const ENFORCEMENT_TYPE_VALUES = new Set<string>(Object.values(ReachoutTimelockEnforcementType))
 
 function isValidEnforcementType(value: string | undefined): value is ReachoutTimelockEnforcementType {
@@ -257,6 +272,8 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 				return
 			}
 
+			const id = jidNormalizedUser(node.attrs.from)
+
 			logger.debug({ opName }, 'processing mex notification')
 
 			switch (opName) {
@@ -287,6 +304,60 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 				case 'NewsletterResponseStateUpdate':
 					await handleLegacyMexNewsletterNotification(node)
 					break
+
+				case 'NotificationGroupMemberLinkPropertyUpdate': {
+					const payload = data.xwa2_notify_group_on_prop_change as GroupPropChangePayload | undefined
+					if (!payload) {
+						logger.warn('group member-link notification missing payload')
+						break
+					}
+
+					ev.emit('groups.update', [
+						{
+							id,
+							author: payload.updated_by?.id,
+							member_link_mode: payload.properties?.member_link_mode
+						}
+					])
+					break
+				}
+
+				case 'NotificationGroupLimitSharingPropertyUpdate': {
+					const payload = data.xwa2_notify_group_on_prop_change as GroupPropChangePayload | undefined
+					if (!payload) {
+						logger.warn('group limit-sharing notification missing payload')
+						break
+					}
+
+					const author = payload.updated_by?.pn || payload.updated_by?.id || ''
+					ev.emit('limit-sharing.update', {
+						id,
+						author,
+						action: payload.properties?.limit_sharing?.limit_sharing_enabled ? 'on' : 'off',
+						trigger: payload.properties?.limit_sharing?.limit_sharing_trigger,
+						update_time: payload.update_time
+					})
+					break
+				}
+
+				case 'NotificationCommunityOwnerUpdate': {
+					const payload = data.xwa2_notify_group_on_participants_roles_change as CommunityOwnerChangePayload | undefined
+					const roleUpdate = payload?.role_updates?.[0]
+					if (!payload || !roleUpdate) {
+						logger.warn('community owner notification missing payload')
+						break
+					}
+
+					const author = payload.updated_by?.pn || payload.updated_by?.id || ''
+					ev.emit('community-owner.update', {
+						id,
+						author,
+						user: roleUpdate.user?.pn || roleUpdate.user?.jid || '',
+						new_role: roleUpdate.new_role || '',
+						update_time: payload.update_time
+					})
+					break
+				}
 
 				default:
 					logger.debug({ opName }, 'unhandled mex notification')

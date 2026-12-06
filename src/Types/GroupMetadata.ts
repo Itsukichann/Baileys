@@ -44,6 +44,8 @@ export interface GroupMetadata {
 	announce?: boolean
 	/** is set when the group also allows members to add participants */
 	memberAddMode?: boolean
+	/** how members may be added via invite link, from group property updates */
+	member_link_mode?: string
 	/** Request approval to join the group */
 	joinApprovalMode?: boolean
 	/** is this a community */
