@@ -39,7 +39,7 @@ const tryLocalBuild = () => {
 	}
 
 	// A local build runs on the user's own machine, so target-cpu=native
-	// is correct here (the R-5 hardware-crypto ruling); only the shipped
+	// is correct here (hardware crypto uses the native CPU features); only the shipped
 	// prebuilds use the portable baseline.
 	const build = spawnSync('cargo', ['build', '--release'], {
 		cwd: nativeDir,

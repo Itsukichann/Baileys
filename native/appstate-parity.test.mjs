@@ -1,4 +1,4 @@
-// R-7 parity harness: Rust app-state engine (bridge) vs the TS pipeline
+// Parity harness: Rust app-state engine (bridge) vs the TS pipeline
 // (decodePatches / decodeSyncdSnapshot from src/Utils/chat-utils.ts).
 //
 // Fixtures are built through the TS pipeline itself: valid snapshots and

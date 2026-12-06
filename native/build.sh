@@ -6,7 +6,7 @@
 set -e
 cd "$(dirname "$0")"
 . "$HOME/.cargo/env"
-# R-5 ruling (Phase 6 log): build for the CPU that runs the addon.
+# Build for the CPU that runs the addon.
 # With the generic x86-64 target the aes/sha2 crates fall back to
 # software backends; target-cpu=native enables AES-NI/SHA-NI, which is
 # what the design's §10.5 hardware-crypto gate assumes. This script is
@@ -17,7 +17,7 @@ cd "$(dirname "$0")"
 # build and must NEVER copy this: they use the plain x86-64-v2 baseline
 # with NO static target features. Static +aes/+sha disables the
 # crates' runtime CPU detection (it compiles to constant-true) and the
-# binary then SIGILLs on CPUs without SHA-NI/AES-NI (Phase 13 defect,
+# binary then SIGILLs on CPUs without SHA-NI/AES-NI (a known defect,
 # see IMPLEMENTATION_LOG.md); the prebuild instead lets the crates
 # detect hardware support at runtime.
 RUSTFLAGS="-C target-cpu=native" cargo build --release

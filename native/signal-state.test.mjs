@@ -1,4 +1,4 @@
-// R-4 state + bounds harness: sender-key record import/export round
+// State + bounds harness: sender-key record import/export round
 // trips between the Rust core and the TS store, the LID cache bound,
 // and the flag-off fallback contract.
 //   node native/signal-state.test.mjs

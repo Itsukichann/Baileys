@@ -1,4 +1,4 @@
-// R-8 parity harness: Rust compression utilities (bridge) vs Node zlib.
+// Parity harness: Rust compression utilities (bridge) vs Node zlib.
 //
 // Cross-implementation compatibility is the contract: Node-deflated
 // bytes must inflate through Rust, Rust-deflated bytes must inflate

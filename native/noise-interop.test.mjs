@@ -1,4 +1,4 @@
-// Interop + certificate-verification harness for R-2 (Noise in Rust).
+// Interop + certificate-verification harness (Noise in Rust).
 // Run AFTER `npm run build` and the native build (native/build.sh):
 //   node native/noise-interop.test.mjs
 //
@@ -38,8 +38,8 @@ for (const fn of [
 ]) {
 	assert.equal(typeof native[fn], 'function', `native must export ${fn}`)
 }
-// The Vec-returning exports were removed in the into-buffer retrofit:
-// returning a Vec through napi costs ~3 us/KB (R-3 measurement). The
+// The Vec-returning exports were removed (into-pattern):
+// returning a Vec through napi costs ~3 us/KB (measured). The
 // stateful noise ops cannot be re-run for sizing (counters advance),
 // so a too-small buffer leaves the result stashed in the core and
 // noisePendingSize reports its exact length for the one retry.

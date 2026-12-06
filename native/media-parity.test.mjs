@@ -1,4 +1,4 @@
-// R-5 parity harness: Rust media crypto (bridge) vs the TS media path.
+// Parity harness: Rust media crypto (bridge) vs the TS media path.
 //
 // Reference = Baileys' own TS semantics, reproduced from
 // src/Utils/messages-media.ts:

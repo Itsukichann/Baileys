@@ -1,4 +1,4 @@
-// R-6 parity harness: Rust history-sync processor (bridge) vs the TS
+// Parity harness: Rust history-sync processor (bridge) vs the TS
 // pipeline (zlib inflate + proto.HistorySync.decode +
 // processHistoryMessage from src/Utils/history.ts).
 //
@@ -6,7 +6,7 @@
 // HistorySync objects encoded with WAProto and compressed with zlib —
 // no live WhatsApp account is involved. Equivalence is checked on a
 // canonicalized deep-equal (Long -> string, Uint8Array -> hex,
-// undefined dropped, keys sorted), the same canon as the R-3 harness.
+// undefined dropped, keys sorted), the same canon as the proto-parity harness.
 //
 //   BAILEYS_HYBRID_HISTORY=1 node native/history-parity.test.mjs
 import assert from 'node:assert'

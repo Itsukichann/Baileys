@@ -1,4 +1,4 @@
-// Byte-parity harness for R-1: Rust WABinary codec vs the TS codec.
+// Byte-parity harness: Rust WABinary codec vs the TS codec.
 // Run AFTER `npm run build` and the native build (native/build.sh):
 //   node native/codec-parity.test.mjs
 // For every fixture: TS encode === Rust encode (byte-for-byte), TS decode
@@ -15,14 +15,14 @@ const bridge = require('../lib/Hybrid/bridge.js')
 for (const fn of ['encodeNodeStanzaInto', 'encodeNodeStanzaSize', 'decodeNodeStanzaInto', 'decodeNodeStanzaSize']) {
 	assert.equal(typeof native[fn], 'function', `native must export ${fn}`)
 }
-// The Vec-returning exports were removed in the into-buffer retrofit:
-// returning a Vec through napi costs ~3 us/KB (R-3 measurement).
+// The Vec-returning exports were removed (into-pattern):
+// returning a Vec through napi costs ~3 us/KB (measured).
 assert.equal(native.encodeNodeStanza, undefined, 'encodeNodeStanza must be removed (into-pattern only)')
 assert.equal(native.decodeNodeStanza, undefined, 'decodeNodeStanza must be removed (into-pattern only)')
 assert.equal(typeof bridge.flattenNode, 'function', 'bridge must export flattenNode')
 assert.equal(typeof bridge.unflattenNode, 'function', 'bridge must export unflattenNode')
 
-// The R-3 into-contract, as the bridge applies it: caller-provided
+// The into-contract, as the bridge applies it: caller-provided
 // output buffer, 0 = too small, exact *Size query, one retry.
 const callInto = (intoFn, sizeFn, input, estimate) => {
 	let out = Buffer.alloc(Math.max(estimate, 64))
@@ -42,7 +42,7 @@ const decodeNodeStanza = (stanza) =>
 const payload = (n) => new Uint8Array(n).map((_, i) => i % 251)
 const jid = (u) => `${u}@s.whatsapp.net`
 
-// Same node builders as bench/codec-bench.mjs (the Task 0 fixtures).
+// Same node builders as bench/codec-bench.mjs (the baseline fixtures).
 const encChild = (user) => ({
 	tag: 'to',
 	attrs: { jid: jid(user) },

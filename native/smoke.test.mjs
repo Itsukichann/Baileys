@@ -1,4 +1,4 @@
-// Smoke test for the Task 1 native bridge skeleton.
+// Smoke test for the native bridge.
 // Run AFTER `npm run build` and the native build (see native/build.sh):
 //   node native/smoke.test.mjs
 // Exits non-zero on the first failed assertion.

@@ -1,4 +1,4 @@
-// R-3 parity harness: Rust WAProto encode/decode (through the bridge)
+// Parity harness: Rust WAProto encode/decode (through the bridge)
 // vs protobufjs (the WAProto static build), byte-for-byte on encode and
 // structural on decode, incl. unknown-field preservation through the
 // Rust path. Run after `npm run build`:

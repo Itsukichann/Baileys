@@ -1,4 +1,4 @@
-// Generate the R-3 protobuf schema tables from WAProto/WAProto.proto:
+// Generate the protobuf schema tables from WAProto/WAProto.proto:
 //   native/src/protoschema.rs   (Rust: field id -> wire category, per type)
 //   src/Hybrid/proto-schema.ts   (TS: field metadata + enum tables for the
 //                                 bridge flatten/unflatten walks)
@@ -150,8 +150,8 @@ const resolve = (typeName, scopeName) => {
 }
 
 // --- closure from the hot-path roots ----------------------------------------
-// Hot-path roots per design R-3 (Message, WebMessageInfo, HandshakeMessage,
-// ClientPayload) plus the app-state Syncd family (R-7's types; the R-3
+// Hot-path roots (Message, WebMessageInfo, HandshakeMessage,
+// ClientPayload) plus the app-state Syncd family (the
 // fixture corpus includes app-state shapes, and the closure is generated
 // once for both).
 const ROOTS = ['Message', 'WebMessageInfo', 'HandshakeMessage', 'ClientPayload', 'SyncdRecord', 'SyncdSnapshot', 'SyncdPatch', 'SyncdMutations']

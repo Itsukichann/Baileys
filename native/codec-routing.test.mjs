@@ -1,9 +1,9 @@
-// R-1 tidy-up + into-buffer retrofit: routing tests for the
+// Routing tests for the
 // size-thresholded hybrid codec. Encode routes to Rust only at/above
 // the measured crossover (flattened WBF1 bytes >=
 // BAILEYS_HYBRID_CODEC_MIN_BYTES, default 512); decode routes to Rust
 // only at/above BAILEYS_HYBRID_CODEC_DECODE_MIN_BYTES, whose default
-// keeps decode on the TS codec unless the retrofit measurement moves
+// keeps decode on the TS codec unless a re-measurement moves
 // it. Run after `npm run build`:
 //   node native/codec-routing.test.mjs
 process.env.BAILEYS_HYBRID_CODEC = '1'
@@ -48,7 +48,7 @@ assert.equal(stats.rustEncode, 0, 'small node must not route to Rust')
 assert.equal(stats.tsEncode, 1, 'small node must count as TS encode')
 
 // 2. large node -> Rust path, byte-identical output
-// (Fase 10: lib/WABinary's encodeBinaryNode is itself wired to the
+// (lib/WABinary's encodeBinaryNode is itself wired to the
 // bridge, so routing stats are captured before the reference encode —
 // the reference call would take the same Rust route and count again.)
 resetCodecRoutingStats()
@@ -59,8 +59,8 @@ assert.equal(stats.tsEncode, 0, 'large node must not use TS encode')
 assert.ok(bigOut.equals(encodeBinaryNode(fanout64)), 'large node output must equal TS encode')
 
 // 3. decode stays on the TS path under the default decode threshold
-// (MAX_SAFE_INTEGER — the R-1 ruling), even for a large stanza.
-// The stanza is built before the reset: with the Fase 10 wiring the
+// (MAX_SAFE_INTEGER — the unreachable default), even for a large stanza.
+// The stanza is built before the reset: with the wiring in place, the
 // lib encoder itself routes to Rust and would count as a rustEncode.
 const stanza = encodeBinaryNode(fanout64)
 resetCodecRoutingStats()
@@ -107,7 +107,7 @@ assert.equal(stats.tsEncode, 1)
 delete process.env.BAILEYS_HYBRID_CODEC_MIN_BYTES
 
 // 6. native error on a large node -> TS fallback, still byte-identical.
-// Since the Fase 10 wiring, the bridge wrapper's TS fallback is the
+// Since the wiring landed, the bridge wrapper's TS fallback is the
 // wired lib encoder, which makes its own native attempt before
 // completing on TS — so one wrapper call counts 2 native fallbacks
 // (the direct attempt + the wired fallback's attempt) and 1 TS

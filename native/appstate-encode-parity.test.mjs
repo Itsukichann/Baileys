@@ -1,7 +1,7 @@
-// R-7 tidy-up parity harness: Rust app-state patch ENCODING (bridge
+// Parity harness: Rust app-state patch ENCODING (bridge
 // encodeAppStatePatchHybrid) vs the TS encoder (encodeSyncdPatch from
 // src/Utils/chat-utils.ts), plus cross-decoding of the produced
-// patches through BOTH decoders (TS decodePatches and the R-7 Rust
+// patches through BOTH decoders (TS decodePatches and the Rust
 // engine).
 //
 // Nondeterminism, identified and controlled: encodeSyncdPatch's only
@@ -23,7 +23,7 @@
 // snapshotMac — diverges from what any decoder computes. Both
 // decoders must agree with each other on such a patch and both must
 // flag the mismatch, judged by an independent Node-crypto HMAC
-// oracle (the same construction as the R-7 decode harness).
+// oracle (the same construction as the decode harness).
 //
 //   BAILEYS_HYBRID_APPSTATE=1 node native/appstate-encode-parity.test.mjs
 import assert from 'node:assert'

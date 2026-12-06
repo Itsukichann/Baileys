@@ -1,4 +1,4 @@
-// R-3 routing + failure behaviour: flag gating, size thresholds,
+// Routing + failure behaviour: flag gating, size thresholds,
 // unknown-field routing override, native-error fallback, and malformed
 // input handling (structured errors, never a crash — design §11).
 // Run after `npm run build`: node native/proto-routing.test.mjs
@@ -31,8 +31,8 @@ assert.ok(encodeProtoHybrid('Message', big).equals(tsEnc(big)))
 assert.strictEqual(getProtoRoutingStats().tsEncode, 1)
 assert.strictEqual(getProtoRoutingStats().rustEncode, 0)
 
-// 2. flag on, default thresholds: everything -> TS (Phase 4 measured
-//    ruling: no crossover in the realistic size range; see bridge.ts)
+// 2. flag on, default thresholds: everything -> TS (measured:
+//    no crossover in the realistic size range; see bridge.ts)
 process.env.BAILEYS_HYBRID_PROTO = '1'
 resetProtoRoutingStats()
 assert.ok(encodeProtoHybrid('Message', small).equals(tsEnc(small)))

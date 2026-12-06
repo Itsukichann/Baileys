@@ -1,4 +1,4 @@
-// R-4 interop harness (TDD): the Rust Signal implementation (via the
+// Interop harness: the Rust Signal implementation (via the
 // hybrid bridge, wacore-libsignal) and Baileys' JS libsignal stack must
 // carry the same conversations. Ciphertext bytes are NOT compared
 // (Signal is randomized); correctness is cross-decrypt success,
