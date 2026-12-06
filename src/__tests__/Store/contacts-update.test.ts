@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events'
-import { makeInMemoryStore, type InMemoryStoreSocket } from '../../Store/make-in-memory-store'
+import { type InMemoryStoreSocket, makeInMemoryStore } from '../../Store/make-in-memory-store'
 import type { BaileysEventEmitter } from '../../Types'
 import type { GroupMetadata } from '../../Types/GroupMetadata'
 import type { ILogger } from '../../Utils/logger'
@@ -62,11 +62,17 @@ describe('contacts.update merges payloads and skips unknown contacts', () => {
 		])
 		// imgUrl:'removed' is the only observable non-merge effect of a
 		// known-contact update, so it is the probe for "was this update reached".
-		ev.emit('contacts.update', [{ id: unknown, imgUrl: 'removed' }, { id: jidA, imgUrl: 'removed' }])
+		ev.emit('contacts.update', [
+			{ id: unknown, imgUrl: 'removed' },
+			{ id: jidA, imgUrl: 'removed' }
+		])
 		await flush()
 		expect(store.contacts[jidA]?.imgUrl).toBeUndefined()
 		// Control: same two updates, known contact first.
-		ev.emit('contacts.update', [{ id: jidB, imgUrl: 'removed' }, { id: unknown, imgUrl: 'removed' }])
+		ev.emit('contacts.update', [
+			{ id: jidB, imgUrl: 'removed' },
+			{ id: unknown, imgUrl: 'removed' }
+		])
 		await flush()
 		expect(store.contacts[jidB]?.imgUrl).toBeUndefined()
 	})
@@ -77,6 +83,7 @@ describe('contacts.update merges payloads and skips unknown contacts', () => {
 			profilePictureCalls.push(jid)
 			return 'https://example.invalid/new-pic.jpg'
 		}
+
 		const socket: InMemoryStoreSocket = {
 			profilePictureUrl,
 			groupMetadata: async (): Promise<GroupMetadata> => {

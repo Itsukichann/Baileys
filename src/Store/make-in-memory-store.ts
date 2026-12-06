@@ -184,7 +184,9 @@ export const makeInMemoryStore = (config: InMemoryStoreConfig) => {
 					continue
 				}
 
-				const { id: _ignoredId, imgUrl: _sentinel, ...rest } = update
+				const rest = { ...update }
+				delete rest.id
+				delete rest.imgUrl
 				const storedContact = contacts[contact.id]
 				if (storedContact) {
 					Object.assign(storedContact, rest)
