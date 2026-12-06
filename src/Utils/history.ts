@@ -31,8 +31,12 @@ const extractPnFromMessages = (messages: proto.IHistorySyncMsg[]): string | unde
 	return undefined
 }
 
-export const downloadHistory = async (msg: proto.Message.IHistorySyncNotification, options: RequestInit) => {
-	const stream = await downloadContentFromMessage(msg, 'md-msg-hist', { options })
+export const downloadHistory = async (
+	msg: proto.Message.IHistorySyncNotification,
+	options: RequestInit,
+	host?: string
+) => {
+	const stream = await downloadContentFromMessage(msg, 'md-msg-hist', { options, host })
 	// Pipe decrypted stream directly through zlib inflate
 	// This avoids allocating an intermediate buffer for the compressed data.
 	// With BAILEYS_HYBRID_COMPRESSION=1 (and
@@ -145,7 +149,8 @@ export const processHistoryMessage = (item: proto.IHistorySync, logger?: ILogger
 export const downloadAndProcessHistorySyncNotification = async (
 	msg: proto.Message.IHistorySyncNotification,
 	options: RequestInit,
-	logger?: ILogger
+	logger?: ILogger,
+	host?: string
 ) => {
 	// With BAILEYS_HYBRID_HISTORY=1 the whole blob
 	// — inflate, parse, extraction — runs in the Rust streaming core and
@@ -162,7 +167,7 @@ export const downloadAndProcessHistorySyncNotification = async (
 				return processed
 			}
 		} else {
-			const stream = await downloadContentFromMessage(msg, 'md-msg-hist', { options })
+			const stream = await downloadContentFromMessage(msg, 'md-msg-hist', { options, host })
 			const chunks: Buffer[] = []
 			for await (const chunk of stream) {
 				chunks.push(chunk as Buffer)
@@ -179,7 +184,7 @@ export const downloadAndProcessHistorySyncNotification = async (
 	if (msg.initialHistBootstrapInlinePayload) {
 		historyMsg = proto.HistorySync.decode(await inflatePromise(msg.initialHistBootstrapInlinePayload))
 	} else {
-		historyMsg = await downloadHistory(msg, options)
+		historyMsg = await downloadHistory(msg, options, host)
 	}
 
 	return processHistoryMessage(historyMsg, logger)

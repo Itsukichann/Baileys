@@ -29,7 +29,13 @@ import { makeLibSignalRepository } from '../../Signal/libsignal'
 import type { LTHashState, WAPatchCreate } from '../../Types'
 import type { KeyPair } from '../../Types'
 import { addTransactionCapability } from '../../Utils/auth-utils'
-import { decodePatches, decodeSyncdSnapshot, encodeSyncdPatch, newLTHashState } from '../../Utils/chat-utils'
+import {
+	decodePatches,
+	decodeSyncdSnapshot,
+	encodeSyncdPatch,
+	LTHashMismatchError,
+	newLTHashState
+} from '../../Utils/chat-utils'
 import { generateSignalPubKey } from '../../Utils/crypto'
 import { aesDecryptGCM, aesEncryptGCM, Curve, hkdf } from '../../Utils/crypto'
 import { downloadAndProcessHistorySyncNotification } from '../../Utils/history'
@@ -745,7 +751,11 @@ describe('Fase 10 wiring: app-state sync', () => {
 		expect(actual.mutationMap).toEqual(expected.mutationMap)
 	})
 
-	it('decodePatches skips a patch-MAC-invalid patch and still applies the next one, identically', async () => {
+	it('decodePatches throws LTHashMismatchError on a patch-MAC-invalid patch, identically on both paths (M7)', async () => {
+		// A patch-MAC mismatch no longer skips-and-continues (which left
+		// the stored hash diverged) — it throws so the caller can resync
+		// from a snapshot. Both the TS and hybrid paths must throw the
+		// identical error.
 		const { s0, patches } = await buildChain()
 		const tampered = structuredClone(patches)
 		const mac = Buffer.from(tampered[0]!.patchMac!)
@@ -753,15 +763,15 @@ describe('Fase 10 wiring: app-state sync', () => {
 		tampered[0]!.patchMac = mac
 
 		setFlags({})
-		const expected = await runDecode(structuredClone(tampered), structuredClone(s0))
+		const tsError = await runDecode(structuredClone(tampered), structuredClone(s0)).catch(e => e)
 		setFlags({ BAILEYS_HYBRID_APPSTATE: '1' })
-		const actual = await runDecode(structuredClone(tampered), structuredClone(s0))
+		const hybridError = await runDecode(structuredClone(tampered), structuredClone(s0)).catch(e => e)
 
-		expect(actual.state).toEqual(expected.state)
-		expect(actual.mutationMap).toEqual(expected.mutationMap)
-		// only the second patch's mutation survives on both paths
-		expect(Object.keys(actual.mutationMap)).toEqual(Object.keys(expected.mutationMap))
-		expect(Object.keys(actual.mutationMap)).toHaveLength(1)
+		expect(tsError).toBeInstanceOf(LTHashMismatchError)
+		expect(hybridError).toBeInstanceOf(LTHashMismatchError)
+		expect(hybridError.patchName).toEqual(tsError.patchName)
+		expect(hybridError.version).toEqual(tsError.version)
+		expect(tsError.patchName).toBe('critical_block')
 	})
 
 	it('decodePatches handles an index-MAC-invalid patch identically (state keeps version only)', async () => {

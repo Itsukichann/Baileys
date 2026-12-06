@@ -19,7 +19,13 @@ import {
 	getAppStateRoutingStats,
 	resetAppStateRoutingStats
 } from '../lib/Hybrid/bridge.js'
-import { decodePatches, decodeSyncdSnapshot, encodeSyncdPatch, newLTHashState } from '../lib/Utils/chat-utils.js'
+import {
+	decodePatches,
+	decodeSyncdSnapshot,
+	encodeSyncdPatch,
+	LTHashMismatchError,
+	newLTHashState
+} from '../lib/Utils/chat-utils.js'
 
 let checks = 0
 const ok = (cond, label) => {
@@ -315,13 +321,23 @@ const snapshot1 = {
 	const blob = Buffer.from(tampered.mutations[1].record.value.blob)
 	blob[20] ^= 0xff
 	tampered.mutations[1].record.value.blob = blob
-	const ts = await tsPatch('regular', newLTHashState(), tampered)
+	// decodePatches no longer resolves with the diverged state
+	// on a snapshot MAC mismatch — it throws LTHashMismatchError so the caller
+	// resyncs from a snapshot. There is no TS result to compare against; the
+	// parity claim is now the throw itself + the bridge's structured status.
+	let tsErr
+	try {
+		await tsPatch('regular', newLTHashState(), tampered)
+	} catch (err) {
+		tsErr = err
+	}
+
+	ok(tsErr instanceof LTHashMismatchError, 'tampered value mac: decodePatches throws LTHashMismatchError (M7)')
+	eq(tsErr?.patchName, 'regular', 'tampered value mac: error patch name')
 	const rs = applyAppStatePatchHybrid('regular', newLTHashState(), patchWire(tampered), keysInput)
 	eq(rs.status, 'applied-snapshot-mac-mismatch', 'tampered value mac: status')
 	eq(rs.resyncRequired, true, 'tampered value mac: resync required')
 	eq(rs.snapshotMacValid, false, 'tampered value mac: snapshot mac invalid')
-	eq(stateCanon(rs.state), stateCanon(ts.state), 'tampered value mac: state identical to TS')
-	eq(mutationsCanon(rs.mutations), mutationsCanon(ts.mutations), 'tampered value mac: mutations identical to TS')
 }
 
 // ---------------------------------------------------------------------------
@@ -339,19 +355,28 @@ const snapshot1 = {
 }
 
 // ---------------------------------------------------------------------------
-// 7. Patch against the wrong base state -> snapshot MAC mismatch, and the
-//    resulting (diverged) state matches TS exactly.
+// 7. Patch against the wrong base state -> snapshot MAC mismatch; the TS
+//    entry throws LTHashMismatchError and the bridge reports the
+//    structured mismatch status.
 // ---------------------------------------------------------------------------
 {
 	const other = await buildChain('regular', [
 		{ index: ['contact', '999@s.whatsapp.net'], syncAction: { contactAction: { fullName: 'Zed', firstName: 'Zed' } } }
 	])
 	const patch = chain1.patches[0]
-	const ts = await tsPatch('regular', other.state, patch)
+	// As in case 5, the TS entry now throws on the diverged
+	// state instead of returning it — assert the throw + the bridge status.
+	let tsErr
+	try {
+		await tsPatch('regular', other.state, patch)
+	} catch (err) {
+		tsErr = err
+	}
+
+	ok(tsErr instanceof LTHashMismatchError, 'wrong base: decodePatches throws LTHashMismatchError (M7)')
 	const rs = applyAppStatePatchHybrid('regular', cloneState(other.state), patchWire(patch), keysInput)
 	eq(rs.status, 'applied-snapshot-mac-mismatch', 'wrong base: status')
 	eq(rs.resyncRequired, true, 'wrong base: resync required')
-	eq(stateCanon(rs.state), stateCanon(ts.state), 'wrong base: diverged state identical to TS')
 }
 
 // ---------------------------------------------------------------------------
@@ -423,8 +448,24 @@ const snapshot1 = {
 	let tsState = newLTHashState()
 	let rsState = newLTHashState()
 	for (const [i, patch] of patches.entries()) {
-		const ts = await tsPatch('regular', tsState, patch)
 		const rs = applyAppStatePatchHybrid('regular', rsState, patchWire(patch), keysInput)
+		if (rs.status === 'applied-snapshot-mac-mismatch') {
+			// At this patch the TS entry throws instead of
+			// returning the diverged state, and the sync flow aborts (caller
+			// resyncs) — later patches have no TS counterpart to compare.
+			let tsErr
+			try {
+				await tsPatch('regular', tsState, patch)
+			} catch (err) {
+				tsErr = err
+			}
+
+			ok(tsErr instanceof LTHashMismatchError, `remove-flow patch ${i}: decodePatches throws LTHashMismatchError (M7)`)
+			eq(rs.status, oracleStatus(patch, rs.state), `remove-flow patch ${i}: status matches the TS post-check oracle`)
+			break
+		}
+
+		const ts = await tsPatch('regular', tsState, patch)
 		eq(rs.status, oracleStatus(patch, ts.state), `remove-flow patch ${i}: status matches the TS post-check oracle`)
 		eq(stateCanon(rs.state), stateCanon(ts.state), `remove-flow patch ${i}: state identical to TS`)
 		tsState = ts.state

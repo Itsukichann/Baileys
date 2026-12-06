@@ -31,7 +31,7 @@ import { createHmac } from 'node:crypto'
 import { expandAppStateKeys } from 'whatsapp-rust-bridge'
 import { proto } from '../WAProto/index.js'
 import * as bridge from '../lib/Hybrid/bridge.js'
-import { decodePatches, encodeSyncdPatch, newLTHashState } from '../lib/Utils/chat-utils.js'
+import { decodePatches, encodeSyncdPatch, LTHashMismatchError, newLTHashState } from '../lib/Utils/chat-utils.js'
 
 const { applyAppStatePatchHybrid, encodeAppStatePatchHybrid, getAppStateRoutingStats, resetAppStateRoutingStats } =
 	bridge
@@ -219,8 +219,25 @@ for (const name of ['critical_block', 'critical_unblock_low', 'regular', 'regula
 	let tsState = newLTHashState()
 	let rsState = newLTHashState()
 	for (const [i, patch] of stamped.entries()) {
-		const ts = await tsApply('regular', tsState, patch)
 		const rs = applyAppStatePatchHybrid('regular', rsState, patchWire(patch), keysInput)
+		if (rs.status === 'applied-snapshot-mac-mismatch') {
+			// The TS decoder throws LTHashMismatchError at this
+			// patch (the encoder/decoder REMOVE divergence the oracle models)
+			// and the flow aborts — later patches have no TS counterpart.
+			let tsErr
+			try {
+				await tsApply('regular', tsState, patch)
+			} catch (err) {
+				tsErr = err
+			}
+
+			ok(tsErr instanceof LTHashMismatchError, `chain decode ${i}: TS throws LTHashMismatchError (M7)`)
+			eq(rs.status, oracleStatus('regular', patch, rs.state), `chain decode ${i}: rust status matches the TS post-check oracle`)
+			rsState = rs.state
+			break
+		}
+
+		const ts = await tsApply('regular', tsState, patch)
 		eq(rs.status, oracleStatus('regular', patch, ts.state), `chain decode ${i}: rust status matches the TS post-check oracle`)
 		eq(stateCanon(rs.state), stateCanon(ts.state), `chain decode ${i}: decoder states identical`)
 		tsState = ts.state
@@ -229,10 +246,24 @@ for (const name of ['critical_block', 'critical_unblock_low', 'regular', 'regula
 
 	// combined multi-mutation patch assembled from the chain's singles
 	const combined = combinePatches('regular', stamped)
-	const ts = await tsApply('regular', newLTHashState(), combined)
-	const rs = applyAppStatePatchHybrid('regular', newLTHashState(), patchWire(combined), keysInput)
-	eq(rs.status, oracleStatus('regular', combined, ts.state), 'combined chain patch: rust status matches oracle')
-	eq(stateCanon(rs.state), stateCanon(ts.state), 'combined chain patch: decoder states identical')
+	const rsCombined = applyAppStatePatchHybrid('regular', newLTHashState(), patchWire(combined), keysInput)
+	if (rsCombined.status === 'applied-snapshot-mac-mismatch') {
+		// Same treatment: the combined patch's snapshotMac was computed
+		// over the encoder's (diverged) chain state, so the TS decoder throws.
+		let tsErr
+		try {
+			await tsApply('regular', newLTHashState(), combined)
+		} catch (err) {
+			tsErr = err
+		}
+
+		ok(tsErr instanceof LTHashMismatchError, 'combined chain patch: TS throws LTHashMismatchError (M7)')
+		eq(rsCombined.status, oracleStatus('regular', combined, rsCombined.state), 'combined chain patch: rust status matches oracle')
+	} else {
+		const ts = await tsApply('regular', newLTHashState(), combined)
+		eq(rsCombined.status, oracleStatus('regular', combined, ts.state), 'combined chain patch: rust status matches oracle')
+		eq(stateCanon(rsCombined.state), stateCanon(ts.state), 'combined chain patch: decoder states identical')
+	}
 }
 
 // ---------------------------------------------------------------------------

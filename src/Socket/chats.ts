@@ -97,7 +97,8 @@ export const makeChatsSocket = (config: SocketConfig) => {
 		signalRepository,
 		onUnexpectedError,
 		sendUnifiedSession,
-		registerSocketEndHandler
+		registerSocketEndHandler,
+		getMediaHost
 	} = sock
 
 	const getLIDForPN = signalRepository.lidMapping.getLIDForPN.bind(signalRepository.lidMapping)
@@ -148,6 +149,17 @@ export const makeChatsSocket = (config: SocketConfig) => {
 			stdTTL: DEFAULT_CACHE_TTLS.MSG_RETRY, // 1 hour
 			useClones: false
 		}) as CacheStore)
+
+	/**
+	 * Idempotency cache for `processMessage`. TTL of 10 minutes
+	 * covers typical retry/redelivery windows without keeping entries forever.
+	 * Stored as `boolean` so the value's meaningless — presence alone signals
+	 * "already processed".
+	 */
+	const processedMessageCache: CacheStore = new NodeCache<boolean>({
+		stdTTL: 10 * 60,
+		useClones: false
+	}) as CacheStore
 
 	/** helper function to fetch the given app state sync key */
 	const getAppStateSyncKey = async (keyId: string) => {
@@ -644,7 +656,10 @@ export const makeChatsSocket = (config: SocketConfig) => {
 					})
 
 					// extract from binary node
-					const decoded = await extractSyncdPatches(result, config?.options)
+					// Route the external-blob download (for collections too
+					// large to inline) through the socket's `media_conn` host so
+					// the app-state sync hits the same shard as the upload path.
+					const decoded = await extractSyncdPatches(result, config?.options, getMediaHost())
 					for (const key in decoded) {
 						const name = key as WAPatchName
 						const { patches, hasMorePatches, snapshot } = decoded[name]
@@ -676,7 +691,8 @@ export const makeChatsSocket = (config: SocketConfig) => {
 									config.options,
 									initialVersionMap[name],
 									logger,
-									appStateMacVerification.patch
+									appStateMacVerification.patch,
+									getMediaHost()
 								)
 
 								await authState.keys.set({ 'app-state-sync-version': { [name]: newState } })
@@ -975,7 +991,9 @@ export const makeChatsSocket = (config: SocketConfig) => {
 				getAppStateSyncKey,
 				config.options,
 				undefined,
-				logger
+				logger,
+				undefined,
+				getMediaHost()
 			)
 			for (const key in mutationMap) {
 				onMutation(mutationMap[key]!)
@@ -1320,12 +1338,16 @@ export const makeChatsSocket = (config: SocketConfig) => {
 				signalRepository,
 				shouldProcessHistoryMsg,
 				placeholderResendCache,
+				processedMessageCache,
 				ev,
 				creds: authState.creds,
 				keyStore: authState.keys,
 				logger,
 				options: config.options,
-				getMessage
+				getMessage,
+				// Thread the per-socket media-CDN host into
+				// history-sync downloads inside processMessage.
+				getMediaHost
 			})
 		])
 
@@ -1475,6 +1497,16 @@ export const makeChatsSocket = (config: SocketConfig) => {
 
 		if (!config.placeholderResendCache && placeholderResendCache.close) {
 			placeholderResendCache.close()
+		}
+
+		// `processedMessageCache` is always owned by this socket (we
+		// construct it locally; no config override accepts it), so close
+		// its NodeCache timers on teardown to avoid a leak across
+		// disconnect / reconnect cycles. Without this, every reconnect
+		// would allocate a new NodeCache with its own `setInterval`-based
+		// TTL sweeper and the old one would keep running forever.
+		if (processedMessageCache.close) {
+			processedMessageCache.close()
 		}
 
 		syncState = SyncState.Connecting
