@@ -18,7 +18,7 @@ import { proto } from '../../../WAProto'
 import { WA_ADV_ACCOUNT_SIG_PREFIX } from '../../Defaults'
 import { Curve, hmacSign, initAuthCreds } from '../../Utils'
 import { configureSuccessfulPairing } from '../../Utils/validate-connection'
-import { encodeBinaryNode, type BinaryNode } from '../../WABinary'
+import { type BinaryNode, encodeBinaryNode } from '../../WABinary'
 
 const buildPairSuccessReply = (): BinaryNode => {
 	const creds = initAuthCreds()
