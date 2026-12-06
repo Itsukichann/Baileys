@@ -939,7 +939,7 @@ export const makeNoiseHandlerForSocket = (options: HybridNoiseOptions): SocketNo
 			transportReady = true
 			logger.trace('Noise handler transitioned to Transport state')
 		},
-		encodeFrame: (data: Uint8Array) => hybrid.encodeFrame(data),
+		encodeFrame: (data: Uint8Array) => hybrid.encodeFrame(data) as Buffer<ArrayBuffer>,
 		decodeFrame: async (data: Uint8Array, onFrame: (frame: Uint8Array | BinaryNode) => void) => {
 			for (const frame of hybrid.feedBytes(data)) {
 				const delivered: Uint8Array | BinaryNode = transportReady ? await decodeBinaryNode(frame) : frame

@@ -622,7 +622,7 @@ describe('Fase 10 wiring: media crypto', () => {
 		const mediaKey = Buffer.alloc(32, 7)
 		let server: http.Server
 		let baseUrl = ''
-		let current = Buffer.alloc(0)
+		let current: Buffer = Buffer.alloc(0)
 
 		const encryptRef = async (plaintext: Buffer, key: Buffer) => {
 			const { createCipheriv, createHmac } = await import('crypto')
