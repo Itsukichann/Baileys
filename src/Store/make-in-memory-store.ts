@@ -179,19 +179,21 @@ export const makeInMemoryStore = (config: InMemoryStoreConfig) => {
 					contact = match ? contacts[match[0]] : undefined
 				}
 
-				if (contact) {
-					if (update.imgUrl === 'changed') {
-						contact.imgUrl = socket ? await socket.profilePictureUrl(contact.id) : undefined
-					} else if (update.imgUrl === 'removed') {
-						delete contact.imgUrl
-					}
-				} else {
-					return logger.debug({ update }, 'got update for non-existant contact')
+				if (!contact) {
+					logger.debug({ update }, 'got update for non-existant contact')
+					continue
 				}
 
+				const { id: _ignoredId, imgUrl: _sentinel, ...rest } = update
 				const storedContact = contacts[contact.id]
 				if (storedContact) {
-					Object.assign(storedContact, contact)
+					Object.assign(storedContact, rest)
+				}
+
+				if (update.imgUrl === 'changed') {
+					contact.imgUrl = socket ? await socket.profilePictureUrl(contact.id) : undefined
+				} else if (update.imgUrl === 'removed') {
+					delete contact.imgUrl
 				}
 			}
 		})
