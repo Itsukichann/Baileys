@@ -71,7 +71,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ github.ref }}
+          tag: ${{ github.ref_name }}
           commitish: ${{ github.sha }}
           name: ${{ github.ref_name }}
           body: ${{ steps.generate_changelog.outputs.changelog }}
