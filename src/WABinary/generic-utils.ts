@@ -100,6 +100,15 @@ export const getBinaryNodeMessages = ({ content }: BinaryNode) => {
 	return msgs
 }
 
+/** true when the node list already carries a business-bot marker node */
+export const getBinaryFilteredBizBot = (nodeContent: BinaryNode[]) => {
+	if (!Array.isArray(nodeContent)) {
+		return false
+	}
+
+	return nodeContent.some(node => node?.tag === 'bot' && node?.attrs?.biz_bot === '1')
+}
+
 function bufferToUInt(e: Uint8Array | Buffer, t: number) {
 	let a = 0
 	for (let i = 0; i < t; i++) {

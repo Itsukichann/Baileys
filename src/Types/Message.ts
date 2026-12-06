@@ -322,6 +322,8 @@ export type MessageRelayOptions = MinimalRelayOptions & {
 	useUserDevicesCache?: boolean
 	/** jid list of participants for status@broadcast */
 	statusJidList?: string[]
+	/** attach the business-bot marker node on 1:1 chats; default is false */
+	AI?: boolean
 }
 
 export type MiscMessageGenerationOptions = MinimalRelayOptions & {
@@ -339,6 +341,8 @@ export type MiscMessageGenerationOptions = MinimalRelayOptions & {
 	statusJidList?: string[]
 	/** additional binary nodes to attach to the relayed message stanza */
 	additionalNodes?: BinaryNode[]
+	/** attach the business-bot marker node on 1:1 chats; relayed as AI */
+	ai?: boolean
 	/** backgroundcolor for status */
 	backgroundColor?: string
 	/** font type for status */

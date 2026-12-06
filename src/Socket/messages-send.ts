@@ -55,6 +55,7 @@ import {
 	type BinaryNode,
 	type BinaryNodeAttributes,
 	type FullJid,
+	getBinaryFilteredBizBot,
 	getBinaryNodeChild,
 	getBinaryNodeChildren,
 	isHostedLidUser,
@@ -632,7 +633,8 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 			additionalNodes,
 			useUserDevicesCache,
 			useCachedGroupMetadata,
-			statusJidList
+			statusJidList,
+			AI = false
 		}: MessageRelayOptions
 	) => {
 		const meId = assertMeId(authState.creds)
@@ -647,6 +649,7 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		const isLid = server === 'lid'
 		const isNewsletter = server === 'newsletter'
 		const isGroupOrStatus = isGroup || isStatus
+		const isPrivate = !isGroup && !isStatus && !isNewsletter
 		const finalJid = jid
 
 		msgId = msgId || generateMessageIDV2(meId)
@@ -1097,7 +1100,18 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 				})
 			}
 
-			if (additionalNodes && additionalNodes.length > 0) {
+			let didPushAdditional = false
+			if (AI && isPrivate) {
+				const nodes = additionalNodes || []
+				if (getBinaryFilteredBizBot(nodes)) {
+					;(stanza.content as BinaryNode[]).push(...nodes)
+					didPushAdditional = true
+				} else {
+					;(stanza.content as BinaryNode[]).push({ tag: 'bot', attrs: { biz_bot: '1' } })
+				}
+			}
+
+			if (!didPushAdditional && additionalNodes && additionalNodes.length > 0) {
 				;(stanza.content as BinaryNode[]).push(...additionalNodes)
 			}
 
@@ -1514,7 +1528,8 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 						useCachedGroupMetadata: options.useCachedGroupMetadata,
 						additionalAttributes: {},
 						statusJidList: options.statusJidList,
-						additionalNodes: options.additionalNodes
+						additionalNodes: options.additionalNodes,
+						AI: options.ai
 					})
 				}
 
@@ -1598,7 +1613,8 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 					useCachedGroupMetadata: options.useCachedGroupMetadata,
 					additionalAttributes,
 					statusJidList: options.statusJidList,
-					additionalNodes
+					additionalNodes,
+					AI: options.ai
 				})
 				if (config.emitOwnEvents) {
 					process.nextTick(async () => {
