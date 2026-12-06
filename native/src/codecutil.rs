@@ -1,15 +1,15 @@
-//! R-8: compression utilities — streaming zlib/gzip inflate + deflate.
+//! Compression utilities — streaming zlib/gzip inflate + deflate.
 //!
 //! The shared streaming core is [`ZlibDecompressor`]: the exact flate2
 //! call discipline (64 KiB scratch, total_in/total_out accounting,
-//! StreamEnd tracking) that R-6's history processor runs on. R-6 calls
+//! StreamEnd tracking) that the history processor runs on. The history processor calls
 //! this same type (see history.rs), so the history path and the
 //! generic compression path cannot drift apart in how a zlib stream
 //! is driven.
 //!
 //! Session semantics:
 //! - Inflate carries a hard cap on TOTAL inflated bytes per stream
-//!   (default 256 MiB — the R-6 zip-bomb guard, shared value). The cap
+//!   (default 256 MiB — the shared zip-bomb guard). The cap
 //!   is checked after every 64 KiB scratch chunk, before the bytes are
 //!   appended to the caller's output, so a bomb is stopped at the cap
 //!   plus at most one scratch chunk of work — never allocated whole.
@@ -20,7 +20,7 @@
 //! - Errors are structured codes (B5): COMPRESSION_INFLATE /
 //!   COMPRESSION_DEFLATE / COMPRESSION_TOO_LARGE / COMPRESSION_STATE /
 //!   COMPRESSION_BAD_INPUT. A failed session is poisoned: later calls
-//!   re-report the same verdict (the R-6 history discipline). No
+//!   re-report the same verdict (the history discipline). No
 //!   panics on adversarial input: every flate2 error is mapped, and
 //!   the gzip adapters' `write` contracts are driven in a loop that
 //!   treats a zero-progress write as a verdict, not a spin.
@@ -28,16 +28,16 @@
 //! Formats: `zlib` (RFC 1950, the format Baileys' WABinary + history
 //! paths use) and `gzip` (RFC 1952, the format the link-preview path
 //! decodes via Node's createGunzip). Raw DEFLATE is deliberately not
-//! offered: the Phase 9 audit found no raw-format call site in src/,
+//! offered: an audit found no raw-format call site in src/,
 //! and an unused format surface is attack surface without a consumer.
 //! Gzip goes through flate2's write adapters (GzEncoder/GzDecoder);
-//! zlib goes through the low-level Compress/Decompress pair, like R-6.
+//! zlib goes through the low-level Compress/Decompress pair, like the history processor.
 
 use flate2::write::{GzDecoder, GzEncoder};
 use flate2::{Compress, Compression, Decompress, FlushCompress, FlushDecompress, Status};
 use std::io::Write as _;
 
-/// The R-6 zip-bomb guard value, shared: 256 MiB of inflated bytes
+/// The shared zip-bomb guard value: 256 MiB of inflated bytes
 /// per stream unless the caller configures another cap.
 pub const DEFAULT_MAX_INFLATED_BYTES: u64 = 256 * 1024 * 1024;
 
@@ -62,7 +62,7 @@ impl CompressionFormat {
 }
 
 // ---------------------------------------------------------------------------
-// Shared zlib decompression core (R-6 + R-8)
+// Shared zlib decompression core
 // ---------------------------------------------------------------------------
 
 /// One streaming zlib decompressor: a flate2 `Decompress` driven in
@@ -307,7 +307,7 @@ fn inflate_update(
         InflateKind::Zlib(dec) => {
             if dec.ended() {
                 // Trailing bytes after the zlib stream end are ignored,
-                // the R-6 history ruling (zlib trailer semantics; the
+                // the history ruling (zlib trailer semantics; the
                 // TS streaming inflater behaves the same on the
                 // single-stream blobs WhatsApp sends).
                 return Ok(out);

@@ -1,8 +1,8 @@
-//! R-1: WABinary codec, a faithful port of `src/WABinary/{encode,decode}.ts`
+//! WABinary codec, a faithful port of `src/WABinary/{encode,decode}.ts`
 //! (DICT_VERSION 3 token tables in `tokens.rs`, generated from the TS
 //! constants — never hand-diverged).
 //!
-//! Flat format "WBF1" (design R-1: one buffer per stanza, one crossing):
+//! Flat format "WBF1" (one buffer per stanza, one crossing):
 //!   magic: 4 bytes `WBF1`
 //!   node := u8 contentKind (0 none, 1 string, 2 bytes, 3 children)
 //!           str tag, u32be attrCount, (str key, str value)*

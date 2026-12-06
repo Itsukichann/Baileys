@@ -1,4 +1,4 @@
-// R-1 tidy-up: encode crossover measurement. At which serialized size
+// Encode crossover measurement. At which serialized size
 // does the bridge (flatten -> Rust) encode start beating pure-TS encode?
 // Same methodology as bench/codec-bench.mjs: TARGET_MS per run, median
 // of 3 runs, both paths measured in the same process per workload.

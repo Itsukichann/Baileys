@@ -472,7 +472,7 @@ export function makeLibSignalRepository(
 	}
 
 	// ---------------------------------------------------------------------
-	// Fase 10 wiring (R-4): hybrid signal core.
+	// Hybrid signal core.
 	//
 	// The fallback decision is made HERE, once, at repository creation
 	// (which happens at socket init): with BAILEYS_HYBRID_SIGNAL=1 and
@@ -504,7 +504,7 @@ export function makeLibSignalRepository(
 		let hybridCore: HybridSignalCore | null = hybridCoreAtCreation
 		let hybridBootstrapped = false
 
-		// Re-import gating (Fase 10 load-test finding): wacore's chains
+		// Re-import gating (a load-test finding): wacore's chains
 		// carry a 64-key counter lease, and the legacy projection
 		// exports the chain key at the lease boundary. A record that is
 		// exported and re-imported with no message in between therefore
@@ -701,7 +701,7 @@ export function makeLibSignalRepository(
 				}
 
 				// Identity handling lives in the core on this path (the
-				// R-4 contract): a changed identity wipes the in-core
+				// Signal contract): a changed identity wipes the in-core
 				// session before decryption and the new identity leaves
 				// in the committed mutation batch. The TS path's
 				// pre-save is not duplicated — the one divergence is a

@@ -24,7 +24,7 @@ import { type BinaryNode, decodeBinaryNode, encodeBinaryNode } from '../WABinary
 import { PROTO_ENUMS, PROTO_SCHEMA, type ProtoFieldTuple } from './proto-schema.js'
 
 /**
- * Task 1 bridge skeleton between TypeScript and the Rust `ConnectionCore`.
+ * Bridge between TypeScript and the Rust `ConnectionCore`.
  *
  * Design rules honoured here:
  * - B4/B6: TS holds only an opaque numeric core id, never Rust internals.
@@ -179,8 +179,7 @@ export type HybridCoreHandle = {
 
 /**
  * Create a ConnectionCore for a module, or return `null` when the module's
- * flag is off or native is unavailable (pure-TS fallback, B-adjacent flag
- * rule from Task 1).
+ * flag is off or native is unavailable (pure-TS fallback).
  */
 export const createHybridCore = (module: string): HybridCoreHandle | null => {
 	if (!isHybridEnabled(module)) {
@@ -203,11 +202,11 @@ export const __testNativePanic = (coreId: bigint): void => {
 
 /**
  * Call a native stateless `*Into` export with a caller-provided output
- * buffer (the R-3 transit ruling: returning a Vec through napi costs
+ * buffer (returning a Vec through napi costs
  * ~3 us/KB; writing into our buffer costs ~3 us total at 64 KB). First
  * try uses a size estimate; on a 0 (too small) the exact size is
  * queried via the matching `*Size` export and the call retried once.
- * Shared by the codec (R-1 retrofit) and proto (R-3) paths; the
+ * Shared by the codec and proto paths; the
  * stateful noise ops use `callNoiseInto` in their section instead,
  * because they cannot be re-run for sizing.
  */
@@ -231,7 +230,7 @@ const callInto = (
 }
 
 // ---------------------------------------------------------------------------
-// R-1: WABinary codec over the WBF1 flat format.
+// WABinary codec over the WBF1 flat format.
 //
 // One crossing per stanza (B1): the whole BinaryNode tree is serialized
 // into ONE flat buffer here, and the Rust codec consumes/produces that
@@ -265,7 +264,7 @@ const contentKind = (n: BinaryNode): 0 | 1 | 2 | 3 => {
 /** Serialize a BinaryNode tree into the WBF1 flat format. */
 export const flattenNode = (node: BinaryNode): Buffer => {
 	// Single pass into a growable buffer (doubling from 16 KB). The first
-	// R-1 implementation allocated a Buffer per string (flattening became
+	// The first implementation allocated a Buffer per string (flattening became
 	// the bridge bottleneck); the second measured the tree in a separate
 	// pass (still ~2 walks). One walk, one allocation for typical stanza
 	// sizes, is the fastest of the three.
@@ -337,7 +336,7 @@ export const unflattenNode = (buf: Buffer): BinaryNode => {
 	let pos = 4
 	const readU32 = (): number => {
 		// Manual shifts: readUInt32BE per string was a measurable cost in
-		// the R-1 unflatten profile.
+		// the unflatten profile.
 		const v = ((buf[pos]! << 24) | (buf[pos + 1]! << 16) | (buf[pos + 2]! << 8) | buf[pos + 3]!) >>> 0
 		pos += 4
 		return v
@@ -382,8 +381,8 @@ export const unflattenNode = (buf: Buffer): BinaryNode => {
 }
 
 /**
- * Encode crossover, measured in the R-1 tidy-up (bench/codec-bench-
- * crossover.mjs, median of 3, same methodology as Task 0): below ~500
+ * Encode crossover, measured in bench/codec-bench-
+ * crossover.mjs (median of 3, same methodology as the baseline bench): below ~500
  * flattened WBF1 bytes the fixed bridge cost (flatten + napi crossing)
  * outweighs the Rust codec — ack (113 flat B) ran at 0.37x TS, text-1to1
  * (349 flat B) at 0.80x, fanout-1 (434 flat B) at 0.98x. Every measured
@@ -482,7 +481,7 @@ const estimatedFlatLength = (node: BinaryNode): number => {
  * is below the threshold, the native addon is missing, or the native
  * call fails for any reason.
  */
-/** Native stanza encode through the into-pattern (R-3 retrofit ruling). */
+/** Native stanza encode through the into-pattern. */
 const nativeEncodeNodeStanza = (flat: Buffer): Buffer => {
 	if (encodeOverrideForTesting) {
 		return encodeOverrideForTesting(flat)
@@ -545,16 +544,16 @@ export const encodeBinaryNodeHybrid = (node: BinaryNode): Buffer => {
 
 /**
  * Decode threshold, compared against the stanza's encoded byte length.
- * The R-1 tidy-up ruling kept decode entirely on TS: native-only decode
+ * Decode stays entirely on TS: native-only decode
  * was on par with TS (8,220 vs 7,929 ops/s on fanout-64), but the WBF1
  * flat transit forced a second tree walk in `unflattenNode`, which made
  * bridge decode slower than TS at every measured size (0.23–0.39x).
- * The into-buffer retrofit re-measured bridge decode with the napi
- * Vec-return tax removed (bench/codec-decode-bench.mjs): the retrofit
+ * Bridge decode was re-measured with the napi
+ * Vec-return tax removed (bench/codec-decode-bench.mjs): the re-measurement
  * improved bridge decode everywhere (payload-16384 0.03x → 0.14x,
  * text-1to1 0.24x → 0.60x, fanout-64 0.38x → 0.46x) but it still loses
  * at every size — the unflatten tree walk, not the return path, is the
- * dominant cost. The ruling therefore stands and this default stays
+ * dominant cost. This default therefore stays
  * `Number.MAX_SAFE_INTEGER` (decode on TS); a finite value would route
  * stanzas at/above it to Rust. Override with
  * `BAILEYS_HYBRID_CODEC_DECODE_MIN_BYTES` (0 forces the Rust path,
@@ -583,7 +582,7 @@ export const getCodecDecodeMinBytes = (): number => {
 /**
  * Rust-attempt-only decode: returns the Rust-decoded node, or null
  * when the codec module is off, the stanza is below the decode
- * threshold (unreachable by default — the R-1 ruling keeps decode on
+ * threshold (unreachable by default — decode stays on
  * TS), the native addon is unavailable, or the native call failed.
  * Never falls back to TS itself; see tryEncodeBinaryNodeHybrid.
  */
@@ -622,7 +621,7 @@ export const decodeBinaryNodeHybrid = async (stanza: Buffer): Promise<BinaryNode
 }
 
 // ---------------------------------------------------------------------------
-// R-2: Noise handshake + framing.
+// Noise handshake + framing.
 //
 // `makeNoiseHandlerHybrid` mirrors the shape of `makeNoiseHandler` from
 // src/Utils/noise-handler.ts (the methods the socket layer uses), with
@@ -739,7 +738,7 @@ const tryNativeNoiseHandler = (options: HybridNoiseOptions): HybridNoiseHandler 
 	// Buffer.from(uint8array) always copies; socket-side callers hand
 	// us Buffers, so only copy when needed.
 	const asBuffer = (data: Uint8Array): Buffer => (Buffer.isBuffer(data) ? data : Buffer.from(data))
-	// The into-pattern for stateful noise ops (R-3 retrofit): the op
+	// The into-pattern for stateful noise ops: the op
 	// writes into our buffer; on a 0 (too small) the result is already
 	// computed and stashed inside the core — noise ops advance counters
 	// and cannot be re-run for sizing — so the exact size comes from
@@ -893,9 +892,9 @@ export type SocketNoiseHandler = ReturnType<typeof makeNoiseHandler> & {
 }
 
 /**
- * Fase 10 wiring adapter: the socket-layer shape of `makeNoiseHandler`
+ * Wiring adapter: the socket-layer shape of `makeNoiseHandler`
  * (callback-driven `decodeFrame`, promise `finishInit`) backed by the
- * R-2 hybrid handler. Returns null when the noise module is off or the
+ * Hybrid noise handler. Returns null when the noise module is off or the
  * native addon is unavailable, so the socket keeps the stock handler.
  * Certificate verification is the hybrid handler's own — the Rust path
  * reproduces 7.0.2's full-chain semantics and error strings exactly
@@ -955,7 +954,7 @@ export const makeNoiseHandlerForSocket = (options: HybridNoiseOptions): SocketNo
 }
 
 // ---------------------------------------------------------------------------
-// R-3: WAProto protobuf through Rust (wire-level codec, native/src/proto.rs).
+// WAProto protobuf through Rust (wire-level codec, native/src/proto.rs).
 //
 // TS objects cross as WPF1 (documented in native/src/proto.rs and
 // native/README.md): one flat buffer per message, entries in protobufjs
@@ -1555,7 +1554,7 @@ export const resetProtoRoutingStats = (): void => {
 }
 
 /**
- * Routing thresholds — Phase 4 measurement ruling (bench/proto-bench.mjs,
+ * Routing thresholds — measurements (bench/proto-bench.mjs,
  * IMPLEMENTATION_LOG.md): there is NO crossover in the realistic message
  * size range. protobufjs's generated encode/decode is JIT-optimized
  * object-walking code, and the bridge must pay that same object walk in
@@ -1564,7 +1563,7 @@ export const resetProtoRoutingStats = (): void => {
  * decode from 13 B to 256 KB, improving with size but never crossing.
  * The defaults therefore route everything to TS (MAX_SAFE_INTEGER);
  * the Rust codec is parity-proven and becomes valuable inside the
- * combined Rust-side ops of later phases (where no TS object walk
+ * combined Rust-side ops (where no TS object walk
  * happens at all), and the thresholds can be lowered via
  * BAILEYS_HYBRID_PROTO_MIN_BYTES / BAILEYS_HYBRID_PROTO_DECODE_MIN_BYTES
  * (0 forces the Rust path) when that changes. Objects carrying unknown
@@ -1787,7 +1786,7 @@ export const __protoNativeDecodeForTesting = (typeName: string, wire: Buffer): P
 }
 
 // ---------------------------------------------------------------------------
-// R-4: Signal protocol (Double Ratchet + Sender Keys) and LID mapping,
+// Signal protocol (Double Ratchet + Sender Keys) and LID mapping,
 // backed by wacore-libsignal inside the Rust core.
 //
 // Boundary shape (B1/B2/B3): one generic native call per operation —
@@ -1799,7 +1798,7 @@ export const __protoNativeDecodeForTesting = (typeName: string, wire: Buffer): P
 // pre-key deletions = null, lid-mapping = pn -> lid), and is only
 // considered persisted after ackMutations() (the TS-5 commit point).
 //
-// Fallback ruling (mirrors R-2): when the flag is off or the native
+// Fallback (as with the noise path): when the flag is off or the native
 // module is missing, createSignalHybridCore returns null and callers
 // use the TS repository — the fallback decision is made at core
 // creation, never mid-conversation, because switching ratchet
@@ -1851,7 +1850,7 @@ export type SignalStateBatch = {
 	senderKeys?: { [name: string]: unknown[] }
 	identities?: { [address: string]: Buffer }
 	/**
-	 * One-time pre-keys to add to the core (Fase 10): bootstrap seeds
+	 * One-time pre-keys to add to the core: bootstrap seeds
 	 * the initial set; replenished pre-keys are imported on demand when
 	 * a pkmsg references one the core has not seen.
 	 */
@@ -2123,7 +2122,7 @@ export const createSignalHybridCore = (): HybridSignalCore | null => {
 }
 
 // ---------------------------------------------------------------------------
-// R-5: media crypto — the byte work of src/Utils/messages-media.ts
+// Media crypto — the byte work of src/Utils/messages-media.ts
 // (HKDF key expansion, AES-256-CBC, HMAC-SHA256 + the 10-byte MAC),
 // behind BAILEYS_HYBRID_MEDIA=1 (default off). Scheduling and HTTP I/O
 // stay in TS (TS-6); only the crypto moves. No existing call sites are
@@ -2144,9 +2143,9 @@ export const createSignalHybridCore = (): HybridSignalCore | null => {
 //   finish() returns without error (finish is where the MAC check
 //   happens, in the TS order: truncated -> mismatch -> empty ->
 //   padding). Verdicts are thrown as structured MEDIA_* errors and
-//   are NOT masked by a TS fallback (mirrors the R-3 PROTO_DECODE
+//   are NOT masked by a TS fallback (mirrors the proto-decode
 //   ruling); the fallback decision is made before an operation or
-//   session starts, never mid-stream (mirrors the R-4 ruling).
+//   session starts, never mid-stream.
 // - No media key material appears in any error string.
 // ---------------------------------------------------------------------------
 
@@ -2335,7 +2334,7 @@ const createMediaSession = (
 		const sessionId = begin(coreId, asMediaBuffer(mediaKey), mediaInfoKey(mediaType))
 		// Stateful ops cannot be re-run for sizing: a too-small buffer
 		// stashes the result in the core and the retry of the same call
-		// serves it verbatim (the R-2/R-4 pending discipline, reported
+		// serves it verbatim (the pending discipline, reported
 		// by the shared noisePendingSize export).
 		const callIntoSession = (fn: (out: Buffer) => number, estimate: number): Buffer => {
 			let out = Buffer.allocUnsafe(Math.max(estimate, 64))
@@ -2473,7 +2472,7 @@ export const createMediaDecryptorHybrid = (mediaKey: Uint8Array, mediaType: Medi
 }
 
 // ---------------------------------------------------------------------------
-// R-6: history-sync processor.
+// History-sync processor.
 //
 // - The whole burst path runs in Rust (native/src/history.rs):
 //   streaming zlib inflate (total inflated bytes capped — the
@@ -2500,7 +2499,7 @@ export const createMediaDecryptorHybrid = (mediaKey: Uint8Array, mediaType: Medi
 //   when disabled, and the caller then runs the TS pipeline.
 //   Native HISTORY_* verdicts (corrupt blob, oversize, backpressure)
 //   are thrown, never masked by a fallback — the decision is made
-//   before processing starts, never mid-stream (R-3/R-4 precedent).
+//   before processing starts, never mid-stream (the established precedent).
 // ---------------------------------------------------------------------------
 
 export type ProcessedHistoryHybrid = {
@@ -2798,7 +2797,7 @@ export const processHistorySyncHybrid = async (
 }
 
 // ---------------------------------------------------------------------------
-// R-7: app-state sync engine (LTHash + patch/snapshot MAC verification
+// App-state sync engine (LTHash + patch/snapshot MAC verification
 // + Syncd patch/snapshot application) in Rust.
 //
 // Gated by BAILEYS_HYBRID_APPSTATE=1 (default off); returns null when
@@ -2834,7 +2833,7 @@ export const processHistorySyncHybrid = async (
 //                                  NOT a resync, state is null
 //   malformed                      structurally broken patch/snapshot
 //                                  — resyncRequired
-// State write-back follows the R-4 discipline: the returned state is
+// State write-back follows the signal path's discipline: the returned state is
 // the caller's to persist (TS store is the source of truth, §12);
 // nothing is retained in Rust between calls.
 // ---------------------------------------------------------------------------
@@ -3152,12 +3151,12 @@ export const encodeAppStatePatchHybrid = (input: AppStateEncodeInput): AppStateE
 }
 
 // ---------------------------------------------------------------------------
-// R-8: compression utilities — streaming zlib/gzip inflate + deflate
+// Compression utilities — streaming zlib/gzip inflate + deflate
 // in Rust (native/src/codecutil.rs, on the flate2 crate already in
-// the tree from R-6; the zlib half shares its streaming core with
-// the R-6 history processor, so the two paths cannot drift).
+// the tree for the history processor; the zlib half shares its streaming core with
+// the history processor, so the two paths cannot drift).
 //
-// Why this module exists (the Phase 9 audit, recorded in
+// Why this module exists (an audit recorded in
 // IMPLEMENTATION_LOG): production src/ contains NO synchronous zlib
 // calls — the remaining Node zlib uses are the async callback
 // `inflate` in WABinary/decode.ts (every compressed stanza on the
@@ -3175,18 +3174,18 @@ export const encodeAppStatePatchHybrid = (input: AppStateEncodeInput): AppStateE
 //   found no raw call site in src/, and an unused format surface is
 //   attack surface without a consumer.
 // - Inflate carries a hard cap on total inflated bytes per stream
-//   (default 256 MiB, the R-6 zip-bomb guard value): crossing it
+//   (default 256 MiB, the zip-bomb guard value): crossing it
 //   throws COMPRESSION_TOO_LARGE, never a partial result.
 // - Verdicts (COMPRESSION_INFLATE / COMPRESSION_DEFLATE /
 //   COMPRESSION_TOO_LARGE / COMPRESSION_STATE) are thrown, never
 //   masked by a fallback — the fallback decision is made before a
-//   stream starts, never mid-stream (R-3/R-4/R-5 precedent).
+//   stream starts, never mid-stream (the same precedent as the proto, signal and media paths).
 // - Streams are synchronous per chunk (one native call per update,
-//   like R-5's media sessions): the chunk the caller feeds is the
+//   like the media sessions): the chunk the caller feeds is the
 //   unit of work, so a caller that feeds bounded chunks and yields
 //   between them bounds its own event-loop segments. The one-shot
 //   helpers below are async and yield between 64 KiB feed slices
-//   for exactly that reason (the R-6 history discipline).
+//   for exactly that reason (the history discipline).
 // - Gated by BAILEYS_HYBRID_COMPRESSION=1, default off: creators and
 //   one-shot helpers return null when disabled, and the caller then
 //   uses Node zlib.
@@ -3197,7 +3196,7 @@ export type CompressionFormat = 'zlib' | 'gzip'
 export type CompressionOptions = {
 	/**
 	 * Inflate only: hard cap on total inflated bytes for the stream.
-	 * 0/omitted = the Rust default (256 MiB, the R-6 guard value).
+	 * 0/omitted = the Rust default (256 MiB, the zip-bomb guard value).
 	 */
 	maxOutputBytes?: number
 	/** Deflate only: compression level 0..9 (or -1 for the zlib default, mapped to 6). Default 6. */
@@ -3290,7 +3289,7 @@ const createCompressionSession = (
 
 		// Stateful ops cannot be re-run for sizing: a too-small buffer
 		// stashes the result in the core and the retry of the same
-		// call serves it verbatim (the R-2/R-5 pending discipline,
+		// call serves it verbatim (the pending discipline,
 		// reported by the shared noisePendingSize export).
 		const callIntoSession = (fn: (out: Buffer) => number, estimate: number): Buffer => {
 			let out = Buffer.allocUnsafe(Math.max(estimate, 64))
@@ -3425,7 +3424,7 @@ const runOneShotCompression = async (
 			parts.push(stream.update(input.subarray(off, Math.min(off + slice, input.length))))
 			// Yield between feed slices: a one-shot call over a large
 			// buffer must not become the event-loop block this module
-			// exists to remove (the R-6 history discipline).
+			// exists to remove (the history discipline).
 			await yieldTurn()
 		}
 
@@ -3462,7 +3461,7 @@ export const decompressHybrid = async (
 ): Promise<Buffer | null> => runOneShotCompression('inflate', data, format, options)
 
 /**
- * Fase 10 wiring adapter: a Node `Transform` over a hybrid
+ * Wiring adapter: a Node `Transform` over a hybrid
  * decompression session, shaped exactly like the `zlib` decoder
  * streams call sites already pipe through (link-preview's
  * decodeBody). Returns null when the compression module is off or the

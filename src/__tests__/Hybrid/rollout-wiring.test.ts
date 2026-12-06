@@ -1,4 +1,4 @@
-// Fase 10 rollout wiring tests.
+// Rollout wiring tests.
 //
 // Each describe block exercises a wired Baileys code path with its
 // BAILEYS_HYBRID_<MODULE> flag ON and asserts equivalence with the same
@@ -194,7 +194,7 @@ describe('Fase 10 wiring: compression stream adapter (link-preview decoder shape
 
 // ---------------------------------------------------------------------------
 // Noise: mock XX responder + certificate chain factory, ported from
-// native/noise-interop.test.mjs (the R-2 parity harness).
+// native/noise-interop.test.mjs (the noise parity harness).
 // ---------------------------------------------------------------------------
 const sha256 = (data: Uint8Array) => createHash('sha256').update(data).digest()
 
@@ -1022,7 +1022,7 @@ describe('Fase 10 wiring: signal repository', () => {
 	})
 
 	it('sustains a long in-order conversation without skipped-key blowup', async () => {
-		// Regression (Fase 10 load-test finding): wacore's chains carry
+		// Regression (a load-test finding): wacore's chains carry
 		// a 64-key counter lease and the legacy projection exports the
 		// chain key at the lease boundary, so re-importing the store
 		// record before every op burned ~63 skipped keys per message

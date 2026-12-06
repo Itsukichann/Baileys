@@ -127,7 +127,7 @@ export const makeSocket = (config: SocketConfig) => {
 	/** ephemeral key pair used to encrypt/decrypt communication. Unique for each connection */
 	const ephemeralKeyPair = Curve.generateKeyPair()
 	/** WA noise protocol wrapper */
-	// Fase 10 wiring (R-2): with BAILEYS_HYBRID_NOISE=1 the socket runs
+	// With BAILEYS_HYBRID_NOISE=1 the socket runs
 	// on the Rust-backed handler (identical interface, identical
 	// certificate verification semantics); otherwise — and whenever the
 	// native addon is unavailable — this is exactly the stock handler.

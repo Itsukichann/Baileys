@@ -1,4 +1,4 @@
-//! R-7: app-state sync engine — LTHash arithmetic, patch/snapshot MAC
+//! App-state sync engine — LTHash arithmetic, patch/snapshot MAC
 //! verification and Syncd patch/snapshot application, reproducing the
 //! semantics of `src/Utils/chat-utils.ts` (decodeSyncdMutations /
 //! decodeSyncdPatch / decodePatches / decodeSyncdSnapshot) exactly,
@@ -22,13 +22,13 @@
 //!   flagged `isMissingKey`; the chats layer parks the collection —
 //!   it is NOT a resync and NOT masked by a fallback).
 //!
-//! Library evaluation (Jev's rule): `wacore-appstate` (=0.7.0, MIT,
-//! the design's named crate for this module) was spiked and NOT
+//! Library evaluation: `wacore-appstate` (=0.7.0, MIT,
+//! the design's named crate for this module) was evaluated and NOT
 //! adopted. It drags the whole waproto/buffa codegen tree (~5 min
 //! compile on this VM, and its build exhausted a 512 MiB /tmp) to
 //! provide exactly two primitives this module needs — key expansion
 //! and LTHash — both of which are small, fully specified in that
-//! crate's source (read during the spike), and provable byte-for-byte
+//! crate's source (read during the evaluation), and provable byte-for-byte
 //! against the reference: the TS pipeline itself calls the same
 //! project's WASM builds (`expandAppStateKeys`,
 //! `LTHashAntiTampering`) and the parity harness compares end-to-end
@@ -42,8 +42,8 @@
 //!               wrapping add/subtract over little-endian u16 lanes,
 //!               subtract-then-add — likewise verified.
 //! No other crate was needed: AES-256-CBC reuses the `aes` block
-//! cipher (R-5 precedent), wire decoding is a small local reader in
-//! the R-6 style, JSON validation is serde_json (already a dep).
+//! cipher (as in the media module), wire decoding is a small local reader in
+//! the history processor's style, JSON validation is serde_json (already a dep).
 //!
 //! No key material is ever placed in an error or a log line (§11).
 
@@ -198,7 +198,7 @@ fn lt_subtract_then_add(base: &[u8], subs: &[Vec<u8>], adds: &[Vec<u8>]) -> [u8;
 /// index map while records are processed. The map is kept in
 /// insertion order (as the TS object is) with a hash index on the
 /// side — a linear scan per record would make large patches O(n^2),
-/// which the R-7 bench caught at 3000 mutations (0.82x before this
+/// which the app-state bench caught at 3000 mutations (0.82x before this
 /// index existed, >1x after). Removed entries become tombstones
 /// (empty key) and are filtered out at finish.
 struct LtGen {
@@ -289,7 +289,7 @@ fn aes_cbc_decrypt(blob: &[u8], key: &[u8]) -> Option<Vec<u8>> {
 }
 
 // ---------------------------------------------------------------------------
-// Minimal protobuf wire reader (R-6 style): just enough for the Syncd
+// Minimal protobuf wire reader (history-processor style): just enough for the Syncd
 // family and for extracting the index from a SyncActionData. Unknown
 // fields are skipped per protobuf semantics; groups are skipped with
 // a depth cap. Any framing violation is a hard parse failure.
@@ -526,7 +526,7 @@ pub fn dec_snapshot(wire: &[u8]) -> Result<Snapshot, String> {
 /// top-level framing of every field on the way (protobufjs decode
 /// would throw on malformed framing; nested message contents are
 /// validated by the TS-side SyncActionData.decode of the returned
-/// wire, exactly as in R-6).
+/// wire, exactly as in the history processor).
 fn sync_action_index(wire: &[u8]) -> Option<&[u8]> {
     let mut rd = Rd::new(wire);
     let mut index = None;
@@ -832,8 +832,8 @@ fn enc_patch_wire(
 // ---------------------------------------------------------------------------
 // The encoder: encodeSyncdPatch, line for line. The plaintext
 // SyncActionData wire crosses in the frame (the bridge builds it with
-// protobufjs exactly as chat-utils does, the R-6/R-7 object-shaping
-// precedent); the index is read back out of that wire, so the
+// protobufjs exactly as chat-utils does, following the object-shaping
+// precedent used for history and app-state); the index is read back out of that wire, so the
 // encrypted payload and the index MAC can never disagree. All crypto
 // reuses this module's primitives — expansion, generate_mac,
 // snapshot_mac, patch_mac, LtGen — no parallel implementation.

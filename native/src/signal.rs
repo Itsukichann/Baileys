@@ -1,7 +1,7 @@
-//! R-4: Signal protocol (Double Ratchet + Sender Keys) and LID mapping,
+//! Signal protocol (Double Ratchet + Sender Keys) and LID mapping,
 //! backed by `wacore-libsignal` 0.7.0 (MIT, whatsapp-rust workspace) —
-//! adopted after a wire-interop spike proved bidirectional compatibility
-//! with Baileys' JS `libsignal` 6.x (see IMPLEMENTATION_LOG.md Phase 5).
+//! adopted after wire-interop testing proved bidirectional compatibility
+//! with Baileys' JS `libsignal` 6.x (see IMPLEMENTATION_LOG.md).
 //! The official signalapp libsignal is NOT used (AGPL-3.0, incompatible
 //! records — design §10).
 //!
@@ -553,7 +553,7 @@ fn v1_json_from_legacy(record: LegacySessionRecordV1) -> Value {
 // chain iteration far ahead of the next message and make TS peers
 // reject subsequent messages as "old counter". serialize() preserves
 // the true next iteration (the lease ceiling rides along as a skipped
-// local field). Ruling recorded in IMPLEMENTATION_LOG (Phase 5).
+// local field). Ruling recorded in IMPLEMENTATION_LOG.
 fn pb_varint(buf: &[u8], pos: &mut usize) -> Result<u64, String> {
     let mut result: u64 = 0;
     let mut shift = 0u32;
@@ -872,7 +872,7 @@ fn op_import(state: &mut SignalState, header: &Map<String, Value>) -> Result<Sig
                 .insert(address, key);
         }
     }
-    // Fase 10 addition: one-time pre-keys can also arrive via import.
+    // One-time pre-keys can also arrive via import.
     // Bootstrap seeds the initial set, but WhatsApp replenishes pre-keys
     // during a connection's life (uploadPreKeys), and a peer's pkmsg can
     // reference one the core has never seen; the repository imports it

@@ -1,4 +1,4 @@
-// R-8 bench: Rust compression bridge vs Node zlib (sync + async),
+// Rust compression bridge bench vs Node zlib (sync + async),
 // plus an event-loop timer-drift probe on a 16 MB inflate.
 //
 //   BAILEYS_HYBRID_COMPRESSION=1 node bench/compression-bench.mjs

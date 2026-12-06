@@ -1,4 +1,4 @@
-// R-7 tidy-up bench: app-state patch ENCODING, TS encodeSyncdPatch
+// App-state patch ENCODING bench, TS encodeSyncdPatch
 // vs the Rust bridge op (encodeAppStatePatchHybrid). One encode is
 // one mutation; the workload is a chain of N sequential encodes with
 // the state threaded through (the production shape — outgoing

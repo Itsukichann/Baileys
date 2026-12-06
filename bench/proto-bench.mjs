@@ -1,4 +1,4 @@
-// R-3: WAProto protobuf crossover measurement. At which message size
+// WAProto protobuf crossover measurement. At which message size
 // does the bridge (flatten -> Rust encode / Rust decode -> unflatten)
 // beat pure protobufjs? Same methodology as bench/codec-bench-
 // crossover.mjs: TARGET_MS per run, median of 3, both paths in the

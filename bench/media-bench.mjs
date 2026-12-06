@@ -1,6 +1,6 @@
-// R-5 bench: TS media crypto vs Rust (bridge) media crypto.
+// TS media crypto bench vs Rust (bridge) media crypto.
 // Same methodology as the earlier benches: median of 3 rounds, results
-// consumed into a sink (R-3's dead-code-elimination lesson).
+// consumed into a sink so they cannot be dead-code-eliminated.
 // Run AFTER `npm run build` and the native build:
 //   node bench/media-bench.mjs
 // TS reference = the exact primitives of src/Utils/messages-media.ts

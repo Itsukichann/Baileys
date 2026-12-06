@@ -1,4 +1,4 @@
-// R-6 bench: TS history pipeline (inflateSync + full HistorySync
+// TS history pipeline bench (inflateSync + full HistorySync
 // decode + processHistoryMessage) vs the Rust bridge processor
 // (streaming inflate/parse, bounded batches) on a large synthetic
 // fixture built through the TS pipeline itself (WAProto encode +

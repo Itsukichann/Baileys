@@ -1,4 +1,4 @@
-//! R-5: media crypto — the byte work of `src/Utils/messages-media.ts`.
+//! Media crypto — the byte work of `src/Utils/messages-media.ts`.
 //!
 //! Semantics reproduced exactly (the parity harness checks them against
 //! the TS implementation):
@@ -19,10 +19,10 @@
 //!   padding (`MEDIA_DECRYPT`).
 //!
 //! Primitives come from established crates (aes for the block cipher,
-//! sha2/hmac/hkdf from R-2). CBC chaining and PKCS7 are thin mode glue
-//! over the block cipher — the same treatment R-2 gave its XEdDSA glue;
-//! the `cbc` crate was evaluated and not adopted (see the Phase 6 log
-//! entry). No key material is ever logged or embedded in an error.
+//! sha2/hmac/hkdf from the noise module). CBC chaining and PKCS7 are thin mode glue
+//! over the block cipher — the same treatment the noise module gave its XEdDSA glue;
+//! the `cbc` crate was evaluated and not adopted (see the log
+//! entry in IMPLEMENTATION_LOG.md). No key material is ever logged or embedded in an error.
 
 use aes::cipher::{BlockDecrypt, BlockEncrypt, KeyInit};
 use aes::Aes256;

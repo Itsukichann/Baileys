@@ -1,5 +1,5 @@
-// Retrofit (into-buffer): bridge DECODE measurement for the R-1 decode
-// ruling revisit. Measures decodeBinaryNodeHybrid (with the decode
+// Bridge DECODE measurement (into-buffer) for the decode
+// threshold decision, revisited. Measures decodeBinaryNodeHybrid (with the decode
 // threshold forced to 0 so every stanza takes the native path) against
 // the pure-TS decodeBinaryNode, same process per workload, same
 // methodology as bench/codec-bench-crossover.mjs: TARGET_MS per run,

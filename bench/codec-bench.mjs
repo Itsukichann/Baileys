@@ -1,4 +1,4 @@
-// Pure-TS WABinary codec baseline benchmark (Task 0 of the hybrid design).
+// Pure-TS WABinary codec baseline benchmark.
 // Measures encode/decode throughput of constructed BinaryNode trees at
 // codec/unit level only. No live WhatsApp connection is used or required.
 import { encodeBinaryNode, decodeBinaryNode } from '../lib/WABinary/index.js'

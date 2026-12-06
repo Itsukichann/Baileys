@@ -35,8 +35,8 @@ export const downloadHistory = async (msg: proto.Message.IHistorySyncNotificatio
 	const stream = await downloadContentFromMessage(msg, 'md-msg-hist', { options })
 	// Pipe decrypted stream directly through zlib inflate
 	// This avoids allocating an intermediate buffer for the compressed data.
-	// Fase 10 wiring (R-8 site 2): with BAILEYS_HYBRID_COMPRESSION=1 (and
-	// the R-6 history path not in use) the inflate runs in Rust.
+	// With BAILEYS_HYBRID_COMPRESSION=1 (and
+	// the history path not in use) the inflate runs in Rust.
 	const inflater = createDecompressorStreamHybrid('zlib') ?? createInflate()
 	const chunks: Buffer[] = []
 	inflater.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -147,7 +147,7 @@ export const downloadAndProcessHistorySyncNotification = async (
 	options: RequestInit,
 	logger?: ILogger
 ) => {
-	// Fase 10 wiring (R-6): with BAILEYS_HYBRID_HISTORY=1 the whole blob
+	// With BAILEYS_HYBRID_HISTORY=1 the whole blob
 	// — inflate, parse, extraction — runs in the Rust streaming core and
 	// the result feeds the same messaging-history.set flow. The hybrid
 	// verdicts (HISTORY_INFLATE / HISTORY_PROTO / HISTORY_TOO_LARGE /

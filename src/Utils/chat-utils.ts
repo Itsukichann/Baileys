@@ -168,7 +168,7 @@ export const isAppStateSyncIrrecoverable = (error: any, attempts: number): boole
 }
 
 /**
- * Fase 10 wiring (R-7) key collection: fetch every key a patch or
+ * Key collection for the hybrid app-state path: fetch every key a patch or
  * snapshot references, in caller-specified order, for one bridge call.
  * A key the fetcher cannot find is reported in `missingIds` (the
  * engine decides which missing key matters first, mirroring the TS
@@ -402,7 +402,7 @@ export const encodeSyncdPatch = async (
 		throw new Boom(`myAppStateKey ("${myAppStateKeyId}") not present`, { data: { isMissingKey: true } })
 	}
 
-	// Fase 10 wiring (R-7): with BAILEYS_HYBRID_APPSTATE=1 the encode
+	// With BAILEYS_HYBRID_APPSTATE=1 the encode
 	// runs in Rust. The key fetch above already reproduced the TS
 	// missing-key contract; a key record without keyData stays on TS
 	// (its expansion raises there, as in stock).
@@ -684,7 +684,7 @@ export const decodeSyncdSnapshot = async (
 	const mutationMap: ChatMutationMap = {}
 	const areMutationsRequired = typeof minimumVersionNumber === 'undefined' || newState.version > minimumVersionNumber
 
-	// Fase 10 wiring (R-7): with BAILEYS_HYBRID_APPSTATE=1 the snapshot
+	// With BAILEYS_HYBRID_APPSTATE=1 the snapshot
 	// decode runs in Rust and its structured statuses map onto this
 	// function's TS control flow exactly (see decodeSyncdSnapshotHybrid).
 	if (isHybridEnabled('appstate')) {
@@ -775,7 +775,7 @@ export const decodePatches = async (
 		newState.version = patchVersion
 		const shouldMutate = typeof minimumVersionNumber === 'undefined' || patchVersion > minimumVersionNumber
 
-		// Fase 10 wiring (R-7): with BAILEYS_HYBRID_APPSTATE=1 the patch
+		// With BAILEYS_HYBRID_APPSTATE=1 the patch
 		// decode runs in Rust and its structured statuses map onto this
 		// loop's TS control flow exactly — same state adoption, same
 		// warnings, same mutation clearing, same missing-key Booms

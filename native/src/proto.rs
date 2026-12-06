@@ -1,4 +1,4 @@
-//! R-3: WAProto protobuf encode/decode at the wire level, guided by the
+//! WAProto protobuf encode/decode at the wire level, guided by the
 //! generated schema table (`protoschema.rs`).
 //!
 //! Why not typed prost/waproto structs: both drop unknown fields on

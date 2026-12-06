@@ -158,11 +158,11 @@ const createDecoder = (coding: string) => {
 	switch (coding) {
 		case 'gzip':
 		case 'x-gzip':
-			// Fase 10 wiring (R-8 site 3): with BAILEYS_HYBRID_COMPRESSION=1
+			// With BAILEYS_HYBRID_COMPRESSION=1
 			// the Rust decoder handles gzip/deflate. This only changes the
 			// decompression engine — the SSRF guards around the fetch
 			// (7.0.2 GHSA-cwvh-p3gm-x27q) are untouched. Brotli stays on
-			// Node: the Rust core has no brotli decoder (R-8 audit).
+			// Node: the Rust core has no brotli decoder.
 			return createDecompressorStreamHybrid('gzip') ?? zlib.createGunzip()
 		case 'deflate':
 			return createDecompressorStreamHybrid('zlib') ?? zlib.createInflate()

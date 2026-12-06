@@ -1,4 +1,4 @@
-//! R-2: Noise_XX_25519_AESGCM_SHA256 handshake + 3-byte length framing,
+//! Noise_XX_25519_AESGCM_SHA256 handshake + 3-byte length framing,
 //! a faithful port of `src/Utils/noise-handler.ts` (Baileys 7.0.2).
 //!
 //! Fidelity notes (all verified against the TS handler by
@@ -39,7 +39,7 @@ pub const MAX_FRAME_SIZE: usize = 0x00FF_FFFF;
 /// generous chunk of overshoot. The TS handler buffers without a cap;
 /// ours only diverges on input that could never complete a legitimate
 /// frame sequence, and errors (ending the connection) instead of
-/// allocating without bound (design R-2 requirement).
+/// allocating without bound (a design requirement).
 pub const MAX_BUFFERED_BYTES: usize = 3 + MAX_FRAME_SIZE + 65_536;
 
 const NOISE_MODE: &[u8; 32] = b"Noise_XX_25519_AESGCM_SHA256\0\0\0\0";

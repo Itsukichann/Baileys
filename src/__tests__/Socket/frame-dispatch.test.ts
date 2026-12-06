@@ -45,7 +45,7 @@ jest.unstable_mockModule('../../Utils/noise-handler', () => ({
 }))
 
 // This suite isolates frame dispatch with the fake noise handler
-// above. The Fase 10 hybrid noise selection is env-driven at socket
+// above. The hybrid noise selection is env-driven at socket
 // creation, so pin it off for this suite: with BAILEYS_HYBRID_NOISE=1
 // the socket would (correctly) prefer the real Rust-backed handler
 // and the fake would never see a frame. Dispatch semantics — the

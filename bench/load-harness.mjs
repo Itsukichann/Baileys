@@ -1,6 +1,6 @@
-// Phase 10 (design Fase 9): multi-account load test + leak hunt.
+// Multi-account load test + leak hunt.
 //
-// Synthetic equivalent of the Fase 9 gate — there are NO live
+// Synthetic equivalent of the load-test gate — there are NO live
 // WhatsApp accounts in this environment, so real 50-account traffic
 // cannot be run. What this harness does instead: N simulated accounts
 // in ONE process, each account = one ConnectionCore with the hybrid
@@ -12,12 +12,12 @@
 // (lag scenario) one account's history-sync burst while the others
 // keep receiving.
 //
-// Rulings recorded up front (see IMPLEMENTATION_LOG Phase 10):
+// Recorded up front (see IMPLEMENTATION_LOG.md):
 // - The TS account's SignalKeyStore is an in-memory Map store, not
 //   useMultiFileAuthState: the persistence backend is a deployment
-//   choice (design section 12) and Phase 5 already quantified the
+//   choice (design section 12) and earlier measurements already quantified the
 //   file-store axis separately. An in-memory store isolates the
-//   variable this phase measures (where hot state + crypto live) and
+//   variable this harness measures (where hot state + crypto live) and
 //   biases the comparison IN FAVOUR of TS, so hybrid deltas reported
 //   here are conservative on that axis.
 // - Per-account RSS = (process RSS delta vs the code-loaded baseline)
@@ -26,7 +26,7 @@
 //   the per-account figure symmetrically; the peer's own fixed
 //   overhead is amortised over N (visible at N=1, noted there).
 // - Chat-sized stanzas route to the TS codec inside the hybrid path
-//   too (R-1 threshold ruling) — that is the system as designed, not
+//   too (the codec threshold) — that is the system as designed, not
 //   a harness shortcut; fan-out stanzas in the mix do cross to Rust.
 //
 // Children print one `RESULT {json}` line; the parent aggregates
@@ -52,9 +52,9 @@ const HYBRID_ENV = {
 	BAILEYS_HYBRID_COMPRESSION: '1'
 }
 
-// Fase 10: since the rollout wiring landed, the flags change what
+// Since the rollout wiring landed, the flags change what
 // lib/ code does — so a 'ts' child must get the flags explicitly OFF.
-// (In Fase 9 the flags only mattered where this harness called the
+// (Before the wiring landed, the flags only mattered where this harness called the
 // bridge directly, and passing HYBRID_ENV to both modes was harmless;
 // with the wiring in place it silently turned the TS arm hybrid.)
 const TS_ENV = Object.fromEntries(Object.keys(HYBRID_ENV).map(k => [k, '0']))
@@ -140,7 +140,7 @@ const fanoutNode = participants => ({
 	]
 })
 
-// History fixture: the R-6 bench fixture construction (seeded,
+// History fixture: the history-bench fixture construction (seeded,
 // built through the TS pipeline itself), parameterised by size.
 const rng = seed => () => {
 	seed |= 0

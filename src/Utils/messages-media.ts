@@ -112,7 +112,7 @@ export async function getMediaKeys(
 		buffer = Buffer.from(buffer.replace('data:;base64,', ''), 'base64')
 	}
 
-	// Fase 10 wiring (R-5): with BAILEYS_HYBRID_MEDIA=1 the HKDF
+	// With BAILEYS_HYBRID_MEDIA=1 the HKDF
 	// expansion runs in Rust; the derived keys are byte-identical.
 	const hybridKeys = getMediaKeysHybrid(buffer, mediaType)
 	if (hybridKeys) {
@@ -458,7 +458,7 @@ export const encryptedStream = async (
 	}
 
 	let fileLength = 0
-	// Fase 10 wiring (R-5): with BAILEYS_HYBRID_MEDIA=1 the cipher, MAC
+	// With BAILEYS_HYBRID_MEDIA=1 the cipher, MAC
 	// and both hashes run in one Rust streaming session; the session is
 	// chosen here, before the stream starts, and never mid-stream. When
 	// the module is off this is exactly the Node crypto setup.
@@ -584,7 +584,7 @@ export type MediaDownloadOptions = {
 	/** Optional media host override; falls back to DEF_MEDIA_HOST when not provided. */
 	host?: string
 	/**
-	 * Internal (Fase 10 wiring): a Rust-backed decryptor session created
+	 * Internal: a Rust-backed decryptor session created
 	 * by downloadContentFromMessage when BAILEYS_HYBRID_MEDIA=1. Only
 	 * ever set for full downloads — range downloads cannot verify the
 	 * MAC and always stay on the TS path.
@@ -702,7 +702,7 @@ export const downloadContentFromMessage = async (
 
 	const keys = await getMediaKeys(mediaKey, type)
 
-	// Fase 10 wiring (R-5): with BAILEYS_HYBRID_MEDIA=1, full downloads
+	// With BAILEYS_HYBRID_MEDIA=1, full downloads
 	// decrypt in Rust. The decryptor is created here — before the
 	// download starts, never mid-stream — because it is keyed by the
 	// media key, which only this layer still has. Range downloads keep
@@ -801,7 +801,7 @@ export const downloadEncryptedContent = async (
 
 	const output = new Transform({
 		transform(chunk, _, callback) {
-			// Fase 10 wiring (R-5): a Rust decryptor session owns the
+			// A Rust decryptor session owns the
 			// whole decrypt+MAC pipeline. Plaintext it returns is
 			// UNTRUSTED until finish() succeeds in final() — exactly the
 			// contract the TS path documents above: bytes stream out as

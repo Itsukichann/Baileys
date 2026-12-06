@@ -1,4 +1,4 @@
-//! R-6: history-sync processor — streaming zlib inflate + streaming
+//! History-sync processor — streaming zlib inflate + streaming
 //! HistorySync wire parse + the extraction `processHistoryMessage`
 //! (src/Utils/history.ts) performs, without ever materialising the
 //! inflated blob or the decoded HistorySync tree.

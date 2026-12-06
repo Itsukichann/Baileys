@@ -8,7 +8,7 @@ export const encodeBinaryNode = (
 	opts: Pick<BinaryNodeCodingOptions, 'TAGS' | 'TOKEN_MAP'> = constants,
 	buffer: number[] = [0]
 ): Buffer => {
-	// Fase 10 wiring (R-1): with BAILEYS_HYBRID_CODEC=1, default-options
+	// With BAILEYS_HYBRID_CODEC=1, default-options
 	// encodes at/above the bridge threshold go through Rust. Custom
 	// coding options or a caller-supplied output buffer always stay on
 	// TS — the Rust codec implements the stock dictionaries only. With

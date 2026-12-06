@@ -1,6 +1,6 @@
-// R-1 benchmark: Rust WABinary codec through the hybrid bridge
+// Rust WABinary codec benchmark through the hybrid bridge
 // (flatten -> native encode / native decode -> unflatten), measured with
-// exactly the Task 0 methodology (bench/codec-bench.mjs): same workloads,
+// exactly the baseline methodology (bench/codec-bench.mjs): same workloads,
 // TARGET_MS per run, median of 3 runs. Compare against bench/BASELINE.md.
 process.env.BAILEYS_HYBRID_CODEC = '1'
 import { encodeBinaryNode } from '../lib/WABinary/index.js'

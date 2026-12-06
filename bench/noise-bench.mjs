@@ -1,4 +1,4 @@
-// R-2 bench: TS noise handler vs Rust (bridge) noise handler.
+// TS noise handler bench vs Rust (bridge) noise handler.
 // Same methodology as bench/codec-bench.mjs: median of 3 rounds.
 // Run AFTER `npm run build` and the native build:
 //   node bench/noise-bench.mjs

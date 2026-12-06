@@ -1,4 +1,4 @@
-// R-4: Signal encrypt/decrypt throughput, Rust bridge (wacore-
+// Signal encrypt/decrypt throughput, Rust bridge (wacore-
 // libsignal via the into-pattern signalCallInto) vs the JS libsignal
 // repository Baileys uses today. Methodology follows the other
 // benches: median of 3 runs, both paths in the same process, results

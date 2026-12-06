@@ -1,4 +1,4 @@
-//! Task 1 skeleton: opaque `ConnectionCore` lifecycle for the hybrid bridge.
+//! Opaque `ConnectionCore` lifecycle for the hybrid bridge.
 //!
 //! Rules enforced here (design boundary rules B5/B6):
 //! - TS only ever holds an opaque `u64` core id, never a pointer or struct.
@@ -28,11 +28,11 @@ struct ConnectionCore {
     id: u64,
     noise: Option<noise::NoiseState>,
     signal: Option<signal::SignalState>,
-    /// R-5 media streaming sessions, keyed by a session id handed to TS.
+    /// Media streaming sessions, keyed by a session id handed to TS.
     media_sessions: std::collections::HashMap<u64, media::MediaSession>,
-    /// R-6 history-sync processors, keyed by a session id handed to TS.
+    /// History-sync processors, keyed by a session id handed to TS.
     history_sessions: std::collections::HashMap<u64, history::HistorySession>,
-    /// R-8 compression streams, keyed by a session id handed to TS.
+    /// Compression streams, keyed by a session id handed to TS.
     compression_sessions: std::collections::HashMap<u64, codecutil::CompressionSession>,
     /// Output of a stateful noise op whose caller buffer was too small
     /// (see `noise_into`). Stateful ops cannot be re-run for sizing —
@@ -128,7 +128,7 @@ pub fn ping(id: BigInt, data: Buffer) -> Result<Buffer> {
     })
 }
 
-/// R-1 (retrofitted to the R-3 into-pattern): encode one stanza from
+/// Encode one stanza from
 /// its WBF1 flat description into a caller-provided output buffer;
 /// returns the bytes written, or 0 when `out` is too small (the caller
 /// then asks `encode_node_stanza_size` and retries once). Stateless —
@@ -136,7 +136,7 @@ pub fn ping(id: BigInt, data: Buffer) -> Result<Buffer> {
 ///
 /// History: this export originally returned the Vec as a bindgen
 /// `Uint8Array` (the by-value `Buffer::from(Vec)` return leaked, see
-/// the Phase 2 log). R-3 then measured that ANY Vec return through
+/// an earlier log entry). Measurements showed that ANY Vec return through
 /// napi costs ~3 us/KB in conversion, while writing into a
 /// caller-provided Buffer costs ~3 us total at 64 KB — so the
 /// Vec-returning exports were removed and every byte-producing export
@@ -163,7 +163,7 @@ pub fn encode_node_stanza_size(flat: Buffer) -> Result<u32> {
     })
 }
 
-/// R-1: decode one stanza (leading prefix byte included) into its WBF1
+/// Decode one stanza (leading prefix byte included) into its WBF1
 /// flat description in a caller-provided output buffer (same contract
 /// as `encode_node_stanza_into`).
 #[napi]
@@ -196,7 +196,7 @@ pub fn test_panic(_id: BigInt) -> Result<()> {
 }
 
 // ---------------------------------------------------------------------------
-// R-2: Noise handshake + framing. All state lives inside the core (B2);
+// Noise handshake + framing. All state lives inside the core (B2);
 // every call crosses once with flat buffers (B1); errors are structured
 // strings (B5) — certificate failures carry the exact TS messages.
 // ---------------------------------------------------------------------------
@@ -286,11 +286,11 @@ pub fn noise_finish_init(id: BigInt) -> Result<bool> {
 }
 
 // ---------------------------------------------------------------------------
-// R-2 byte-producing ops, retrofitted to the R-3 into-pattern: results
+// Noise byte-producing ops follow the into-pattern: results
 // are written into a caller-provided buffer; the return value is the
 // bytes written, or 0 when the buffer was too small.
 //
-// One adaptation versus the stateless R-3 contract: a noise op cannot
+// One adaptation versus the stateless into-pattern contract: a noise op cannot
 // be re-run to measure its output size — encrypt/decrypt/handshake
 // advance counters and transcript state, so a second run would produce
 // different bytes (or fail). When the buffer is too small, the op
@@ -470,12 +470,12 @@ pub fn noise_feed_bytes_into(id: BigInt, chunk: Buffer, out: Buffer) -> Result<u
     })
 }
 
-/// R-3: encode one WAProto message from its WPF1 flat description
+/// Encode one WAProto message from its WPF1 flat description
 /// (see native/src/proto.rs) into a caller-provided output buffer;
 /// returns the number of bytes written, or 0 when `out` is too small
 /// (the caller then asks `proto_encode_size` and retries once).
 ///
-/// Why not return a Vec like the other modules: measured in this phase,
+/// Why not return a Vec like the other modules:
 /// napi 2's Vec->Uint8Array/Buffer return conversion costs ~3 us/KB
 /// (~185 us for 64 KB, 5.4k ops/s for a pure echo), while writing into
 /// a caller-provided Buffer costs ~3 us total for 64 KB (323k ops/s).
@@ -502,7 +502,7 @@ pub fn proto_encode_size(flat: Buffer) -> Result<u32> {
     })
 }
 
-/// R-3: decode one WAProto message into its WPF1 flat description in a
+/// Decode one WAProto message into its WPF1 flat description in a
 /// caller-provided output buffer (same contract as proto_encode_into).
 /// Unknown fields are carried losslessly as class-6 entries
 /// (protobufjs drops them; the Rust path preserves).
@@ -529,7 +529,7 @@ pub fn proto_decode_size(type_name: String, wire: Buffer) -> Result<u32> {
 }
 
 // ---------------------------------------------------------------------------
-// R-4: Signal protocol + LID. One generic entry point: an op name, a
+// Signal protocol + LID. One generic entry point: an op name, a
 // JSON header buffer and a raw data buffer cross once (B1); the answer
 // is an envelope (u32be header length + header JSON + raw bytes) written
 // into the caller's buffer (into-pattern). Signal ops are stateful and
@@ -623,8 +623,8 @@ pub fn noise_verify_cert_chain(
 
 
 // ---------------------------------------------------------------------------
-// R-5: media crypto. Stateless ops (key derivation, one-shot
-// encrypt/decrypt) follow the R-3 into-pattern with *Size queries —
+// Media crypto. Stateless ops (key derivation, one-shot
+// encrypt/decrypt) follow the into-pattern with *Size queries —
 // they are pure functions of their inputs, so re-running for sizing is
 // safe. Streaming sessions are stateful and live in the core keyed by
 // a session id; their byte-producing ops use the stash discipline of
@@ -702,7 +702,7 @@ fn media_into(
     Ok(stash_or_write(core, kind, out, data))
 }
 
-/// R-5: derive the expanded media key material (112 bytes: iv ||
+/// Derive the expanded media key material (112 bytes: iv ||
 /// cipherKey || macKey || unused tail, exactly `getMediaKeys`' HKDF
 /// expansion) into a caller-provided buffer. Returns 112, or 0 when
 /// `out` is smaller than 112.
@@ -719,7 +719,7 @@ pub fn media_keys(media_key: Buffer, info: String, out: Buffer) -> Result<u32> {
     })
 }
 
-/// R-5 one-shot encrypt: writes an envelope —
+/// One-shot encrypt: writes an envelope —
 /// `u32be encLen + (ciphertext || mac) + fileSha256(32) +
 /// fileEncSha256(32)` — into `out`; 0 when too small (query
 /// `media_encrypt_full_size`, retry once). Deterministic in
@@ -757,7 +757,7 @@ pub fn media_encrypt_full_size(media_key: Buffer, info: String, data: Buffer) ->
     })
 }
 
-/// R-5 one-shot decrypt of a full media file (`ciphertext || mac`).
+/// One-shot decrypt of a full media file (`ciphertext || mac`).
 /// The MAC is verified inside Rust before any plaintext is written;
 /// failures are structured errors (MEDIA_MAC_MISMATCH /
 /// MEDIA_TRUNCATED / MEDIA_EMPTY / MEDIA_DECRYPT), never partial
@@ -975,9 +975,9 @@ pub fn media_session_destroy(id: BigInt, session: BigInt) -> Result<bool> {
 }
 
 // ---------------------------------------------------------------------------
-// R-6: history-sync processor sessions (see native/src/history.rs).
+// History-sync processor sessions (see native/src/history.rs).
 // Feed compressed chunks, pull bounded batch frames out — the same
-// session + stash discipline as R-5's media sessions. A batch frame
+// session + stash discipline as the media sessions. A batch frame
 // whose caller buffer is too small is stashed in the core and served
 // verbatim by the retry (noisePendingSize reports its length).
 // ---------------------------------------------------------------------------
@@ -1120,7 +1120,7 @@ pub fn history_session_destroy(id: BigInt, session: BigInt) -> Result<bool> {
 }
 
 // ---------------------------------------------------------------------------
-// R-7: app-state sync engine. Stateless one-shot ops in the ASF1 frame
+// App-state sync engine. Stateless one-shot ops in the ASF1 frame
 // (see appstate.rs): a whole SyncdPatch / SyncdSnapshot plus the
 // caller's LTHashState and the app-state keys cross once (B1), and the
 // verified result — status, resync signal, new state, mutations —
@@ -1172,7 +1172,7 @@ pub fn app_state_snapshot_size(input: Buffer) -> Result<u32> {
     })
 }
 
-// R-7 tidy-up: the outgoing side of the same engine — encodeSyncdPatch
+// The outgoing side of the same engine — encodeSyncdPatch
 // in the ASE1 frame (see appstate.rs). Same one-shot discipline as the
 // decode ops: the SyncActionData wire, the caller's LTHashState, the
 // key and the AES IV cross once; the SyncdPatch wire and the new
@@ -1201,7 +1201,7 @@ pub fn app_state_encode_patch_size(input: Buffer) -> Result<u32> {
 }
 
 // ---------------------------------------------------------------------------
-// R-8: compression streams (see native/src/codecutil.rs). Sessions
+// Compression streams (see native/src/codecutil.rs). Sessions
 // live in the core keyed by a session id; byte-producing ops follow
 // the shared stash discipline (run once, stash on a too-small caller
 // buffer, the retry of the same op serves the stash verbatim, a

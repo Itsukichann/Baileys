@@ -1,4 +1,4 @@
-// R-7 bench: app-state patch/snapshot application, TS pipeline
+// App-state patch/snapshot application, TS pipeline
 // (decodePatches / decodeSyncdSnapshot) vs the Rust bridge op.
 // Fixtures are built through the TS pipeline itself (encodeSyncdPatch
 // chains combined into one multi-mutation patch), median of 3 runs,
