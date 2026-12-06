@@ -65,10 +65,19 @@ binary silently takes the crates' software backends: slower crypto,
 ## Ground rules
 
 - Every hybrid path is behind an environment flag
-  `BAILEYS_HYBRID_<MODULE>=1`. **All flags default to OFF**, and with
-  all flags off the library is byte-for-byte and test-for-test stock
-  Baileys 7.0.2 (verified: full jest suite passes with flags off and
-  with flags on; see IMPLEMENTATION_LOG.md, Fase 10).
+  `BAILEYS_HYBRID_<MODULE>=1`. **All flags default to OFF.**
+  Invariant (updated by the 7.1.0 adaptation): with all flags off the library is
+  **7.0.2 + the adopted 7.1.0 fixes** (proto field 115, media
+  redirect/MAC corrections, deviceSentMessage unwrap, hardened auth
+  adapters, the Stage 1–10 concurrency/race-fix series, media_conn
+  host binding, app-state closed-connection guard, and the query()
+  408/409 semantics below), with every hybrid module inert. The adopted fixes live
+  in the TS layer and are **flag-independent** — they apply whether
+  or not any hybrid flag is on; the flags only choose whether the
+  Rust module paths run. Before the adaptation this line read
+  "byte-for-byte stock 7.0.2"; that is no longer the baseline.
+  (Verified: full jest suite passes with flags off and
+  with flags on.)
 - A flag only takes effect when the native addon (`native/index.node`)
   is present and loadable. If it is missing, every flag silently
   resolves to the TS path — the same code stock 7.0.2 runs.
@@ -83,6 +92,27 @@ binary silently takes the crates' software backends: slower crypto,
   in the stock store shapes (legacy v1 session JSON, sender-key
   structures, identity buffers, pre-key deletions as `null`). A stock
   build reads everything a hybrid build wrote, and vice versa.
+- **Auth adapters (7.1.0 adaptation):** the base is now
+  "7.0.2 + 7.1.0 adaptation". Alongside the hardened
+  `useMultiFileAuthState` (atomic tmp+rename writes, `.bak` recovery,
+  `AuthFileCorruptError` on torn files), two additive adapters from
+  upstream are available: `useSqliteAuthState({ dbPath })` (async,
+  SQLite-backed, needs the optional `better-sqlite3` peer) and
+  `migrateAuthState({ from, to })` to move an existing state between
+  adapters with id-set verification and resume. Neither changes the
+  default: multi-file remains the default behaviour, nothing is
+  migrated automatically, and record formats are unchanged.
+- **Consumer-visible behavior change (the adaptation's only one):**
+  `query()` no longer resolves
+  `undefined` on timeout. A timed-out query now **throws** a Boom
+  with `output.statusCode === 408` (`DisconnectReason.timedOut`)
+  and `output.data = { msgId, timeoutMs }`; reusing a message tag
+  that is still in flight throws a Boom with statusCode **409**.
+  Internal callers (`onWhatsApp`, `fetchStatus`, …) were not
+  wrapped — exactly as upstream ships it — so a timeout inside
+  them now propagates as that throw instead of an empty result.
+  Consumers that treated an empty/`undefined` result as "not
+  found" should catch the 408 instead.
 
 ## Rollback procedure
 
@@ -373,8 +403,9 @@ folder, same bot code).**
    are already exonerated for a pairing-time 401 by timing.
 
 **Step 3 — the two decisive controls.**
-- *All flags off, same auth folder, same bot code:* flags-off is
-  test-proven identical to stock 7.0.2. If 401 persists here, the
+- *All flags off, same auth folder, same bot code:* in the pairing
+  window flags-off is test-proven identical to stock 7.0.2 (none of
+  the adopted 7.1.0 fixes execute there). If 401 persists here, the
   cause is in the auth state, the account, or the app wiring —
   not in the hybrid build.
 - *Fresh empty auth folder, all flags on:* if pairing completes,
