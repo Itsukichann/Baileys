@@ -18,9 +18,11 @@ import type {
 	MessageContentGenerationOptions,
 	MessageGenerationOptions,
 	MessageGenerationOptionsFromContent,
+	MessageRelayOptions,
 	MessageUserReceipt,
 	MessageWithContextInfo,
 	WAMediaUpload,
+	WAMediaUploadFunction,
 	WAMessage,
 	WAMessageContent,
 	WAMessageKey,
@@ -591,9 +593,17 @@ export const generateWAMessageContent = async (
 			}
 		}
 	} else if (hasNonNullishProperty(message, 'album')) {
-		m.albumMessage = {
-			expectedImageCount: message.album.expectedImageCount,
-			expectedVideoCount: message.album.expectedVideoCount
+		const album = message.album
+		if (Array.isArray(album)) {
+			m.albumMessage = {
+				expectedImageCount: album.filter(item => 'image' in item).length,
+				expectedVideoCount: album.filter(item => 'video' in item).length
+			}
+		} else {
+			m.albumMessage = {
+				expectedImageCount: album.expectedImageCount,
+				expectedVideoCount: album.expectedVideoCount
+			}
 		}
 	} else if (hasNonNullishProperty(message, 'sharePhoneNumber')) {
 		m.protocolMessage = {
@@ -797,6 +807,93 @@ export const generateWAMessage = async (jid: string, content: AnyMessageContent,
 	options.logger = options?.logger?.child({ msgId: options.messageId })
 	// Pass jid in the options to generateWAMessageContent
 	return generateWAMessageFromContent(jid, await generateWAMessageContent(content, { ...options, jid }), options)
+}
+
+export type AlbumMessageGenerationOptions = Omit<MessageGenerationOptions, 'upload'> & {
+	suki: {
+		relayMessage: (jid: string, message: proto.IMessage, options: MessageRelayOptions) => Promise<string>
+		waUploadToServer: WAMediaUploadFunction
+	}
+}
+
+export const prepareAlbumMessageContent = async (
+	jid: string,
+	albums: AnyMediaMessageContent[],
+	options: AlbumMessageGenerationOptions
+) => {
+	if (!Array.isArray(albums)) {
+		throw new Error('albums must be an array containing media objects.')
+	}
+
+	if (albums.length === 0) {
+		throw new Error('albums cannot be empty. At least one media item is required.')
+	}
+
+	const validCount = albums.filter(m => 'image' in m || 'video' in m).length
+
+	if (validCount === 0) {
+		throw new Error("albums contains no valid media. Use 'image' or 'video' keys.")
+	}
+
+	const message: WAMessage[] = []
+
+	const albumMsg = generateWAMessageFromContent(
+		jid,
+		{
+			albumMessage: {
+				expectedImageCount: albums.filter(item => 'image' in item).length,
+				expectedVideoCount: albums.filter(item => 'video' in item).length
+			}
+		},
+		options
+	)
+
+	await options.suki.relayMessage(jid, albumMsg.message!, {
+		messageId: albumMsg.key.id!
+	})
+
+	for (const media of albums) {
+		let content: AnyMediaMessageContent
+		if ('image' in media) {
+			content = { image: media.image }
+		} else if ('video' in media) {
+			content = { video: media.video }
+		} else {
+			continue
+		}
+
+		const mediaMsg = await generateWAMessage(
+			jid,
+			{
+				...content,
+				...media
+			},
+			{
+				upload: async (encFilePath, opts) => {
+					const uploadData = await options.suki.waUploadToServer(encFilePath, {
+						...opts,
+						newsletter: isJidNewsletter(jid)
+					})
+					return uploadData
+				},
+				...options
+			}
+		)
+
+		if (mediaMsg) {
+			mediaMsg.message!.messageContextInfo = {
+				messageSecret: randomBytes(32),
+				messageAssociation: {
+					associationType: proto.MessageAssociation.AssociationType.MEDIA_ALBUM,
+					parentMessageKey: albumMsg.key
+				}
+			}
+		}
+
+		message.push(mediaMsg)
+	}
+
+	return message
 }
 
 /** Get the key to access the true type of content */

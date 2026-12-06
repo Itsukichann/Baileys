@@ -1,8 +1,10 @@
 import { jest } from '@jest/globals'
-import { proto } from '../../index'
+import { proto, type WAMessage } from '../../index'
 import { TestClient } from './helpers/test-client'
 
 jest.setTimeout(60_000)
+/** sendMessage returns an array for album sends; these tests never send albums */
+const asSingleMessage = (msg: WAMessage | WAMessage[] | undefined) => (Array.isArray(msg) ? msg[0] : msg)
 
 describe('Messaging (DM)', () => {
 	let alice: TestClient
@@ -43,7 +45,7 @@ describe('Messaging (DM)', () => {
 		const text = `This will be revoked ${Date.now()}`
 		const received = bob.waitForText(text)
 
-		const sent = await alice.sock.sendMessage(bob.meJid, { text })
+		const sent = asSingleMessage(await alice.sock.sendMessage(bob.meJid, { text }))
 		await received
 
 		const revokeReceived = bob.waitForMessage(

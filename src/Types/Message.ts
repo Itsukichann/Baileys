@@ -244,7 +244,7 @@ export type AnyRegularMessageContent = (
 			Contextable &
 			Editable)
 	| ({
-			album: AlbumMessageOptions
+			album: AlbumMessageOptions | AnyMediaMessageContent[]
 	  } & Contextable &
 			Mentionable)
 	| {
@@ -333,8 +333,12 @@ export type MiscMessageGenerationOptions = MinimalRelayOptions & {
 	ephemeralExpiration?: number | string
 	/** timeout for media upload to WA server */
 	mediaUploadTimeoutMs?: number
+	/** delay between relayed media messages when sending an album */
+	delay?: number
 	/** jid list of participants for status@broadcast */
 	statusJidList?: string[]
+	/** additional binary nodes to attach to the relayed message stanza */
+	additionalNodes?: BinaryNode[]
 	/** backgroundcolor for status */
 	backgroundColor?: string
 	/** font type for status */
@@ -348,7 +352,7 @@ export type MessageGenerationOptionsFromContent = MiscMessageGenerationOptions &
 
 export type WAMediaUploadFunction = (
 	encFilePath: string,
-	opts: { fileEncSha256B64: string; mediaType: MediaType; timeoutMs?: number }
+	opts: { fileEncSha256B64: string; mediaType: MediaType; timeoutMs?: number; newsletter?: boolean }
 ) => Promise<{ mediaUrl: string; directPath: string; meta_hmac?: string; ts?: number; fbid?: number }>
 
 export type MediaGenerationOptions = {

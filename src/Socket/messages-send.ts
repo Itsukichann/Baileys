@@ -36,6 +36,7 @@ import {
 	MessageRetryManager,
 	normalizeMessageContent,
 	parseAndInjectE2ESessions,
+	prepareAlbumMessageContent,
 	unixTimestampSeconds
 } from '../Utils'
 import { getUrlInfo } from '../Utils/link-preview'
@@ -1190,6 +1191,8 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 			return message.videoMessage.gifPlayback ? 'gif' : 'video'
 		} else if (message.audioMessage) {
 			return message.audioMessage.ptt ? 'ptt' : 'audio'
+		} else if (message.albumMessage) {
+			return 'collection'
 		} else if (message.contactMessage) {
 			return 'vcard'
 		} else if (message.documentMessage) {
@@ -1490,6 +1493,30 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		},
 		sendMessage: async (jid: string, content: AnyMessageContent, options: MiscMessageGenerationOptions = {}) => {
 			const userJid = authState.creds.me!.id
+			if (typeof content === 'object' && 'album' in content && Array.isArray(content.album)) {
+				const albumMsg = await prepareAlbumMessageContent(jid, content.album, {
+					suki: {
+						relayMessage,
+						waUploadToServer
+					},
+					userJid,
+					...options
+				})
+
+				for (const media of albumMsg) {
+					await delay(options.delay || 500)
+					await relayMessage(jid, media.message!, {
+						messageId: media.key.id!,
+						useCachedGroupMetadata: options.useCachedGroupMetadata,
+						additionalAttributes: {},
+						statusJidList: options.statusJidList,
+						additionalNodes: options.additionalNodes
+					})
+				}
+
+				return albumMsg
+			}
+
 			if (
 				typeof content === 'object' &&
 				'disappearingMessagesInChat' in content &&
