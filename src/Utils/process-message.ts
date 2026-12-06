@@ -18,7 +18,7 @@ import type {
 	WAMessageKey
 } from '../Types'
 import { WAMessageStubType } from '../Types'
-import { getContentType, normalizeMessageContent } from '../Utils/messages'
+import { getContentType, getDevice, normalizeMessageContent } from '../Utils/messages'
 import {
 	areJidsSameUser,
 	isHostedLidUser,
@@ -305,6 +305,7 @@ const processMessage = async (
 	}: ProcessMessageContext
 ) => {
 	const meId = creds.me!.id
+	const meLid = creds.me?.lid
 	const { accountSettings } = creds
 
 	const chat: Partial<Chat> = { id: jidNormalizedUser(getChatId(message.key)) }
@@ -734,55 +735,58 @@ const processMessage = async (
 				emitGroupRequestJoin(participant, action, method)
 				break
 		}
-	} /*  else if(content?.pollUpdateMessage) {
-		const creationMsgKey = content.pollUpdateMessage.pollCreationMessageKey!
-		// we need to fetch the poll creation message to get the poll enc key
-		// TODO: make standalone, remove getMessage reference
-		// TODO: Remove entirely
-		const pollMsg = await getMessage(creationMsgKey)
-		if(pollMsg) {
-			const meIdNormalised = jidNormalizedUser(meId)
-			const pollCreatorJid = getKeyAuthor(creationMsgKey, meIdNormalised)
-			const voterJid = getKeyAuthor(message.key, meIdNormalised)
-			const pollEncKey = pollMsg.messageContextInfo?.messageSecret!
+	} else if (content?.pollUpdateMessage) {
+		const pollUpdate = content.pollUpdateMessage
+		const creationMsgKey = pollUpdate.pollCreationMessageKey!
 
+		// we need to fetch the poll creation message to get the poll enc key
+		const pollMsg = await getMessage(creationMsgKey)
+		if (pollMsg) {
 			try {
-				const voteMsg = decryptPollVote(
-					content.pollUpdateMessage.vote!,
-					{
+				const meLidNormalised = jidNormalizedUser(meLid)
+				const deviceType = getDevice(creationMsgKey.id!)
+				const pollCreationFromMe = deviceType === 'baileys'
+				const pollEncKey = pollMsg.messageContextInfo?.messageSecret
+				const voterJid = getKeyAuthor(message.key, meLidNormalised)
+
+				let pollCreatorJid = getKeyAuthor(creationMsgKey, meLidNormalised)
+
+				if (pollCreationFromMe) {
+					pollCreatorJid = meLidNormalised
+				}
+
+				if (!pollEncKey) {
+					logger?.warn({ vote: pollUpdate.vote, creationMsgKey }, 'poll creation: missing messageSecret for decryption')
+				} else {
+					const voteMsg = decryptPollVote(pollUpdate.vote!, {
 						pollEncKey,
 						pollCreatorJid,
 						pollMsgId: creationMsgKey.id!,
-						voterJid,
-					}
-				)
-				ev.emit('messages.update', [
-					{
-						key: creationMsgKey,
-						update: {
-							pollUpdates: [
-								{
-									pollUpdateMessageKey: message.key,
-									vote: voteMsg,
-									senderTimestampMs: (content.pollUpdateMessage.senderTimestampMs! as Long).toNumber(),
-								}
-							]
+						voterJid
+					})
+
+					ev.emit('messages.update', [
+						{
+							key: creationMsgKey,
+							update: {
+								pollUpdates: [
+									{
+										pollUpdateMessageKey: message.key,
+										vote: voteMsg,
+										senderTimestampMs: toNumber(content.pollUpdateMessage.senderTimestampMs)
+									}
+								]
+							}
 						}
-					}
-				])
-			} catch(err) {
-				logger?.warn(
-					{ err, creationMsgKey },
-					'failed to decrypt poll vote'
-				)
+					])
+				}
+			} catch (err) {
+				logger?.warn({ err, creationMsgKey }, 'failed to decrypt poll vote')
 			}
 		} else {
-			logger?.warn(
-				{ creationMsgKey },
-				'poll creation message not found, cannot decrypt update'
-			)
+			logger?.warn({ creationMsgKey }, 'poll creation message not found, cannot decrypt update')
 		}
-		} */
+	}
 
 	if (Object.keys(chat).length > 1) {
 		ev.emit('chats.update', [chat])
