@@ -1128,7 +1128,14 @@ export function getAggregateResponsesInEventMessage(
 	}
 
 	for (const update of eventResponses || []) {
-		const responseType = (update as any).eventResponse || 'UNKNOWN'
+		const emitted = update as proto.IEventResponse & {
+			response?: proto.Message.IEventResponseMessage
+		}
+		const response = emitted.response?.response
+		const responseType =
+			response !== undefined && response !== null
+				? (proto.Message.EventResponseMessage.EventResponseType[response] ?? 'UNKNOWN')
+				: 'UNKNOWN'
 		if (responseType !== 'UNKNOWN' && responseMap[responseType]) {
 			responseMap[responseType].responders.push(getKeyAuthor(update.eventResponseMessageKey, meId))
 		}
