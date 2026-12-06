@@ -2764,14 +2764,16 @@ export const processHistorySyncHybrid = async (
 					throw new Error('history drain: final frame never arrived')
 				}
 
-				if (!pullBatch()) {
-					const status = JSON.parse(native.historyStatus(coreId, session)) as { drained: boolean }
-					if (status.drained) {
-						throw new Error('history drain: processor drained without a final frame')
-					}
-
-					await yieldTurn()
+				if (pullBatch()) {
+					continue
 				}
+
+				const status = JSON.parse(native.historyStatus(coreId, session)) as { drained: boolean }
+				if (status.drained) {
+					throw new Error('history drain: processor drained without a final frame')
+				}
+
+				await yieldTurn()
 			}
 		} finally {
 			try {
