@@ -2,7 +2,7 @@ import type { NewsletterCreateResponse, SocketConfig, WAMediaUpload } from '../T
 import type { NewsletterMetadata, NewsletterUpdate } from '../Types'
 import { QueryIds, XWAPaths } from '../Types'
 import { generateProfilePicture } from '../Utils/messages-media'
-import { getBinaryNodeChild } from '../WABinary'
+import { getBinaryNodeChild, isJidNewsletter } from '../WABinary'
 import { makeGroupsSocket } from './groups'
 import { executeWMexQuery as genericExecuteWMexQuery } from './mex'
 
@@ -60,6 +60,20 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 		return executeWMexQuery(variables, QueryIds.UPDATE_METADATA, 'xwa2_newsletter_update')
 	}
 
+	const newsletterMetadata = async (type: 'invite' | 'jid', key: string) => {
+		const variables = {
+			fetch_creation_time: true,
+			fetch_full_image: true,
+			fetch_viewer_metadata: true,
+			input: {
+				key,
+				type: type.toUpperCase()
+			}
+		}
+		const result = await executeWMexQuery<unknown>(variables, QueryIds.METADATA, XWAPaths.xwa2_newsletter_metadata)
+		return parseNewsletterMetadata(result)
+	}
+
 	return {
 		...sock,
 		newsletterCreate: async (name: string, description?: string): Promise<NewsletterMetadata> => {
@@ -87,18 +101,27 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 			)
 		},
 
-		newsletterMetadata: async (type: 'invite' | 'jid', key: string) => {
-			const variables = {
-				fetch_creation_time: true,
-				fetch_full_image: true,
-				fetch_viewer_metadata: true,
-				input: {
-					key,
-					type: type.toUpperCase()
+		newsletterMetadata,
+
+		newsletterFetchAllParticipating: async (): Promise<{ [_: string]: NewsletterMetadata }> => {
+			const newsletters = await executeWMexQuery<{ id: string }[]>(
+				{},
+				QueryIds.SUBSCRIBED,
+				XWAPaths.xwa2_newsletter_subscribed
+			)
+			const data: { [_: string]: NewsletterMetadata } = {}
+			for (const { id } of newsletters || []) {
+				if (!isJidNewsletter(id)) {
+					continue
+				}
+
+				const metadata = await newsletterMetadata('jid', id)
+				if (metadata) {
+					data[metadata.id] = metadata
 				}
 			}
-			const result = await executeWMexQuery<unknown>(variables, QueryIds.METADATA, XWAPaths.xwa2_newsletter_metadata)
-			return parseNewsletterMetadata(result)
+
+			return data
 		},
 
 		newsletterFollow: (jid: string) => {
