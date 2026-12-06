@@ -404,10 +404,9 @@ folder, same bot code).**
 
 **Step 3 — the two decisive controls.**
 - *All flags off, same auth folder, same bot code:* in the pairing
-  window flags-off is test-proven identical to stock 7.0.2 (none of
-  the adopted 7.1.0 fixes execute there). If 401 persists here, the
-  cause is in the auth state, the account, or the app wiring —
-  not in the hybrid build.
+  window flags-off is test-proven identical to stock 7.0.2. If 401
+  persists here, the cause is in the auth state, the account, or
+  the app wiring — not in the hybrid build.
 - *Fresh empty auth folder, all flags on:* if pairing completes,
   the old folder was the problem. If it fails at the same point
   with the same server verdict, keep the Step 0/1 captures and
