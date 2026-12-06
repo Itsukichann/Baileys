@@ -269,14 +269,21 @@ const run = async () => {
 	)
 
 	// deeply nested message content (ephemeral wrappers): the Rust
-	// parser never recurses into message content, TS decodes it whole
+	// parser never recurses into message content, TS decodes it whole.
+	// Depth capped at 40 wrappers: the regenerated WAProto binding
+	// enforces protobufjs' recursionLimit (100) on encode/decode, and
+	// each ephemeral wrapper costs two recursion levels (Message ->
+	// FutureProofMessage -> Message), so the original 120-wrapper
+	// fixture can no longer be constructed through the TS binding at
+	// all. 40 wrappers (~86 total depth) remains far beyond any real
+	// message nesting.
 	let nested = { conversation: 'deep' }
-	for (let i = 0; i < 120; i++) {
+	for (let i = 0; i < 40; i++) {
 		nested = { ephemeralMessage: { message: nested } }
 	}
 
 	await expectEqual(
-		'deeply nested message content (120 levels)',
+		'deeply nested message content (40 levels)',
 		blob({
 			syncType: proto.HistorySync.HistorySyncType.RECENT,
 			conversations: [

@@ -407,7 +407,8 @@ export const getHttpStream = async (
 			redirect: isAllowedRedirect ? 'manual' : 'follow'
 		})
 		const location = response.headers.get('location')
-		if (!isAllowedRedirect || response.status < 300 || response.status >= 400 || !location) {
+		// only fetch's redirect statuses; a 304 with a Location is not a redirect
+		if (!isAllowedRedirect || ![301, 302, 303, 307, 308].includes(response.status) || !location) {
 			break
 		}
 
@@ -657,7 +658,7 @@ export const isWhatsAppMediaHost = (host: string) => {
  * on a WhatsApp media host, with no port and no credentials.
  * Message content is controlled by the sender, so anything else is ignored.
  */
-const parseTrustedMediaUrl = (url: string | null | undefined): URL | undefined => {
+const parseTrustedMediaUrl = (url: string | null | undefined, trustedHost?: string): URL | undefined => {
 	if (!url) return undefined
 	try {
 		const parsed = new URL(url)
@@ -666,7 +667,7 @@ const parseTrustedMediaUrl = (url: string | null | undefined): URL | undefined =
 			parsed.port ||
 			parsed.username ||
 			parsed.password ||
-			!isWhatsAppMediaHost(parsed.hostname)
+			(!isWhatsAppMediaHost(parsed.hostname) && parsed.host !== trustedHost)
 		) {
 			return undefined
 		}
@@ -684,7 +685,8 @@ export const downloadContentFromMessage = async (
 ) => {
 	// Host: explicit opt > WhatsApp media host parsed from `url` > DEF_MEDIA_HOST.
 	// `url` and `directPath` come from the sender, so neither may pick an arbitrary host.
-	const trustedUrl = parseTrustedMediaUrl(url)
+	// a host the caller passed explicitly (for example its own upload host) is trusted too
+	const trustedUrl = parseTrustedMediaUrl(url, opts.host)
 	let downloadUrl: string | undefined
 	if (directPath) {
 		downloadUrl = getUrlFromDirectPath(directPath, opts.host ?? trustedUrl?.host)
@@ -708,11 +710,29 @@ export const downloadContentFromMessage = async (
 	// media key, which only this layer still has. Range downloads keep
 	// the TS path: they cannot verify the MAC (see
 	// downloadEncryptedContent), and the Rust session always does.
+	// A Range header the caller set itself in options.headers also makes
+	// this a partial download — the TS path skips the MAC for those too,
+	// so the Rust session must stay out of them as well, or the two
+	// paths would diverge on partial downloads (the session's finish()
+	// verdict vs a clean decrypt).
 	// getMediaKeys above already rejected an empty media key, so a
 	// non-string media key here is a usable Uint8Array. (A base64 string
 	// media key keeps the TS path — the bridge session takes raw bytes.)
+	const callerHeaders = opts.options?.headers
+	const callerSetRange = !callerHeaders
+		? false
+		: typeof (callerHeaders as Headers).has === 'function'
+			? (callerHeaders as Headers).has('range')
+			: Object.keys(Array.isArray(callerHeaders) ? Object.fromEntries(callerHeaders) : callerHeaders).some(
+					name => name.toLowerCase() === 'range'
+				)
 	const hybridDecryptor =
-		!opts.startByte && !opts.endByte && mediaKey && typeof mediaKey !== 'string' && isHybridEnabled('media')
+		!opts.startByte &&
+		!opts.endByte &&
+		!callerSetRange &&
+		mediaKey &&
+		typeof mediaKey !== 'string' &&
+		isHybridEnabled('media')
 			? createMediaDecryptorHybrid(mediaKey, type)
 			: null
 
@@ -784,7 +804,10 @@ export const downloadEncryptedContent = async (
 	let remainingBytes = Buffer.from([])
 
 	let aes: Crypto.Decipher | undefined
-	const hmac = !startByte && !endByte && macKey ? Crypto.createHmac('sha256', macKey).update(iv) : undefined
+	// the MAC covers the whole file, so it can only be checked on a full download.
+	// A Range header the caller set itself also makes this a partial download.
+	const isPartial = Boolean(startByte || endByte || Object.keys(headers).some(name => name.toLowerCase() === 'range'))
+	const hmac = !isPartial && macKey ? Crypto.createHmac('sha256', macKey).update(iv) : undefined
 
 	const pushBytes = (bytes: Buffer, push: (bytes: Buffer) => void) => {
 		if (startByte || endByte) {

@@ -3,7 +3,7 @@ import { promises as dns } from 'dns'
 import http from 'http'
 import https from 'https'
 import { BlockList, isIP, type LookupFunction } from 'net'
-import { Readable } from 'stream'
+import { Readable, Transform } from 'stream'
 import zlib from 'zlib'
 import { createDecompressorStreamHybrid } from '../Hybrid/bridge'
 import type { WAMediaUploadFunction, WAUrlInfo } from '../Types'
@@ -47,6 +47,7 @@ for (const [network, prefix] of [
 	['64:ff9b:1::', 48],
 	['100::', 64],
 	['2001:db8::', 32],
+	['3fff::', 20],
 	['2002::', 16],
 	['fc00::', 7],
 	['fe80::', 10],
@@ -115,7 +116,42 @@ const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
 	)
 }
 
-type PreviewFetchOptions = URLGenerationOptions['fetchOpts'] & Pick<RequestInit, 'dispatcher'>
+type PreviewFetchOptions = URLGenerationOptions['fetchOpts']
+
+/** redirect statuses fetch follows; a 304 with a Location is not a redirect */
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
+
+/**
+ * Whether the app installed its own global undici dispatcher (setGlobalDispatcher),
+ * for example a ProxyAgent. Requests then go through fetch so they keep using it.
+ * Node installs a plain Agent there on first fetch, which does not count.
+ */
+const hasGlobalDispatcher = () => {
+	const dispatcher = (globalThis as any)[Symbol.for('undici.globalDispatcher.1')]
+	return Boolean(dispatcher) && dispatcher.constructor?.name !== 'Agent'
+}
+
+/** Errors the stream once more than `maxBytes` have passed through */
+const limitBytes = (body: Readable, maxBytes: number | undefined): Readable => {
+	if (!maxBytes) {
+		return body
+	}
+
+	let seen = 0
+	const limited = new Transform({
+		transform(chunk: Buffer, _encoding, callback) {
+			seen += chunk.length
+			if (seen > maxBytes) {
+				callback(new Boom('Link preview image exceeds maxContentLength', { statusCode: 413 }))
+			} else {
+				callback(null, chunk)
+			}
+		}
+	})
+	body.on('error', err => limited.destroy(err))
+	limited.on('close', () => body.destroy())
+	return body.pipe(limited)
+}
 
 type PreviewResponse = {
 	url: string
@@ -312,7 +348,7 @@ const fetchPreviewResource = async (
 	credentialOrigin?: string
 ): Promise<PreviewResponse> => {
 	const headers = toHeaderRecord(fetchOpts.headers)
-	const signal = fetchOpts.timeout ? AbortSignal.timeout(fetchOpts.timeout) : undefined
+	const signal = typeof fetchOpts.timeout === 'number' ? AbortSignal.timeout(fetchOpts.timeout) : undefined
 	let current = new URL(url)
 	credentialOrigin ??= current.origin
 	for (let redirects = 0; ; redirects++) {
@@ -320,11 +356,11 @@ const fetchPreviewResource = async (
 		await untilAborted(assertPublicHttpUrl(current.toString()), signal)
 		const hopHeaders = headersForOrigin(headers, credentialOrigin, current)
 		const response =
-			fetchOpts.dispatcher || fetchOpts.proxyUrl
+			fetchOpts.dispatcher || fetchOpts.proxyUrl || hasGlobalDispatcher()
 				? await requestViaFetch(current, hopHeaders, signal, fetchOpts)
 				: await requestDirect(current, hopHeaders, signal)
 		const location = response.headers['location']
-		if (response.status >= 300 && response.status < 400 && location) {
+		if (REDIRECT_STATUSES.has(response.status) && location) {
 			response.body.destroy()
 			if (redirects >= MAX_PREVIEW_REDIRECTS) {
 				throw new Boom('Too many redirects for link preview', { statusCode: 400 })
@@ -336,7 +372,11 @@ const fetchPreviewResource = async (
 
 		if (response.status < 200 || response.status >= 300) {
 			response.body.destroy()
-			throw new Boom('Failed to fetch link preview resource', { statusCode: response.status || 500 })
+			// Boom only takes error statuses; anything else (a 304, say) is reported as a bad gateway
+			throw new Boom('Failed to fetch link preview resource', {
+				statusCode: response.status >= 400 ? response.status : 502,
+				data: { status: response.status }
+			})
 		}
 
 		return response
@@ -355,7 +395,11 @@ const readPreviewHtml = async ({ body, headers }: PreviewResponse) => {
 		}
 	}
 
-	const charset = /charset=([^;]+)/i.exec(headers['content-type'] ?? '')?.[1]?.trim()
+	const charset = /charset=\s*(?:"([^"]*)"|([^;\s]+))/i
+		.exec(headers['content-type'] ?? '')
+		?.slice(1)
+		.find(Boolean)
+		?.trim()
 	let decoder: TextDecoder
 	try {
 		decoder = new TextDecoder(charset || 'utf-8')
@@ -372,7 +416,8 @@ const getCompressedJpegThumbnail = async (
 	{ thumbnailWidth, fetchOpts }: URLGenerationOptions,
 	credentialOrigin: string
 ) => {
-	const { body } = await fetchPreviewResource(url, fetchOpts, credentialOrigin)
+	const { body: unlimited } = await fetchPreviewResource(url, fetchOpts, credentialOrigin)
+	const body = limitBytes(unlimited, fetchOpts.maxContentLength)
 	const result = await extractImageThumb(body, thumbnailWidth)
 	return result
 }
@@ -383,6 +428,10 @@ export type URLGenerationOptions = {
 		/** Timeout in ms */
 		timeout: number
 		proxyUrl?: string
+		/** undici dispatcher (for example a ProxyAgent). The address is checked before each request, not when the dispatcher connects. */
+		dispatcher?: RequestInit['dispatcher']
+		/** refuse thumbnail images larger than this many bytes */
+		maxContentLength?: number
 		headers?: HeadersInit
 	}
 	uploadImage?: WAMediaUploadFunction
@@ -440,7 +489,7 @@ export const getUrlInfo = async (
 				if (image && opts.uploadImage) {
 					const { body } = await fetchPreviewResource(image, opts.fetchOpts, pageOrigin)
 					const { imageMessage } = await prepareWAMessageMedia(
-						{ image: { stream: body } },
+						{ image: { stream: limitBytes(body, opts.fetchOpts.maxContentLength) } },
 						{
 							upload: opts.uploadImage,
 							mediaTypeOverride: 'thumbnail-link',
@@ -453,7 +502,10 @@ export const getUrlInfo = async (
 					urlInfo.jpegThumbnail = (await getCompressedJpegThumbnail(image, opts, pageOrigin)).buffer
 				}
 			} catch (error: any) {
-				opts.logger?.debug({ err: error.stack, url: previewLink }, 'error in generating thumbnail')
+				opts.logger?.debug(
+					{ err: error instanceof Error ? error.stack : error, url: previewLink },
+					'error in generating thumbnail'
+				)
 			}
 
 			return urlInfo

@@ -63,6 +63,7 @@
     "audio-decode": "^2.2.2",
     "cache-manager": "^5.7.6",
     "libsignal": "^6.0.1",
+    "long": "^5.2.3",
     "lru-cache": "^11.1.0",
     "music-metadata": "^11.16.0",
     "p-queue": "^9.0.0",
