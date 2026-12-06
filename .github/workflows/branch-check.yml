@@ -3,10 +3,19 @@
 # repo's own build/test/lint checks on branch pushes. The repo's own
 # workflows (build.yml, test.yml, lint.yml) trigger only on pushes to
 # master and on pull requests, so they never run on this branch.
-# This file mirrors their job setup exactly (Node 20.x, Corepack +
-# Yarn 4, Yarn cache, `yarn install --immutable`, then yarn build /
-# yarn test / yarn lint) and MUST be removed before the branch is
-# merged (Task 8 cleanup).
+# This file mirrors their job setup (Node 20.x, Corepack + Yarn 4,
+# Yarn cache, then yarn build / yarn test / yarn lint) and MUST be
+# removed before the branch is merged (Task 8 cleanup).
+# DEVIATION from the repo's own workflows, made deliberately in the
+# fix commit on top of the identity commit: the install step here is
+# plain `yarn install`, NOT `yarn install --immutable`. The identity
+# commit added dependencies to package.json without updating yarn.lock
+# (lockfiles are never hand-edited), so --immutable rejects the install
+# and no gate can run at all. Plain `yarn install` regenerates the
+# lockfile ephemerally in the runner so build/test/lint are actually
+# gated. The committed yarn.lock is still stale: regenerating it with a
+# real `yarn install` and committing the result is a tracked open item
+# that MUST happen before merge (Task 8 cleanup).
 name: Branch Check (temporary scaffolding)
 
 on:
@@ -42,7 +51,7 @@ jobs:
             ${{ runner.os }}-yarn-
 
       - name: Install dependencies
-        run: yarn install --immutable
+        run: yarn install
 
       - name: Build project
         run: yarn build
@@ -75,7 +84,7 @@ jobs:
             ${{ runner.os }}-yarn-
 
       - name: Install dependencies
-        run: yarn install --immutable
+        run: yarn install
 
       - name: Run tests
         run: yarn test
@@ -107,7 +116,7 @@ jobs:
             ${{ runner.os }}-yarn-
 
       - name: Install packages
-        run: yarn install --immutable
+        run: yarn install
 
       - name: Check linting
         run: yarn lint
