@@ -25,7 +25,7 @@ import type {
 	WAPrivacyValue,
 	WAReadReceiptsValue
 } from '../Types'
-import { ALL_WA_PATCH_NAMES } from '../Types'
+import { ALL_WA_PATCH_NAMES, DisconnectReason } from '../Types'
 import type { QuickReplyAction } from '../Types/Bussines.js'
 import type { LabelActionBody } from '../Types/Label'
 import { SyncState } from '../Types/State'
@@ -45,7 +45,7 @@ import {
 	newLTHashState,
 	processSyncAction
 } from '../Utils'
-import { makeMutex } from '../Utils/make-mutex'
+import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex'
 import processMessage from '../Utils/process-message'
 import { buildTcTokenFromJid } from '../Utils/tc-token-utils'
 import {
@@ -117,14 +117,34 @@ export const makeChatsSocket = (config: SocketConfig) => {
 
 	let syncState: SyncState = SyncState.Connecting
 
-	/** this mutex ensures that messages are processed in order */
-	const messageMutex = makeMutex()
+	/**
+	 * Per-chat mutex around message decrypt + downstream side effects.
+	 * Keyed on `remoteJid` so messages for different chats can decrypt
+	 * and project to events in parallel; same-chat messages stay
+	 * strictly serialized (the order-within-a-chat contract the original
+	 * mutex was protecting). Same-chat ordering is still required:
+	 * `messageRetryManager.addRecentMessage`, the per-chat history
+	 * append, and the downstream signal-layer side effects all assume
+	 * sequential application per chat.
+	 */
+	const messageMutex = makeKeyedMutex()
 
-	/** this mutex ensures that receipts are processed in order */
-	const receiptMutex = makeMutex()
+	/** Per-chat mutex around receipt processing. Same rationale as `messageMutex`. */
+	const receiptMutex = makeKeyedMutex()
 
-	/** this mutex ensures that app state patches are processed in order */
-	const appStatePatchMutex = makeMutex()
+	/**
+	 * Per-`WAPatchName` app-state patch mutex. Was a single global
+	 * `makeMutex()` that serialized every `appPatch` call across every
+	 * collection (`critical_block`, `regular`, `regular_low`,
+	 * `regular_high`, `critical_unblock_low`). Switched to a keyed
+	 * mutex on the patch name so two collections can apply patches in
+	 * parallel; same-collection patches still strictly serialize
+	 * because their LTHash version chain requires sequential
+	 * application (`encodeSyncdPatch` reserves the next version off
+	 * the read state and a concurrent patch on the same collection
+	 * must wait).
+	 */
+	const appStatePatchMutex = makeKeyedMutex()
 
 	/** this mutex ensures that notifications are processed in order */
 	const notificationMutex = makeMutex()
@@ -142,6 +162,12 @@ export const makeChatsSocket = (config: SocketConfig) => {
 	// Collections blocked on missing app state sync keys (mirrors WA Web's "Blocked" state).
 	// When a key arrives via APP_STATE_SYNC_KEY_SHARE, these are re-synced.
 	const blockedCollections = new Set<WAPatchName>()
+	// Generation counter for app-state sync work: bumped when the
+	// connection ends, so sync work started under a previous connection can
+	// detect that its socket is gone and stop instead of writing state /
+	// emitting mutations on behalf of a dead connection.
+	let appStateConnection = 0
+	const isAppStateConnectionActive = (connection: number) => connection === appStateConnection && ws.isOpen
 
 	const placeholderResendCache =
 		config.placeholderResendCache ||
@@ -573,6 +599,7 @@ export const makeChatsSocket = (config: SocketConfig) => {
 
 	const resyncAppState = ev.createBufferedFunction(
 		async (collections: readonly WAPatchName[], isInitialSync: boolean) => {
+			const connection = appStateConnection
 			const appStateSyncKeyCache = new Map<string, proto.Message.IAppStateSyncKeyData | null>()
 
 			const getCachedAppStateSyncKey = async (
@@ -602,7 +629,8 @@ export const makeChatsSocket = (config: SocketConfig) => {
 				// keep executing till all collections are done
 				// sometimes a single patch request will not return all the patches (God knows why)
 				// so we fetch till they're all done (this is determined by the "has_more_patches" flag)
-				while (collectionsToHandle.size) {
+				// Stop when the connection that started this sync ends.
+				while (collectionsToHandle.size && isAppStateConnectionActive(connection)) {
 					const states = {} as { [T in WAPatchName]: LTHashState }
 					const nodes: BinaryNode[] = []
 
@@ -654,6 +682,12 @@ export const makeChatsSocket = (config: SocketConfig) => {
 							}
 						]
 					})
+
+					// The connection ended while this page was in
+					// flight — do not process or commit its results.
+					if (!isAppStateConnectionActive(connection)) {
+						return
+					}
 
 					// extract from binary node
 					// Route the external-blob download (for collections too
@@ -750,6 +784,12 @@ export const makeChatsSocket = (config: SocketConfig) => {
 					}
 				}
 			}, authState?.creds?.me?.id || 'resync-app-state')
+
+			// Do not emit mutation events on behalf of a connection
+			// that has already ended.
+			if (!isAppStateConnectionActive(connection)) {
+				return
+			}
 
 			const { onMutation } = newAppStateChunkHandler(isInitialSync)
 			for (const key in globalMutationMap) {
@@ -933,16 +973,25 @@ export const makeChatsSocket = (config: SocketConfig) => {
 		let initial: LTHashState
 		let encodeResult: { patch: proto.ISyncdPatch; state: LTHashState }
 
-		await appStatePatchMutex.mutex(async () => {
+		const connection = appStateConnection
+		const assertConnection = () => {
+			if (!isAppStateConnectionActive(connection)) {
+				throw new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed })
+			}
+		}
+
+		await appStatePatchMutex.mutex(name, async () => {
 			await authState.keys.transaction(async () => {
 				logger.debug({ patch: patchCreate }, 'applying app patch')
 
 				await resyncAppState([name], false)
+				assertConnection()
 
 				const { [name]: currentSyncVersion } = await authState.keys.get('app-state-sync-version', [name])
 				initial = currentSyncVersion ? ensureLTHashStateVersion(currentSyncVersion) : newLTHashState()
 
 				encodeResult = await encodeSyncdPatch(patchCreate, myAppStateKeyId, initial, getAppStateSyncKey)
+				assertConnection()
 				const { patch, state } = encodeResult
 
 				const node: BinaryNode = {
@@ -1316,7 +1365,9 @@ export const makeChatsSocket = (config: SocketConfig) => {
 				// All collections will be synced, so clear any blocked ones
 				blockedCollections.clear()
 				logger.info('Doing app state sync')
+				const connection = appStateConnection
 				await resyncAppState(ALL_WA_PATCH_NAMES, true)
+				if (!isAppStateConnectionActive(connection)) return
 
 				// Sync is complete, go online and flush everything
 				syncState = SyncState.Online
@@ -1490,6 +1541,9 @@ export const makeChatsSocket = (config: SocketConfig) => {
 	})
 
 	registerSocketEndHandler(() => {
+		// Invalidate any app-state sync work still in flight from
+		// this connection (see appStateConnection above).
+		appStateConnection += 1
 		if (awaitingSyncTimeout) {
 			clearTimeout(awaitingSyncTimeout)
 			awaitingSyncTimeout = undefined

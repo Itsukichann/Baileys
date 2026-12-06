@@ -192,7 +192,7 @@ export const extractDeviceJids = (
 		const { devices, id } = userResult as { devices: ParsedDeviceInfo; id: string }
 		const decoded = jidDecode(id)!,
 			{ user, server } = decoded
-		let { domainType } = decoded
+		const { domainType: userDomainType } = decoded
 		const deviceList = devices?.deviceList as DeviceListData[]
 		if (!Array.isArray(deviceList)) continue
 		for (const { id: device, keyIndex, isHosted } of deviceList) {
@@ -201,8 +201,15 @@ export const extractDeviceJids = (
 				((myUser !== user && myLid !== user) || myDevice !== device) && // either different user or if me user, not this device
 				(device === 0 || !!keyIndex) // ensure that "key-index" is specified for "non-zero" devices, produces a bad req otherwise
 			) {
-				if (isHosted) {
-					domainType = domainType === WAJIDDomains.LID ? WAJIDDomains.HOSTED_LID : WAJIDDomains.HOSTED
+				// Per device on purpose: one shared variable let a hosted device
+				// leave the domain rewritten for every device listed after it.
+				let domainType = userDomainType
+				// Device 99 must always be on the hosted domain. An already-hosted
+				// LID stays on the LID side: mapping it to plain HOSTED would move
+				// the JID into the PN namespace and address the wrong session.
+				if (isHosted || device === 99) {
+					const isLidSide = domainType === WAJIDDomains.LID || domainType === WAJIDDomains.HOSTED_LID
+					domainType = isLidSide ? WAJIDDomains.HOSTED_LID : WAJIDDomains.HOSTED
 				}
 
 				extracted.push({
@@ -237,9 +244,26 @@ export const getNextPreKeys = async ({ creds, keys }: AuthenticationState, count
 	return { update, preKeys }
 }
 
+/**
+ * Build the IQ node for a pre-key upload and split the creds update into
+ * two halves: an "allocation" update that's safe to commit immediately
+ * (advances `nextPreKeyId` so a parallel generation never reuses the
+ * same id range), and a "commit" update that should only be committed
+ * AFTER the server confirms the upload (advances `firstUnuploadedPreKeyId`
+ * — applying it before the server actually has the keys means a later
+ * upload-failure would leave generated-but-never-uploaded keys orphaned
+ * in the local store, since subsequent upload calls would skip past them).
+ *
+ * The previous single `update` collapsed both fields and was emitted before
+ * the upload completed, so a permanent upload failure permanently lost the
+ * generated keys.
+ */
 export const getNextPreKeysNode = async (state: AuthenticationState, count: number) => {
 	const { creds } = state
 	const { update, preKeys } = await getNextPreKeys(state, count)
+
+	const allocUpdate: Partial<AuthenticationCreds> = { nextPreKeyId: update.nextPreKeyId }
+	const commitUpdate: Partial<AuthenticationCreds> = { firstUnuploadedPreKeyId: update.firstUnuploadedPreKeyId }
 
 	const node: BinaryNode = {
 		tag: 'iq',
@@ -257,5 +281,32 @@ export const getNextPreKeysNode = async (state: AuthenticationState, count: numb
 		]
 	}
 
-	return { update, node }
+	const result = { allocUpdate, commitUpdate, node } as {
+		allocUpdate: Partial<AuthenticationCreds>
+		commitUpdate: Partial<AuthenticationCreds>
+		node: BinaryNode
+		/**
+		 * @deprecated Both halves merged, as returned before 7.1.0. Committing it
+		 * before the server confirms the upload can orphan the generated keys;
+		 * apply `allocUpdate` now and `commitUpdate` after the upload succeeds.
+		 */
+		readonly update: Partial<AuthenticationCreds>
+	}
+	Object.defineProperty(result, 'update', {
+		enumerable: false,
+		get() {
+			if (!warnedPreKeysNodeUpdate) {
+				warnedPreKeysNodeUpdate = true
+				process.emitWarning(
+					'getNextPreKeysNode(...).update is deprecated. Apply allocUpdate before uploading and commitUpdate after the server confirms the upload.',
+					{ type: 'DeprecationWarning', code: 'BAILEYS_PREKEYS_NODE_UPDATE' }
+				)
+			}
+
+			return { ...allocUpdate, ...commitUpdate }
+		}
+	})
+	return result
 }
+
+let warnedPreKeysNodeUpdate = false

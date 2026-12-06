@@ -26,6 +26,7 @@ import {
 	isLidUser,
 	isPnUser,
 	jidDecode,
+	jidEncode,
 	transferDevice,
 	WAJIDDomains
 } from '../WABinary'
@@ -430,12 +431,25 @@ export function makeLibSignalRepository(
 				return !migratedSessionCache.has(deviceKey)
 			})
 
-			// Bulk check session existence only for uncached devices
-			const deviceSessionKeys = uncachedDevices.map(device => `${user}.${device}`)
+			// Bulk check session existence only for uncached devices. Device 99 is
+			// always hosted, so its row may sit under either the plain or the
+			// hosted address depending on whether the mapping was known when the
+			// session was created. Probe both, or a live session is left stranded
+			// once lookups move to the LID side.
+			const deviceSessionKeys: string[] = []
+			for (const device of uncachedDevices) {
+				deviceSessionKeys.push(`${user}.${device}`)
+				if (device === '99') {
+					deviceSessionKeys.push(`${user}_${WAJIDDomains.HOSTED}.${device}`)
+				}
+			}
+
 			const existingSessions = await parsedKeys.get('session', deviceSessionKeys)
 
-			// Step 3: Convert existing sessions to JIDs (only migrate sessions that exist)
-			const deviceJids: string[] = []
+			// Step 3: Convert existing sessions to JIDs (only migrate sessions that exist).
+			// The address the row was FOUND under is carried forward: re-deriving it
+			// from the jid would address `user_128.99` for a row stored at `user.99`.
+			const found: { jid: string; addrStr: string; deviceNum: number; hosted: boolean }[] = []
 			for (const [sessionKey, sessionData] of Object.entries(existingSessions)) {
 				if (sessionData) {
 					// Session exists in storage
@@ -447,9 +461,14 @@ export function makeLibSignalRepository(
 						jid = `${user}:99@hosted`
 					}
 
-					deviceJids.push(jid)
+					found.push({ jid, addrStr: sessionKey, deviceNum, hosted: sessionKey.includes('_') })
 				}
 			}
+
+			// A device-99 row can exist under both addresses; process the hosted
+			// one last so its session wins the shared destination below.
+			found.sort((a, b) => a.deviceNum - b.deviceNum || Number(a.hosted) - Number(b.hosted))
+			const deviceJids = found.map(entry => entry.jid)
 
 			logger.debug(
 				{
@@ -471,12 +490,18 @@ export function makeLibSignalRepository(
 				pnUser: string
 				lidUser: string
 				deviceId: number
-				fromAddr: libsignal.ProtocolAddress
+				fromAddrStr: string
 				toAddr: libsignal.ProtocolAddress
 			}
 
-			const migrationOps: MigrationOp[] = deviceJids.map(jid => {
-				const lidWithDevice = transferDevice(jid, toJid)
+			const migrationOps: MigrationOp[] = found.map(({ jid, addrStr }) => {
+				// transferDevice carries the destination's server, which for a LID
+				// target is `lid`. Device 99 only exists on the hosted side, and
+				// addressing it as plain LID is rejected outright.
+				const lidWithDevice =
+					jidDecode(jid)!.device === 99
+						? transferDevice(jid, jidEncode(jidDecode(toJid)!.user, 'hosted.lid'))
+						: transferDevice(jid, toJid)
 				const fromDecoded = jidDecode(jid)!
 				const toDecoded = jidDecode(lidWithDevice)!
 
@@ -486,14 +511,14 @@ export function makeLibSignalRepository(
 					pnUser: fromDecoded.user,
 					lidUser: toDecoded.user,
 					deviceId: fromDecoded.device || 0,
-					fromAddr: jidToSignalProtocolAddress(jid),
+					fromAddrStr: addrStr,
 					toAddr: jidToSignalProtocolAddress(lidWithDevice)
 				}
 			})
 
 			const sessionRecords: RecordRef[] = []
 			for (const op of migrationOps) {
-				sessionRecords.push({ type: 'session', id: op.fromAddr.toString() })
+				sessionRecords.push({ type: 'session', id: op.fromAddrStr })
 				sessionRecords.push({ type: 'session', id: op.toAddr.toString() })
 			}
 
@@ -506,26 +531,44 @@ export function makeLibSignalRepository(
 					let migratedCount = 0
 
 					// Bulk fetch PN sessions - already exist (verified during device discovery)
-					const pnAddrStrings = Array.from(new Set(migrationOps.map(op => op.fromAddr.toString())))
+					const pnAddrStrings = Array.from(new Set(migrationOps.map(op => op.fromAddrStr)))
 					const pnSessions = await parsedKeys.get('session', pnAddrStrings)
+
+					// Bulk fetch whatever already lives on the LID destinations: a
+					// live LID session takes precedence over the PN copy and must
+					// never be overwritten by it.
+					const lidAddrStrings = Array.from(new Set(migrationOps.map(op => op.toAddr.toString())))
+					const lidSessions = await parsedKeys.get('session', lidAddrStrings)
 
 					// Prepare bulk session updates (PN → LID migration + deletion)
 					const sessionUpdates: { [key: string]: Uint8Array | null } = {}
+					const claimedDestinations = new Set<string>()
 
 					for (const op of migrationOps) {
-						const pnAddrStr = op.fromAddr.toString()
+						const pnAddrStr = op.fromAddrStr
 						const lidAddrStr = op.toAddr.toString()
+
+						const existingLid = lidSessions[lidAddrStr]
+						if (existingLid && libsignal.SessionRecord.deserialize(existingLid).haveOpenSession()) {
+							continue
+						}
 
 						const pnSession = pnSessions[pnAddrStr]
 						if (pnSession) {
 							// Session exists (guaranteed from device discovery)
 							const fromSession = libsignal.SessionRecord.deserialize(pnSession)
 							if (fromSession.haveOpenSession()) {
-								// Queue for bulk update: copy to LID, delete from PN
+								// Queue for bulk update: copy to LID, delete from PN.
+								// A device-99 device can contribute two source rows
+								// (plain + hosted alias) for one destination; the
+								// hosted op runs last and wins, counted once.
 								sessionUpdates[lidAddrStr] = fromSession.serialize()
 								sessionUpdates[pnAddrStr] = null
 
-								migratedCount++
+								if (!claimedDestinations.has(lidAddrStr)) {
+									claimedDestinations.add(lidAddrStr)
+									migratedCount++
+								}
 							}
 						}
 					}

@@ -112,6 +112,30 @@ describe('decodeMessageNode', () => {
 	})
 })
 
+describe('decrypt failure stub', () => {
+	it('records a CIPHERTEXT stub when the decryptor throws a non-Error value', async () => {
+		const repository = {
+			lidMapping: { getLIDForPN: async () => null },
+			decryptMessage: async () => {
+				// signal bindings can throw values that are not Error instances;
+				// the stub path must not crash trying to read `.message` off them
+				throw 'native session failure'
+			}
+		} as unknown as SignalRepositoryWithLIDStore
+		const stanza: BinaryNode = {
+			tag: 'message',
+			attrs: { t: '1700000000', id: 'FAIL_1', from: PEER_ID, type: 'text' },
+			content: [{ tag: 'enc', attrs: { type: 'msg', v: '2' }, content: Buffer.from('ciphertext') }]
+		}
+
+		const { fullMessage, decrypt } = decryptMessageNode(stanza, ME_ID, ME_LID, repository, P({ level: 'silent' }))
+		await decrypt()
+
+		expect(fullMessage.messageStubType).toBe(proto.WebMessageInfo.StubType.CIPHERTEXT)
+		expect(fullMessage.messageStubParameters).toEqual(['native session failure'])
+	})
+})
+
 describe('deviceSentMessage unwrap', () => {
 	const secret = Buffer.alloc(32, 0x5a)
 
