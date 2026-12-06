@@ -67,30 +67,30 @@ missing or failed addon never breaks installation.
   fails because of the addon. The Rust sources ship in the published
   package, which is what makes that fallback build possible.
 
-# Important Note
-This is a temporary README.md, the new guide is in development and will this file will be replaced with .github/README.md (already a default on GitHub).
+### Important Note
 
-New guide link: https://baileys.wiki
+This library was originally a project for **CS-2362 at Ashoka University** and is in no way affiliated with or endorsed by WhatsApp. Use at your own discretion. Do not spam people with this. We discourage any stalkerware, bulk or automated messaging usage.
+
+#### Liability and License Notice
+Baileys and its maintainers cannot be held liable for misuse of this application, as stated in the [MIT license](https://github.com/Itsukichann/Baileys/blob/main/LICENSE).
 
 # Disclaimer
 This project is not affiliated, associated, authorized, endorsed by, or in any way officially connected with WhatsApp or any of its subsidiaries or its affiliates.
 The official WhatsApp website can be found at whatsapp.com. "WhatsApp" as well as related names, marks, emblems and images are registered trademarks of their respective owners.
 
 The maintainers of Baileys do not in any way condone the use of this application in practices that violate the Terms of Service of WhatsApp. The maintainers of this application call upon the personal responsibility of its users to use this application in a fair way, as it is intended to be used.
-Use at your own discretion. Do not spam people with this. We discourage any stalkerware, bulk or automated messaging usage.
-
 ##
 
-- Baileys does not require Selenium or any other browser to be interface with WhatsApp Web, it does so directly using a **WebSocket**.
-- Not running Selenium or Chromium saves you like **half a gig** of ram :/
+- Baileys does not require Selenium or any other browser to be interface with WhatsApp Web, it does so directly using a **WebSocket**. 
+- Not running Selenium or Chromium saves you like **half a gig** of ram :/ 
 - Baileys supports interacting with the multi-device & web versions of WhatsApp.
 - Thank you to [@pokearaujo](https://github.com/pokearaujo/multidevice) for writing his observations on the workings of WhatsApp Multi-Device. Also, thank you to [@Sigalor](https://github.com/sigalor/whatsapp-web-reveng) for writing his observations on the workings of WhatsApp Web and thanks to [@Rhymen](https://github.com/Rhymen/go-whatsapp/) for the __go__ implementation.
 
 > [!IMPORTANT]
 > The original repository had to be removed by the original author - we now continue development in this repository here.
 This is the only official repository and is maintained by the community.
-> **Join the Discord [here](https://discord.gg/WeJM5FP9GG)**
-
+> **Join the Discord [here] (https://discord.gg/WeJM5FP9GG)**
+ 
 ## Example
 
 Do check out & run [example.ts](Example/example.ts) to see an example usage of the library.
@@ -114,7 +114,6 @@ yarn add github:Itsukichann/Baileys
 
 > [!NOTE]
 > Version 7.4.0 has not been published to npm yet. Until it is released,
-> the code on the `hybrid/7.4.0` branch is the 7.4.0 development tree;
 > install it from GitHub to try it before release.
 
 Then import your code using:
@@ -129,6 +128,8 @@ import makeWASocket from '@itsukichan/baileys'
 
 # Index
 
+- [Breaking changes in 7.4.0](#breaking-changes-in-740)
+- [Native addon (optional)](#native-addon-optional-baileys-native)
 - [Connecting Account](#connecting-account)
     - [Connect with QR-CODE](#starting-socket-with-qr-code)
     - [Connect with Pairing Code](#starting-socket-with-pairing-code)
@@ -142,6 +143,7 @@ import makeWASocket from '@itsukichan/baileys'
 - [Handling Events](#handling-events)
     - [Example to Start](#example-to-start)
     - [Decrypt Poll Votes](#decrypt-poll-votes)
+    - [Decrypt Event Response](#decrypt-event-response) 
     - [Summary of Events on First Connection](#summary-of-events-on-first-connection)
 - [Implementing a Data Store](#implementing-a-data-store)
 - [Whatsapp IDs Explain](#whatsapp-ids-explain)
@@ -153,16 +155,45 @@ import makeWASocket from '@itsukichan/baileys'
         - [Mention User](#mention-user-works-with-most-types)
         - [Forward Messages](#forward-messages)
         - [Location Message](#location-message)
+        - [Live Location Message](#live-location-message) 
         - [Contact Message](#contact-message)
         - [Reaction Message](#reaction-message)
         - [Pin Message](#pin-message)
+        - [Keep Message](#keep-message) 
         - [Poll Message](#poll-message)
+        - [Poll Result Message](#poll-result-message) 
+        - [Call Message](#call-message) 
+        - [Event Message](#event-message) 
+        - [Order Message](#order-message) 
+        - [Product Message](#product-message)
+        - [Payment Message](#payment-message) 
+        - [Payment Invite Message](#payment-invite-message) 
+        - [Admin Invite Message](#invite-admin-message) 
+        - [Group Invite Message](#group-invite-message)
+        - [Sticker Pack Message](#sticker-pack-message) 
+        - [Share Phone Number Message](#share-phone-number-message) 
+        - [Request Phone Number Message](#request-phone-number-message) 
+        - [Buttons Reply Message](#buttons-reply-message) 
+        - [Buttons Message](#buttons-message)
+        - [Buttons List Message](#buttons-list-message) 
+        - [Buttons Product List Message](#buttons-product-list-message) 
+        - [Buttons Cards Message](#buttons-cards-message) 
+        - [Buttons Template Message](#buttons-template-message) 
+        - [Buttons Interactive Message](#buttons-interactive-message) 
+        - [Buttons Interactive Message PIX](#buttons-interactive-message-pix) 
+        - [Buttons Interactive Message PAY](#buttons-interactive-message-PAY) 
+        - [Status Mentions Message](#status-mentions-message) 
+        - [Shop Message](#shop-message) 
+        - [Collection Message](#collection-message) 
+    - [AI Icon Feature](#ai-icon-feature) 
     - [Sending with Link Preview](#sending-messages-with-link-previews)
     - [Media Messages](#media-messages)
         - [Gif Message](#gif-message)
         - [Video Message](#video-message)
         - [Audio Message](#audio-message)
         - [Image Message](#image-message)
+        - [Album Message](#album-message) 
+        - [Ptv Video Message](#ptv-video-message) 
         - [ViewOnce Message](#view-once-message)
 - [Modify Messages](#modify-messages)
     - [Delete Messages (for everyone)](#deleting-messages-for-everyone)
@@ -183,6 +214,7 @@ import makeWASocket from '@itsukichan/baileys'
     - [Delete a Chat](#delete-a-chat)
     - [Star/Unstar a Message](#starunstar-a-message)
     - [Disappearing Messages](#disappearing-messages)
+    - [Clear Messages](#clear-messages) 
 - [User Querys](#user-querys)
     - [Check If ID Exists in Whatsapp](#check-if-id-exists-in-whatsapp)
     - [Query Chat History (groups too)](#query-chat-history-groups-too)
@@ -250,7 +282,7 @@ WhatsApp provides a multi-device API that allows Baileys to be authenticated as 
 ```ts
 import makeWASocket from '@itsukichan/baileys'
 
-const sock = makeWASocket({
+const suki = makeWASocket({
     // can provide additional config here
     browser: Browsers.ubuntu('My App'),
     printQRInTerminal: true
@@ -270,14 +302,14 @@ The phone number can't have `+` or `()` or `-`, only numbers, you must provide c
 ```ts
 import makeWASocket from '@itsukichan/baileys'
 
-const sock = makeWASocket({
+const suki = makeWASocket({
     // can provide additional config here
     printQRInTerminal: false //need to be false
 })
 
-if (!sock.authState.creds.registered) {
+if (!suki.authState.creds.registered) {
     const number = 'XXXXXXXXXXX'
-    const code = await sock.requestPairingCode(number)
+    const code = await suki.requestPairingCode(number) // or await suki.requestPairingCode(number, 'CODEOTPS') custom your pairing code
     console.log(code)
 }
 ```
@@ -289,7 +321,7 @@ if (!sock.authState.creds.registered) {
     - If you'd like to emulate a desktop connection (and receive more message history), this browser setting to your Socket config:
 
 ```ts
-const sock = makeWASocket({
+const suki = makeWASocket({
     ...otherOpts,
     // can use Windows, Ubuntu here too
     browser: Browsers.macOS('Desktop'),
@@ -305,17 +337,17 @@ const sock = makeWASocket({
     ```ts
     const groupCache = new NodeCache({stdTTL: 5 * 60, useClones: false})
 
-    const sock = makeWASocket({
+    const suki = makeWASocket({
         cachedGroupMetadata: async (jid) => groupCache.get(jid)
     })
 
-    sock.ev.on('groups.update', async ([event]) => {
-        const metadata = await sock.groupMetadata(event.id)
+    suki.ev.on('groups.update', async ([event]) => {
+        const metadata = await suki.groupMetadata(event.id)
         groupCache.set(event.id, metadata)
     })
 
-    sock.ev.on('group-participants.update', async (event) => {
-        const metadata = await sock.groupMetadata(event.id)
+    suki.ev.on('group-participants.update', async (event) => {
+        const metadata = await suki.groupMetadata(event.id)
         groupCache.set(event.id, metadata)
     })
     ```
@@ -323,7 +355,7 @@ const sock = makeWASocket({
 ### Improve Retry System & Decrypt Poll Votes
 - If you want to improve sending message, retrying when error occurs and decrypt poll votes, you need to have a store and set `getMessage` config in socket like this:
     ```ts
-    const sock = makeWASocket({
+    const suki = makeWASocket({
         getMessage: async (key) => await getMessageFromStore(key)
     })
     ```
@@ -331,13 +363,13 @@ const sock = makeWASocket({
 ### Receive Notifications in Whatsapp App
 - If you want to receive notifications in whatsapp app, set `markOnlineOnConnect` to `false`
     ```ts
-    const sock = makeWASocket({
+    const suki = makeWASocket({
         markOnlineOnConnect: false
     })
     ```
 ## Saving & Restoring Sessions
 
-You obviously don't want to keep scanning the QR code every time you want to connect.
+You obviously don't want to keep scanning the QR code every time you want to connect. 
 
 So, you can load the credentials to log back in:
 ```ts
@@ -347,10 +379,10 @@ const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
 // will use the given state to connect
 // so if valid credentials are available -- it'll connect without QR
-const sock = makeWASocket({ auth: state })
+const suki = makeWASocket({ auth: state })
 
 // this will be called as soon as the credentials are updated
-sock.ev.on('creds.update', saveCreds)
+suki.ev.on('creds.update', saveCreds)
 ```
 
 > [!IMPORTANT]
@@ -361,7 +393,7 @@ sock.ev.on('creds.update', saveCreds)
 
 ## Handling Events
 
-- Baileys uses the EventEmitter syntax for events.
+- Baileys uses the EventEmitter syntax for events. 
 They're all nicely typed up, so you shouldn't have any issues with an Intellisense editor like VS Code.
 
 > [!IMPORTANT]
@@ -369,8 +401,8 @@ They're all nicely typed up, so you shouldn't have any issues with an Intellisen
 
 You can listen to these events like this:
 ```ts
-const sock = makeWASocket()
-sock.ev.on('messages.upsert', ({ messages }) => {
+const suki = makeWASocket()
+suki.ev.on('messages.upsert', ({ messages }) => {
     console.log('got messages', messages)
 })
 ```
@@ -380,21 +412,18 @@ sock.ev.on('messages.upsert', ({ messages }) => {
 > [!NOTE]
 > This example includes basic auth storage too
 
-> [!NOTE]
-> For reliable serialization of the authentication state, especially when storing as JSON, always use the BufferJSON utility.
-
 ```ts
 import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@itsukichan/baileys'
 import { Boom } from '@hapi/boom'
 
 async function connectToWhatsApp () {
     const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
-    const sock = makeWASocket({
+    const suki = makeWASocket({
         // can provide additional config here
         auth: state,
         printQRInTerminal: true
     })
-    sock.ev.on('connection.update', (update) => {
+    suki.ev.on('connection.update', (update) => {
         const { connection, lastDisconnect } = update
         if(connection === 'close') {
             const shouldReconnect = (lastDisconnect.error as Boom)?.output?.statusCode !== DisconnectReason.loggedOut
@@ -407,17 +436,17 @@ async function connectToWhatsApp () {
             console.log('opened connection')
         }
     })
-    sock.ev.on('messages.upsert', event => {
+    suki.ev.on('messages.upsert', event => {
         for (const m of event.messages) {
             console.log(JSON.stringify(m, undefined, 2))
 
             console.log('replying to', m.key.remoteJid)
-            await sock.sendMessage(m.key.remoteJid!, { text: 'Hello Word' })
+            await suki.sendMessage(m.key.remoteJid!, { text: 'Hello Word' })
         }
     })
 
     // to storage creds (session info) when it updates
-    sock.ev.on('creds.update', saveCreds)
+    suki.ev.on('creds.update', saveCreds)
 }
 // run in main file
 connectToWhatsApp()
@@ -429,27 +458,54 @@ connectToWhatsApp()
 ### Decrypt Poll Votes
 
 - By default poll votes are encrypted and handled in `messages.update`
-- That's a simple example
 ```ts
-sock.ev.on('messages.update', event => {
-    for(const { key, update } of event) {
-        if(update.pollUpdates) {
-            const pollCreation = await getMessage(key)
-            if(pollCreation) {
-                console.log(
-                    'got poll update, aggregation: ',
-                    getAggregateVotesInPollMessage({
-                        message: pollCreation,
-                        pollUpdates: update.pollUpdates,
-                    })
-                )
-            }
-        }
+import pino from "pino"
+import { makeInMemoryStore, getAggregateVotesInPollMessage } from '@itsukichan/baileys'
+
+const logger = pino({ timestamp: () => `,"time":"${new Date().toJSON()}"` }).child({ class: "@Itsukichann" })
+logger.level = "fatal"
+const store = makeInMemoryStore({ logger })
+
+async function getMessage(key){
+    if (store) {
+        const msg = await store.loadMessage(key.remoteJid, key.id)
+        return msg?.message
     }
+    return {
+        conversation: "Itsukii Kawaiii"
+    }
+} 
+
+suki.ev.on("messages.update", async (chatUpdate) => {
+    for(const { key, update } of chatUpdate) {
+         if(update.pollUpdates && key.fromMe) {
+           const pollCreation = await getMessage(key)
+             if(pollCreation) {
+               const pollUpdate = await getAggregateVotesInPollMessage({
+                    message: pollCreation,
+                    pollUpdates: update.pollUpdates,
+                })
+               const toCmd = pollUpdate.filter(v => v.voters.length !== 0)[0]?.name
+               if (toCmd == undefined) return
+               console.log(toCmd)
+	        }
+        }
+    } 
 })
 ```
 
-- `getMessage` is a [store](#implementing-a-data-store) implementation (in your end)
+### Decrypt Event Response
+
+- By default event response are encrypted and handled in `messages.update`
+```ts
+import { jidNormalizedUser, getAggregateResponsesInEventMessage } from '@itsukichan/baileys'
+
+suki.ev.on("messages.update", async ([chatUpdate]) => {
+    const eventResponses = chatUpdate.update?.eventResponses
+    const agregate = getAggregateResponsesInEventMessage({ eventResponses }, jidNormalizedUser(suki.user.lid)) 
+    console.log(agregate) 
+})
+```
 
 ### Summary of Events on First Connection
 
@@ -477,18 +533,18 @@ setInterval(() => {
     store.writeToFile('./baileys_store.json')
 }, 10_000)
 
-const sock = makeWASocket({ })
+const suki = makeWASocket({ })
 // will listen from this socket
 // the store can listen from a new socket once the current socket outlives its lifetime
-store.bind(sock.ev)
+store.bind(suki.ev)
 
-sock.ev.on('chats.upsert', () => {
+suki.ev.on('chats.upsert', () => {
     // can use 'store.chats' however you want, even after the socket dies out
     // 'chats' => a KeyedDB instance
     console.log('got chats', store.chats.all())
 })
 
-sock.ev.on('contacts.upsert', () => {
+suki.ev.on('contacts.upsert', () => {
     console.log('got contacts', Object.values(store.contacts))
 })
 
@@ -498,10 +554,10 @@ The store also provides some simple functions such as `loadMessages` that utiliz
 
 ## Whatsapp IDs Explain
 
-- `id` is the WhatsApp ID, called `jid` too, of the person or group you're sending the message to.
+- `id` is the WhatsApp ID, called `jid` too, of the person or group you're sending the message to. 
     - It must be in the format ```[country code][phone number]@s.whatsapp.net```
-	    - Example for people: ```+19999999999@s.whatsapp.net```.
-	    - For groups, it must be in the format ``` 123456789-123345@g.us ```.
+	    - Example for people: ```+19999999999@s.whatsapp.net```. 
+	    - For groups, it must be in the format ``` 123456789-123345@g.us ```. 
     - For broadcast lists, it's `[timestamp of creation]@broadcast`.
     - For stories, the ID is `status@broadcast`.
 
@@ -523,25 +579,25 @@ The store also provides some simple functions such as `loadMessages` that utiliz
     const content: AnyMessageContent
     const options: MiscMessageGenerationOptions
 
-    sock.sendMessage(jid, content, options)
+    suki.sendMessage(jid, content, options)
     ```
 
 ### Non-Media Messages
 
 #### Text Message
 ```ts
-await sock.sendMessage(jid, { text: 'hello word' })
+await suki.sendMessage(jid, { text: 'hello word' })
 ```
 
 #### Quote Message (works with all types)
 ```ts
-await sock.sendMessage(jid, { text: 'hello word' }, { quoted: message })
+await suki.sendMessage(jid, { text: 'hello word' }, { quoted: message })
 ```
 
 #### Mention User (works with most types)
 - @number is to mention in text, it's optional
 ```ts
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         text: '@12345678901',
@@ -554,13 +610,13 @@ await sock.sendMessage(
 - You need to have message object, can be retrieved from [store](#implementing-a-data-store) or use a [message](https://baileys.wiki/docs/api/type-aliases/WAMessage/) object
 ```ts
 const msg = getMessageFromStore() // implement this on your end
-await sock.sendMessage(jid, { forward: msg }) // WA forward the message!
+await suki.sendMessage(jid, { forward: msg }) // WA forward the message!
 ```
 
 #### Location Message
 ```ts
-await sock.sendMessage(
-    jid,
+await suki.sendMessage(
+    jid, 
     {
         location: {
             degreesLatitude: 24.121231,
@@ -569,21 +625,35 @@ await sock.sendMessage(
     }
 )
 ```
+
+#### Live Location Message
+```ts
+await suki.sendMessage(
+    jid, 
+    {
+        location: {
+            degreesLatitude: 24.121231,
+            degreesLongitude: 55.1121221
+        }, 
+        live: true
+    }
+)
+```
 #### Contact Message
 ```ts
 const vcard = 'BEGIN:VCARD\n' // metadata of the contact card
-            + 'VERSION:3.0\n'
+            + 'VERSION:3.0\n' 
             + 'FN:Jeff Singh\n' // full name
             + 'ORG:Ashoka Uni;\n' // the organization of the contact
             + 'TEL;type=CELL;type=VOICE;waid=911234567890:+91 12345 67890\n' // WhatsApp ID + phone number
             + 'END:VCARD'
 
-await sock.sendMessage(
+await suki.sendMessage(
     id,
-    {
-        contacts: {
-            displayName: 'Jeff',
-            contacts: [{ vcard }]
+    { 
+        contacts: { 
+            displayName: 'Itsukichann', 
+            contacts: [{ vcard }] 
         }
     }
 )
@@ -592,7 +662,7 @@ await sock.sendMessage(
 #### Reaction Message
 - You need to pass the key of message, you can retrieve from [store](#implementing-a-data-store) or use a [key](https://baileys.wiki/docs/api/type-aliases/WAMessageKey/) object
 ```ts
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         react: {
@@ -615,13 +685,26 @@ await sock.sendMessage(
 | 30d    | 2.592.000     |
 
 ```ts
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         pin: {
-            type: 1, // 0 to remove
-            time: 86400
-            key: message.key
+            type: 1, // 2 to remove
+            time: 86400,
+            key: Key
+        }
+    }
+)
+```
+
+### Keep Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        keep: {
+            key: Key,
+            type: 1 // or 2
         }
     }
 )
@@ -629,7 +712,7 @@ await sock.sendMessage(
 
 #### Poll Message
 ```ts
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         poll: {
@@ -642,17 +725,1196 @@ await sock.sendMessage(
 )
 ```
 
+#### Poll Result Message
+```ts
+await suki.sendMessage(
+    jid, 
+    {
+        pollResult: {
+            name: 'Hi', 
+            values: [
+               [
+               'Option 1',
+               1000
+               ], 
+               [
+               'Option 2', 
+               2000
+               ]
+           ]
+        }
+    }
+)
+```
+
+### Call Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        call: {
+            name: 'Hay',
+            type: 1 // 2 for video
+        }
+    }
+)
+```
+
+### Event Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        event: {
+            isCanceled: false, // or true
+            name: 'holiday together!',
+            description: 'who wants to come along?', 
+            location: {
+                degreesLatitude: 24.121231,
+                degreesLongitude: 55.1121221,
+                name: 'name'
+            },
+            call: 'audio', // or 'video'
+            startTime: number, 
+            endTime: number, 
+            extraGuestsAllowed: true // or false
+        }
+    }
+)
+```
+
+### Order Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        order: {
+            orderId: '574xxx',
+            thumbnail: 'your_thumbnail', 
+            itemCount: 'your_count',
+            status: 'your_status', // INQUIRY || ACCEPTED || DECLINED
+            surface: 'CATALOG',
+            message: 'your_caption',
+            orderTitle: "your_title",
+            sellerJid: 'your_jid'',
+            token: 'your_token',
+            totalAmount1000: 'your_amount',
+            totalCurrencyCode: 'IDR'
+        }
+    }
+)
+```
+
+### Product Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        product: {
+            productImage: {   // for using buffer >> productImage: your_buffer
+              url: your_url
+            },
+            productId: 'your_id', 
+            title: 'your_title',
+            description: 'your_description', 
+            currencyCode: 'IDR', 
+            priceAmount1000: 'your_amount', 
+            retailerId: 'your_reid', // optional use if needed
+            url: 'your_url', // optional use if needed
+            productImageCount: 'your_imageCount', 
+            firstImageId: 'your_image', // optional use if needed
+            salePriceAmount1000: 'your_priceSale', 
+            signedUrl: 'your_url' // optional use if needed
+        },
+       businessOwnerJid: 'your_jid' 
+    }
+)
+```
+
+### Payment Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        payment: {
+            note: 'Hi!',
+            currency: 'IDR', // optional 
+            offset: 0, // optional
+            amount: '10000', // optional
+            expiry: 0, // optional
+            from: '628xxxx@s.whatsapp.net', // optional
+            image: { // optional
+               placeholderArgb: "your_background", // optional
+               textArgb: "your_text",  // optional
+               subtextArgb: "your_subtext" // optional
+            }
+        }
+    }
+)
+```
+
+#### Payment Invite Message
+```ts
+await suki.sendMessage(
+    id, 
+    { 
+        paymentInvite: {
+            type: number, // 1 || 2 || 3
+            expiry: 0 
+        }   
+    }
+)
+```
+
+### Admin Invite Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        adminInvite: {
+            jid: '123xxx@newsletter',
+            name: 'newsletter_name', 
+            caption: 'Please be my channel admin',
+            expiration: 86400,
+            jpegThumbnail: Buffer // optional
+        }
+    }
+)
+```
+
+### Group Invite Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        groupInvite: {
+            jid: '123xxx@g.us',
+            name: 'group_name', 
+            caption: 'Please Join My Whatsapp Group',
+            code: 'code_invite',
+            expiration: 86400,
+            jpegThumbnail: Buffer, // optional            
+        }
+    }
+)
+```
+
+### Sticker Pack Message
+```ts 
+// I don't know why the sticker doesn't appear
+await suki.sendMessage(
+    jid,
+    {
+        stickerPack: {
+            name: 'Hiii', 
+            publisher: 'By Itsukichann', 
+            description: 'Hello', 
+            cover: Buffer, // Image buffer
+            stickers: [{
+                sticker: { url: 'https://example.com/1234kjd.webp' }, 
+                emojis: ['❤'], // optional
+                accessibilityLabel: '', // optional
+                isLottie: Boolean, // optional
+                isAnimated: Boolean // optional
+            }, 
+            {
+                sticker: Buffer, 
+                emojis: ['❤'], // optional
+                accessibilityLabel: '', // optional
+                isLottie: Boolean, // optional
+                isAnimated: Boolean // optional
+            }]
+        }
+    }
+)
+```
+
+### Share Phone Number Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        sharePhoneNumber: {
+        }
+    }
+)
+```
+
+### Request Phone Number Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        requestPhoneNumber: {
+        }
+    }
+)
+```
+
+### Buttons Reply Message
+```ts
+// List
+await suki.sendMessage(
+    jid,
+    {
+        buttonReply: {
+            name: 'Hii', 
+            description: 'description', 
+            rowId: 'ID'
+       }, 
+       type: 'list'
+    }
+)
+// Plain
+await suki.sendMessage(
+    jid,
+    {
+        buttonReply: {
+            displayText: 'Hii', 
+            id: 'ID'
+       }, 
+       type: 'plain'
+    }
+)
+
+// Template
+await suki.sendMessage(
+    jid,
+    {
+        buttonReply: {
+            displayText: 'Hii', 
+            id: 'ID', 
+            index: 'number'
+       }, 
+       type: 'template'
+    }
+)
+
+// Interactive
+await suki.sendMessage(
+    jid,
+    {
+        buttonReply: {
+            body: 'Hii', 
+            nativeFlows: {
+                name: 'menu_options', 
+                paramsJson: JSON.stringify({ id: 'ID', description: 'description' }) 
+                version: 1 // 2 | 3
+            }
+       }, 
+       type: 'interactive'
+    }
+)
+```
+
+### Buttons Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        text: 'This is a button message!',  // image: buffer or // image: { url: url } If you want to use images
+        caption: 'caption', // Use this if you are using an image or video
+        footer: 'Hello World!',  
+        buttons: [{ 
+            buttonId: 'Id1', 
+            buttonText: { 
+                 displayText: 'Button 1'
+              }
+          }, 
+          { 
+            buttonId: 'Id2', 
+            buttonText: { 
+                 displayText: 'Button 2'
+              }
+          }, 
+          { 
+            buttonId: 'Id3', 
+            buttonText: { 
+                 displayText: 'Button 3'
+              }
+         }]
+    }
+)
+```
+
+### Buttons List Message
+```ts
+// Just working in a private chat
+await suki.sendMessage(
+    jid,
+    {
+        text: 'This is a list!', 
+        footer: 'Hello World!', 
+        title: 'Amazing boldfaced list title', 
+        buttonText: 'Required, text on the button to view the list', 
+        sections: [
+           {
+         	title: 'Section 1',
+         	rows: [{
+                title: 'Option 1', 
+                rowId: 'option1'
+             },
+ 	        {
+                title: 'Option 2', 
+                rowId: 'option2', 
+                description: 'This is a description'
+           }]
+       },
+       {
+       	title: 'Section 2',
+       	rows: [{
+               title: 'Option 3', 
+               rowId: 'option3'
+           },
+	       {
+               title: 'Option 4', 
+               rowId: 'option4', 
+               description: 'This is a description V2'
+           }]
+       }]
+    }
+)
+```
+
+### Buttons Product List Message
+```ts
+// Just working in a private chat
+await suki.sendMessage(
+    jid,
+    {
+        text: 'This is a list!', 
+        footer: 'Hello World!', 
+        title: 'Amazing boldfaced list title', 
+        buttonText: 'Required, text on the button to view the list', 
+        productList: [{
+            title: 'This is a title', 
+            products: [
+               {
+                  productId: '1234'
+               }, 
+               {
+                  productId: '5678'
+               }
+            ]
+        }], 
+        businessOwnerJid: '628xxx@s.whatsapp.net', 
+        thumbnail: 'https://example.com/jdbenkksjs.jpg' // or buffer
+    }
+)
+```
+
+### Buttons Cards Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        text: 'Body Message',
+        title: 'Title Message', 
+        subtile: 'Subtitle Message', 
+        footer: 'Footer Message',
+        cards: [
+           {
+              image: { url: 'https://example.com/jdbenkksjs.jpg' }, // or buffer
+              title: 'Title Cards',
+              body: 'Body Cards',
+              footer: 'Footer Cards',
+              buttons: [
+                  {
+                      name: 'quick_reply',
+                      buttonParamsJson: JSON.stringify({
+                         display_text: 'Display Button',
+                         id: 'ID'
+                      })
+                  },
+                  {
+                      name: 'cta_url',
+                      buttonParamsJson: JSON.stringify({
+                         display_text: 'Display Button',
+                         url: 'https://www.example.com'
+                      })
+                  }
+              ]
+           },
+           {
+              video: { url: 'https://example.com/jdbenkksjs.mp4' }, // or buffer
+              title: 'Title Cards',
+              body: 'Body Cards',
+              footer: 'Footer Cards',
+              buttons: [
+                  {
+                      name: 'quick_reply',
+                      buttonParamsJson: JSON.stringify({
+                         display_text: 'Display Button',
+                         id: 'ID'
+                      })
+                  },
+                  {
+                      name: 'cta_url',
+                      buttonParamsJson: JSON.stringify({
+                         display_text: 'Display Button',
+                         url: 'https://www.example.com'
+                      })
+                  }
+              ]
+           }
+        ]
+    }
+)
+```
+
+### Buttons Template Message
+```ts
+// This no longer works
+await suki.sendMessage(
+    jid,
+    {
+       text: 'This is a template message!', 
+       footer: 'Hello World!', 
+       templateButtons: [{
+           index: 1,
+           urlButton: {
+                displayText: 'Follow Me', 
+                url: 'https://whatsapp.com/channel/0029Vag9VSI2ZjCocqa2lB1y'
+             }, 
+         }, 
+         {
+            index: 2,
+            callButton: {
+                displayText: 'Call Me!', 
+                phoneNumber: '628xxx'
+            }, 
+        }, 
+        {
+           index: 3,
+           quickReplyButton: {
+                displayText: 'This is a reply, just like normal buttons!', 
+                id: 'id-like-buttons-message'
+            }, 
+       }]
+    }
+)
+```
+
+### Buttons Interactive Message
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        text: 'This is an Interactive message!',
+        title: 'Hiii',
+        subtitle: 'There is a subtitle', 
+        footer: 'Hello World!',
+        interactiveButtons: [
+            {
+                name: 'quick_reply',
+                buttonParamsJson: JSON.stringify({
+                    display_text: 'Click Me!',
+                    id: 'your_id'
+                })
+            },
+            {
+                name: 'cta_url',
+                buttonParamsJson: JSON.stringify({
+                    display_text: 'Follow Me',
+                    url: 'https://whatsapp.com/channel/0029Vag9VSI2ZjCocqa2lB1y',
+                    merchant_url: 'https://whatsapp.com/channel/0029Vag9VSI2ZjCocqa2lB1y'
+                })
+            },
+            {
+                name: 'cta_copy',
+                buttonParamsJson: JSON.stringify({
+                    display_text: 'Click Me!',
+                    copy_code: 'https://whatsapp.com/channel/0029Vag9VSI2ZjCocqa2lB1y'
+                })
+            },
+            {
+                name: 'cta_call',
+                buttonParamsJson: JSON.stringify({
+                    display_text: 'Call Me!',
+                    phone_number: '628xxx'
+                })
+            },
+            {
+                name: 'cta_catalog',
+                buttonParamsJson: JSON.stringify({
+                    business_phone_number: '628xxx'
+                })
+            },
+            {
+                name: 'cta_reminder',
+                buttonParamsJson: JSON.stringify({
+                    display_text: '...'
+                })
+            },
+            {
+                name: 'cta_cancel_reminder',
+                buttonParamsJson: JSON.stringify({
+                    display_text: '...'
+                })
+            },
+            {
+                name: 'address_message',
+                buttonParamsJson: JSON.stringify({
+                    display_text: '...'
+                })
+            },
+            {
+                name: 'send_location',
+                buttonParamsJson: JSON.stringify({
+                    display_text: '...'
+                })
+            },
+            {
+                name: 'open_webview',
+                buttonParamsJson: JSON.stringify({
+                    title: 'Follow Me!',
+                    link: {
+                        in_app_webview: true, // or false
+                        url: 'https://whatsapp.com/channel/0029Vag9VSI2ZjCocqa2lB1y'
+                    }
+                })
+            },
+            {
+               name: 'mpm',
+               buttonParamsJson: JSON.stringify({
+                  product_id: '8816262248471474'
+               })
+            },
+            {
+               name: 'wa_payment_transaction_details',
+               buttonParamsJson: JSON.stringify({
+                  transaction_id: '12345848'
+               })
+            },
+            {
+               name: 'automated_greeting_message_view_catalog',
+               buttonParamsJson: JSON.stringify({
+                   business_phone_number: '628xxx', 
+                   catalog_product_id: '12345'
+               })
+            },
+            {
+                name: 'galaxy_message', 
+                buttonParamsJson: JSON.stringify({
+                	mode: 'published', 
+                    flow_message_version: '3', 
+                    flow_token: '1:1307913409923914:293680f87029f5a13d1ec5e35e718af3',
+                    flow_id: '1307913409923914',
+                    flow_cta: 'Itsukichann kawaii >\\<', 
+                    flow_action: 'navigate', 
+                    flow_action_payload: {
+                    	screen: 'QUESTION_ONE',
+                        params: {
+                        	user_id: '123456789', 
+                            referral: 'campaign_xyz'
+                        }
+                    }, 
+                    flow_metadata: {
+                    	flow_json_version: '201', 
+                        data_api_protocol: 'v2', 
+                        flow_name: 'Lead Qualification [en]',
+                        data_api_version: 'v2', 
+                        categories: ['Lead Generation', 'Sales']
+                   }
+                }) 
+            }, 
+            {
+                name: 'single_select',
+                buttonParamsJson: JSON.stringify({
+                    title: 'Click Me!',
+                    sections: [
+                        {
+                            title: 'Title 1',
+                            highlight_label: 'Highlight label 1',
+                            rows: [
+                                {
+                                    header: 'Header 1',
+                                    title: 'Title 1',
+                                    description: 'Description 1',
+                                    id: 'Id 1'
+                                },
+                                {
+                                    header: 'Header 2',
+                                    title: 'Title 2',
+                                    description: 'Description 2',
+                                    id: 'Id 2'
+                                }
+                            ]
+                        }
+                    ]
+                })
+            }
+        ]
+    }
+)
+
+// If you want to use an image
+await suki.sendMessage(
+    jid, 
+    {
+       image: { 
+          url: 'https://example.com/jdbenkksjs.jpg' 
+       },
+       caption: 'Body',
+       title: 'Title',
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       interactiveButtons: [
+           {
+               name: 'quick_reply',
+               buttonParamsJson: JSON.stringify({
+                   display_text: 'DisplayText',
+                   id: 'ID1'
+               })
+           }
+       ], 
+       hasMediaAttachment: false // or true
+    }
+)
+
+// If you want to use an video
+await suki.sendMessage(
+    jid, 
+    {
+        video: { 
+          url: 'https://example.com/jdbenkksjs.mp4' 
+       },
+       caption: 'Body',
+       title: 'Title', 
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       interactiveButtons: [
+           {
+               name: 'quick_reply',
+               buttonParamsJson: JSON.stringify({
+                   display_text: 'DisplayText',
+                   id: 'ID1'
+               })
+           }
+       ], 
+       hasMediaAttachment: false // or true
+    }
+)
+
+// If you want to use an document
+await suki.sendMessage(
+    jid, 
+    {
+        document: { 
+          url: 'https://example.com/jdbenkksjs.jpg' 
+       }, 
+       mimetype: 'image/jpeg', 
+       jpegThumbnail: await suki.resize('https://example.com/jdbenkksjs.jpg', 320, 320), 
+       caption: 'Body',
+       title: 'Title',
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       interactiveButtons: [
+           {
+               name: 'quick_reply',
+               buttonParamsJson: JSON.stringify({
+                   display_text: 'DisplayText',
+                   id: 'ID1'
+               })
+           }
+       ], 
+       hasMediaAttachment: false // or true
+    }
+)
+
+// If you want to use an location
+await suki.sendMessage(
+    jid, 
+    {
+        location: { 
+          degressLatitude: -0,
+          degressLongitude: 0,
+          name: 'Hi'
+       },
+       caption: 'Body',
+       title: 'Title', 
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       interactiveButtons: [
+           {
+               name: 'quick_reply',
+               buttonParamsJson: JSON.stringify({
+                   display_text: 'DisplayText',
+                   id: 'ID1'
+               })
+           }
+       ], 
+       hasMediaAttachment: false // or true
+    }
+)
+
+// if you want to use an product
+await suki.sendMessage(
+    jid,
+    {
+        product: {
+            productImage: { 
+               url: 'https://example.com/jdbenkksjs.jpg'
+            },
+            productId: '836xxx',
+            title: 'Title',
+            description: 'Description',
+            currencyCode: 'IDR',
+            priceAmount1000: '283xxx',
+            retailerId: 'Itsukichann',
+            url: 'https://example.com',
+            productImageCount: 1
+        },
+        businessOwnerJid: '628xxx@s.whatsapp.net',
+        caption: 'Body',
+        title: 'Title', 
+        subtitle: 'Subtitle', 
+        footer: 'Footer',
+        interactiveButtons: [
+            {
+                name: 'quick_reply',
+                buttonParamsJson: JSON.stringify({
+                    display_text: 'DisplayText',
+                    id: 'ID1'
+                })
+            }
+        ], 
+        hasMediaAttachment: false // or true
+    }
+)
+```
+
+### Buttons Interactive Message PIX
+```ts
+await suki.sendMessage( 
+    jid, 
+    { 
+       text: '', // This string is required. Even it's empty. 
+       interactiveButtons: [ 
+          { 
+             name: 'payment_info', 
+             buttonParamsJson: JSON.stringify({ 
+                payment_settings: [{ 
+                   type: "pix_static_code", 
+                   pix_static_code:  { 
+                      merchant_name: 'itsukichann kawaii >\\\\\\<', 
+                      key: 'example@itsukichan.com', 
+                      key_type: 'EMAIL' // PHONE || EMAIL || CPF || EVP 
+                   } 
+               }] 
+            }) 
+         } 
+      ], 
+   } 
+)
+ ```
+
+### Buttons Interactive Message PAY
+```ts
+await suki.sendMessage( 
+    jid, 
+    { 
+       text: '', // This string is required. Even it's empty. 
+       interactiveButtons: [ 
+          { 
+             name: 'review_and_pay', 
+             buttonParamsJson: JSON.stringify({ 
+                currency: 'IDR', 
+                payment_configuration: '', 
+                payment_type: '', 
+                total_amount: {
+                    value: '999999999',
+                    offset: '100'
+                }, 
+                reference_id: '45XXXXX',
+                type: 'physical-goods',
+                payment_method: 'confirm', 
+                payment_status: 'captured', 
+                payment_timestamp: Math.floor(Date.now() / 1000),
+                order: {
+                    status: 'completed', 
+                    description: '', 
+                    subtotal: {
+                        value: '0', 
+                        offset: '100'
+                    }, 
+                    order_type: 'PAYMENT_REQUEST', 
+                    items: [{
+                        retailer_id: 'your_retailer_id', 
+                        name: 'Itsukichann Kawaii >\\\<', 
+                        amount: {
+                            value: '999999999', 
+                            offset: '100'
+                        }, 
+                        quantity: '1', 
+                    }]
+                }, 
+                additional_note: 'Itsukichann Kawaii >\\\<', 
+                native_payment_methods: [], 
+                share_payment_status: false
+            }) 
+         } 
+      ], 
+   } 
+)
+ ```
+
+### Status Mentions Message
+```ts
+const jidat = [
+    '123451679@g.us', 
+    '124848899@g.us', 
+    '111384848@g.us', 
+    '62689xxxx@s.whatsapp.net', 
+    '62xxxxxxx@s.whatsapp.net'
+]
+// Text
+await suki.sendStatusMentions(
+    {
+      text: 'Hello Everyone :3', 
+      font: 2, // optional
+      textColor: 'FF0000', // optional
+      backgroundColor: '#000000' // optional
+    }, 
+    jids // Limit to 5 mentions per status
+)
+
+// Image
+await suki.sendStatusMentions(
+    {
+      Image: { url: 'https://example.com/ruriooe.jpg' }, or image buffer
+      caption: 'Hello Everyone :3' // optional
+    }, 
+    jids // Limit to 5 mentions per status
+)
+
+// Video
+await suki.sendStatusMentions(
+    {
+      video: { url: 'https://example.com/ruriooe.mp4' }, or video buffer
+      caption: 'Hello Everyone :3' // optional
+    }, 
+    jids // Limit to 5 mentions per status
+)
+
+// Audio
+await suki.sendStatusMentions(
+    {
+      audio: { url: 'https://example.com/ruriooe.mp3' }, or audio buffer
+      backgroundColor: '#000000', // optional 
+      mimetype: 'audio/mp4', 
+      ppt: true
+    }, 
+    jids // Limit to 5 mentions per status
+)
+```
+
+### Shop Message
+```ts
+await suki.sendMessage(
+    jid, 
+    {      
+       text: 'Body',
+       title: 'Title', 
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       shop: {
+          surface: 1, // 2 | 3 | 4
+          id: 'https://example.com'
+       }, 
+       viewOnce: true
+    }
+)
+
+// Image
+await suki.sendMessage(
+    jid, 
+    { 
+       image: {
+          url: 'https://example.com/jdbenkksjs.jpg'
+       },    
+       caption: 'Body',
+       title: 'Title', 
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       shop: {
+          surface: 1, // 2 | 3 | 4
+          id: 'https://example.com'
+       }, 
+       hasMediaAttachment: false, // or true
+       viewOnce: true
+    }
+)
+
+// Video
+await suki.sendMessage(
+    jid, 
+    { 
+       video: {
+          url: 'https://example.com/jdbenkksjs.jpg'
+       },    
+       caption: 'Body',
+       title: 'Title', 
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       shop: {
+          surface: 1, // 2 | 3 | 4
+          id: 'https://example.com'
+       }, 
+       hasMediaAttachment: false, // or true
+       viewOnce: true
+    }
+)
+
+// Document
+await suki.sendMessage(
+    jid, 
+    {
+        document: { 
+          url: 'https://example.com/jdbenkksjs.jpg' 
+       }, 
+       mimetype: 'image/jpeg', 
+       jpegThumbnail: await suki.resize('https://example.com/jdbenkksjs.jpg', 320, 320), 
+       caption: 'Body',
+       title: 'Title',
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       shop: {
+          surface: 1, // 2 | 3 | 4
+          id: 'https://example.com'
+       }, 
+       hasMediaAttachment: false, // or true, 
+       viewOnce: true
+    }
+)
+
+// Location
+await suki.sendMessage(
+    jid, 
+    { 
+       location: {
+         degressLatitude: -0, 
+         degressLongitude: 0,
+         name: 'Hi'
+       },    
+       caption: 'Body',
+       title: 'Title', 
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       shop: {
+          surface: 1, // 2 | 3 | 4
+          id: 'https://example.com'
+       }, 
+       hasMediaAttachment: false, // or true
+       viewOnce: true
+    }
+)
+
+// Product
+await suki.sendMessage(
+    jid,
+    {
+        product: {
+            productImage: { 
+               url: 'https://example.com/jdbenkksjs.jpg'
+            },
+            productId: '836xxx',
+            title: 'Title',
+            description: 'Description',
+            currencyCode: 'IDR',
+            priceAmount1000: '283xxx',
+            retailerId: 'Itsukichann',
+            url: 'https://example.com',
+            productImageCount: 1
+        },
+        businessOwnerJid: '628xxx@s.whatsapp.net',
+        caption: 'Body',
+        title: 'Title', 
+        subtitle: 'Subtitle', 
+        footer: 'Footer',
+        shop: {
+          surface: 1, // 2 | 3 | 4
+          id: 'https://example.com'
+       }, 
+        hasMediaAttachment: false, // or true
+        viewOnce: true
+    }
+)
+```
+### Collection Message
+```ts
+await suki.sendMessage(
+    jid, 
+    {      
+       text: 'Body',
+       title: 'Title', 
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       collection: {
+          bizJid: 'jid', 
+          id: 'https://example.com', 
+          version: 1
+       }, 
+       viewOnce: true
+    }
+)
+
+// Image
+await suki.sendMessage(
+    jid, 
+    { 
+       image: {
+          url: 'https://example.com/jdbenkksjs.jpg'
+       },    
+       caption: 'Body',
+       title: 'Title', 
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       collection: {
+          bizJid: 'jid', 
+          id: 'https://example.com', 
+          version: 1
+       }, 
+       hasMediaAttachment: false, // or true
+       viewOnce: true
+    }
+)
+
+// Video
+await suki.sendMessage(
+    jid, 
+    { 
+       video: {
+          url: 'https://example.com/jdbenkksjs.jpg'
+       },    
+       caption: 'Body',
+       title: 'Title', 
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       collection: {
+          bizJid: 'jid', 
+          id: 'https://example.com', 
+          version: 1
+       }, 
+       hasMediaAttachment: false, // or true
+       viewOnce: true
+    }
+)
+
+// Document
+await suki.sendMessage(
+    jid, 
+    {
+        document: { 
+          url: 'https://example.com/jdbenkksjs.jpg' 
+       }, 
+       mimetype: 'image/jpeg', 
+       jpegThumbnail: await suki.resize('https://example.com/jdbenkksjs.jpg', 320, 320), 
+       caption: 'Body',
+       title: 'Title',
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       collection: {
+          bizJid: 'jid', 
+          id: 'https://example.com', 
+          version: 1
+       }, 
+       hasMediaAttachment: false, // or true, 
+       viewOnce: true
+    }
+)
+
+// Location
+await suki.sendMessage(
+    jid, 
+    { 
+       location: {
+         degressLatitude: -0, 
+         degressLongitude: 0,
+         name: 'Hi'
+       },    
+       caption: 'Body',
+       title: 'Title', 
+       subtitle: 'Subtitle', 
+       footer: 'Footer',
+       collection: {
+          bizJid: 'jid', 
+          id: 'https://example.com', 
+          version: 1
+       }, 
+       hasMediaAttachment: false, // or true
+       viewOnce: true
+    }
+)
+
+// Product
+await suki.sendMessage(
+    jid,
+    {
+        product: {
+            productImage: { 
+               url: 'https://example.com/jdbenkksjs.jpg'
+            },
+            productId: '836xxx',
+            title: 'Title',
+            description: 'Description',
+            currencyCode: 'IDR',
+            priceAmount1000: '283xxx',
+            retailerId: 'Itsukichann',
+            url: 'https://example.com',
+            productImageCount: 1
+        },
+        businessOwnerJid: '628xxx@s.whatsapp.net',
+        caption: 'Body',
+        title: 'Title', 
+        subtitle: 'Subtitle', 
+        footer: 'Footer',
+        collection: {
+          bizJid: 'jid', 
+          id: 'https://example.com', 
+          version: 1
+       }, 
+        hasMediaAttachment: false, // or true
+        viewOnce: true
+    }
+)
+```
+
+### AI Icon Feature 
+```ts
+await suki.sendMessage(
+    jid,
+    {
+        text: 'Hi'
+    }, {
+    ai: true // Add ai usage and change it to true
+    }
+)
+
+// If using relay
+await suki.relayMessage(
+    jid,
+    {
+        extendedTextMessage: {
+            text: 'Hi'
+        }
+    }, {
+    AI: true // Use capital letters
+    }
+)
+```
+
 ### Sending Messages with Link Previews
 
 1. By default, wa does not have link generation when sent from the web
 2. Baileys has a function to generate the content for these link previews
-3. To enable this function's usage, add `link-preview-js` as a dependency to your project with `yarn add link-preview-js`
+3. To enable this function's usage, add `unfurl.js` as a dependency to your project with `yarn add unfurl.js`
 4. Send a link:
 ```ts
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
-        text: 'Hi, this was sent using https://github.com/Itsukichann/Baileys'
+        text: 'Hi, this was sent using https://github.com/whiskeysockets/baileys'
     }
 )
 ```
@@ -664,7 +1926,7 @@ Sending media (video, stickers, images) is easier & more efficient than ever.
 > [!NOTE]
 > In media messages, you can pass `{ stream: Stream }` or `{ url: Url }` or `Buffer` directly, you can see more in the [WAMediaUpload type alias](https://baileys.wiki/docs/api/type-aliases/WAMediaUpload/)
 
-- When specifying a media url, Baileys never loads the entire buffer into memory; it even encrypts the media as a readable stream.
+- When specifying a media url, Baileys never loads the entire buffer into memory it even encrypts the media as a readable stream.
 
 > [!TIP]
 > It's recommended to use Stream or Url to save memory
@@ -672,9 +1934,9 @@ Sending media (video, stickers, images) is easier & more efficient than ever.
 #### Gif Message
 - Whatsapp doesn't support `.gif` files, that's why we send gifs as common `.mp4` video with `gifPlayback` flag
 ```ts
-await sock.sendMessage(
-    jid,
-    {
+await suki.sendMessage(
+    jid, 
+    { 
         video: fs.readFileSync('Media/ma_gif.mp4'),
         caption: 'hello word',
         gifPlayback: true
@@ -684,7 +1946,20 @@ await sock.sendMessage(
 
 #### Video Message
 ```ts
-await sock.sendMessage(
+await suki.sendMessage(
+    id, 
+    { 
+        video: {
+            url: './Media/ma_gif.mp4'
+        },
+        caption: 'hello word',	    
+    }
+)
+```
+
+#### Video Ptv Message
+```ts
+await suki.sendMessage(
     id,
     {
         video: {
@@ -695,7 +1970,6 @@ await sock.sendMessage(
     }
 )
 ```
-
 #### Audio Message
 - To audio message work in all devices you need to convert with some tool like `ffmpeg` with this flags:
     ```bash
@@ -709,8 +1983,8 @@ await sock.sendMessage(
     ffmpeg -i input.mp4 -avoid_negative_ts make_zero -ac 1 output.ogg
     ```
 ```ts
-await sock.sendMessage(
-    jid,
+await suki.sendMessage(
+    jid, 
     {
         audio: {
             url: './Media/audio.mp3'
@@ -722,13 +1996,39 @@ await sock.sendMessage(
 
 #### Image Message
 ```ts
-await sock.sendMessage(
-    id,
-    {
+await suki.sendMessage(
+    id, 
+    { 
         image: {
             url: './Media/ma_img.png'
         },
         caption: 'hello word'
+    }
+)
+```
+
+### Album Message
+```ts
+await suki.sendMessage(
+    id, 
+    { 
+        album: [{
+        	image: {
+        		url: 'https://example.com/itsukichan.jpg'
+        	}, 
+        	caption: 'Hay'
+        }, {
+        	image: Buffer, 
+        	caption: 'Hay'
+        }, {
+        	video: {
+        		url: 'https://example.com/itsukichan.mp4'
+        	}, 
+        	caption: 'Hay'
+        }, {
+        	video: Buffer, 
+        	caption: 'Hay'
+        }
     }
 )
 ```
@@ -738,9 +2038,9 @@ await sock.sendMessage(
 - You can send all messages above as `viewOnce`, you only need to pass `viewOnce: true` in content object
 
 ```ts
-await sock.sendMessage(
-    id,
-    {
+await suki.sendMessage(
+    id, 
+    { 
         image: {
             url: './Media/ma_img.png'
         },
@@ -755,8 +2055,8 @@ await sock.sendMessage(
 ### Deleting Messages (for everyone)
 
 ```ts
-const msg = await sock.sendMessage(jid, { text: 'hello word' })
-await sock.sendMessage(jid, { delete: msg.key })
+const msg = await suki.sendMessage(jid, { text: 'hello word' })
+await suki.sendMessage(jid, { delete: msg.key })
 ```
 
 **Note:** deleting for oneself is supported via `chatModify`, see in [this section](#modifying-chats)
@@ -765,10 +2065,10 @@ await sock.sendMessage(jid, { delete: msg.key })
 
 - You can pass all editable contents here
 ```ts
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
       text: 'updated text goes here',
       edit: response.key,
-    });
+    })
 ```
 
 ## Manipulating Media Messages
@@ -784,7 +2084,7 @@ If you want to save the media you received
 import { createWriteStream } from 'fs'
 import { downloadMediaMessage, getContentType } from '@itsukichan/baileys'
 
-sock.ev.on('messages.upsert', async ({ [m] }) => {
+suki.ev.on('messages.upsert', async ({ [m] }) => {
     if (!m.message) return // if there is no text or media message
     const messageType = getContentType(m) // get what type of message it is (text, image, video...)
 
@@ -795,11 +2095,11 @@ sock.ev.on('messages.upsert', async ({ [m] }) => {
             m,
             'stream', // can be 'buffer' too
             { },
-            {
+            { 
                 logger,
                 // pass this so that baileys can request a reupload of media
                 // that has been deleted
-                reuploadRequest: sock.updateMediaMessage
+                reuploadRequest: suki.updateMediaMessage
             }
         )
         // save to file
@@ -811,9 +2111,9 @@ sock.ev.on('messages.upsert', async ({ [m] }) => {
 
 ### Re-upload Media Message to Whatsapp
 
-- WhatsApp automatically removes old media from their servers. For the device to access said media -- a re-upload is required by another device that has it. This can be accomplished using:
+- WhatsApp automatically removes old media from their servers. For the device to access said media -- a re-upload is required by another device that has it. This can be accomplished using: 
 ```ts
-await sock.updateMediaMessage(msg)
+await suki.updateMediaMessage(msg)
 ```
 
 ## Reject Call
@@ -821,7 +2121,7 @@ await sock.updateMediaMessage(msg)
 - You can obtain `callId` and `callFrom` from `call` event
 
 ```ts
-await sock.rejectCall(callId, callFrom)
+await suki.rejectCall(callId, callFrom)
 ```
 
 ## Send States in Chat
@@ -834,24 +2134,24 @@ This means you have to keep track of unread messages.
 ```ts
 const key: WAMessageKey
 // can pass multiple keys to read multiple messages as well
-await sock.readMessages([key])
+await suki.readMessages([key])
 ```
 
-The message ID is the unique identifier of the message that you are marking as read.
+The message ID is the unique identifier of the message that you are marking as read. 
 On a `WAMessage`, the `messageID` can be accessed using ```messageID = message.key.id```.
 
 ### Update Presence
 
-- ``` presence ``` can be one of the values in the [WAPresence type alias](https://baileys.wiki/docs/api/type-aliases/WAPresence/)
+- ``` presence ``` can be one of [these](https://baileys.wiki/docs/api/type-aliases/WAPresence/)
 - The presence expires after about 10 seconds.
-- This lets the person/group with `jid` know whether you're online, offline, typing etc.
+- This lets the person/group with `jid` know whether you're online, offline, typing etc. 
 
 ```ts
-await sock.sendPresenceUpdate('available', jid)
+await suki.sendPresenceUpdate('available', jid) 
 ```
 
 > [!NOTE]
-> If a desktop client is active, WA doesn't send push notifications to the device. If you would like to receive said notifications -- mark your Baileys client offline using `sock.sendPresenceUpdate('unavailable')`
+> If a desktop client is active, WA doesn't send push notifications to the device. If you would like to receive said notifications -- mark your Baileys client offline using `suki.sendPresenceUpdate('unavailable')`
 
 ## Modifying Chats
 
@@ -863,7 +2163,7 @@ WA uses an encrypted form of communication to send chat/app updates. This has be
 ### Archive a Chat
 ```ts
 const lastMsgInChat = await getLastMessageInChat(jid) // implement this on your end
-await sock.chatModify({ archive: true, lastMessages: [lastMsgInChat] }, jid)
+await suki.chatModify({ archive: true, lastMessages: [lastMsgInChat] }, jid)
 ```
 ### Mute/Unmute a Chat
 
@@ -877,31 +2177,31 @@ await sock.chatModify({ archive: true, lastMessages: [lastMsgInChat] }, jid)
 
 ```ts
 // mute for 8 hours
-await sock.chatModify({ mute: 8 * 60 * 60 * 1000 }, jid)
+await suki.chatModify({ mute: 8 * 60 * 60 * 1000 }, jid)
 // unmute
-await sock.chatModify({ mute: null }, jid)
+await suki.chatModify({ mute: null }, jid)
 ```
 ### Mark a Chat Read/Unread
 ```ts
 const lastMsgInChat = await getLastMessageInChat(jid) // implement this on your end
 // mark it unread
-await sock.chatModify({ markRead: false, lastMessages: [lastMsgInChat] }, jid)
+await suki.chatModify({ markRead: false, lastMessages: [lastMsgInChat] }, jid)
 ```
 
 ### Delete a Message for Me
 ```ts
-await sock.chatModify(
+await suki.chatModify(
     {
         clear: {
             messages: [
                 {
                     id: 'ATWYHDNNWU81732J',
-                    fromMe: true,
+                    fromMe: true, 
                     timestamp: '1654823909'
                 }
             ]
         }
-    },
+    }, 
     jid
 )
 
@@ -909,7 +2209,7 @@ await sock.chatModify(
 ### Delete a Chat
 ```ts
 const lastMsgInChat = await getLastMessageInChat(jid) // implement this on your end
-await sock.chatModify({
+await suki.chatModify({
         delete: true,
         lastMessages: [
             {
@@ -923,7 +2223,7 @@ await sock.chatModify({
 ```
 ### Pin/Unpin a Chat
 ```ts
-await sock.chatModify({
+await suki.chatModify({
         pin: true // or `false` to unpin
     },
     jid
@@ -931,7 +2231,7 @@ await sock.chatModify({
 ```
 ### Star/Unstar a Message
 ```ts
-await sock.chatModify({
+await suki.chatModify({
         star: {
             messages: [
                 {
@@ -939,7 +2239,7 @@ await sock.chatModify({
                     fromMe: true // or `false`
                 }
             ],
-            star: true // - true: Star Message; false: Unstar Message
+            star: true // - true: Star Message false: Unstar Message
         }
     },
     jid
@@ -961,27 +2261,32 @@ await sock.chatModify({
 
 ```ts
 // turn on disappearing messages
-await sock.sendMessage(
-    jid,
+await suki.sendMessage(
+    jid, 
     // this is 1 week in seconds -- how long you want messages to appear for
     { disappearingMessagesInChat: WA_DEFAULT_EPHEMERAL }
 )
 
 // will send as a disappearing message
-await sock.sendMessage(jid, { text: 'hello' }, { ephemeralExpiration: WA_DEFAULT_EPHEMERAL })
+await suki.sendMessage(jid, { text: 'hello' }, { ephemeralExpiration: WA_DEFAULT_EPHEMERAL })
 
 // turn off disappearing messages
-await sock.sendMessage(
-    jid,
+await suki.sendMessage(
+    jid, 
     { disappearingMessagesInChat: false }
 )
+```
+
+### Clear Messages
+```ts
+await suki.clearMessage(jid, key, timestamps) 
 ```
 
 ## User Querys
 
 ### Check If ID Exists in Whatsapp
 ```ts
-const [result] = await sock.onWhatsApp(jid)
+const [result] = await suki.onWhatsApp(jid)
 if (result.exists) console.log (`${jid} exists on WhatsApp, as jid: ${result.jid}`)
 ```
 
@@ -989,8 +2294,8 @@ if (result.exists) console.log (`${jid} exists on WhatsApp, as jid: ${result.jid
 
 - You need to have oldest message in chat
 ```ts
-const msg = await getOldestMessageInChat(jid) // implement this on your end
-await sock.fetchMessageHistory(
+const msg = await getOldestMessageInChat(jid)
+await suki.fetchMessageHistory(
     50, //quantity (max: 50 per query)
     msg.key,
     msg.messageTimestamp
@@ -1000,7 +2305,7 @@ await sock.fetchMessageHistory(
 
 ### Fetch Status
 ```ts
-const status = await sock.fetchStatus(jid)
+const status = await suki.fetchStatus(jid)
 console.log('status: ' + status)
 ```
 
@@ -1008,37 +2313,37 @@ console.log('status: ' + status)
 - To get the display picture of some person/group
 ```ts
 // for low res picture
-const ppUrl = await sock.profilePictureUrl(jid)
+const ppUrl = await suki.profilePictureUrl(jid)
 console.log(ppUrl)
 
 // for high res picture
-const ppUrl = await sock.profilePictureUrl(jid, 'image')
+const ppUrl = await suki.profilePictureUrl(jid, 'image')
 ```
 
 ### Fetch Bussines Profile (such as description or category)
 ```ts
-const profile = await sock.getBusinessProfile(jid)
+const profile = await suki.getBusinessProfile(jid)
 console.log('business description: ' + profile.description + ', category: ' + profile.category)
 ```
 
 ### Fetch Someone's Presence (if they're typing or online)
 ```ts
 // the presence update is fetched and called here
-sock.ev.on('presence.update', console.log)
+suki.ev.on('presence.update', console.log)
 
 // request updates for a chat
-await sock.presenceSubscribe(jid)
+await suki.presenceSubscribe(jid) 
 ```
 
 ## Change Profile
 
 ### Change Profile Status
 ```ts
-await sock.updateProfileStatus('Hello World!')
+await suki.updateProfileStatus('Hello World!')
 ```
 ### Change Profile Name
 ```ts
-await sock.updateProfileName('My name')
+await suki.updateProfileName('My name')
 ```
 ### Change Display Picture (groups too)
 - To change your display picture or a group's
@@ -1047,11 +2352,11 @@ await sock.updateProfileName('My name')
 > Like media messages, you can pass `{ stream: Stream }` or `{ url: Url }` or `Buffer` directly, you can see more in the [WAMediaUpload type alias](https://baileys.wiki/docs/api/type-aliases/WAMediaUpload/)
 
 ```ts
-await sock.updateProfilePicture(jid, { url: './new-profile-picture.jpeg' })
+await suki.updateProfilePicture(jid, { url: './new-profile-picture.jpeg' })
 ```
 ### Remove display picture (groups too)
 ```ts
-await sock.removeProfilePicture(jid)
+await suki.removeProfilePicture(jid)
 ```
 
 ## Groups
@@ -1061,92 +2366,92 @@ await sock.removeProfilePicture(jid)
 ### Create a Group
 ```ts
 // title & participants
-const group = await sock.groupCreate('My Fab Group', ['1234@s.whatsapp.net', '4564@s.whatsapp.net'])
+const group = await suki.groupCreate('My Fab Group', ['1234@s.whatsapp.net', '4564@s.whatsapp.net'])
 console.log('created group with id: ' + group.gid)
-await sock.sendMessage(group.id, { text: 'hello there' }) // say hello to everyone on the group
+await suki.sendMessage(group.id, { text: 'hello there' }) // say hello to everyone on the group
 ```
 ### Add/Remove or Demote/Promote
 ```ts
 // id & people to add to the group (will throw error if it fails)
-await sock.groupParticipantsUpdate(
-    jid,
+await suki.groupParticipantsUpdate(
+    jid, 
     ['abcd@s.whatsapp.net', 'efgh@s.whatsapp.net'],
     'add' // replace this parameter with 'remove' or 'demote' or 'promote'
 )
 ```
 ### Change Subject (name)
 ```ts
-await sock.groupUpdateSubject(jid, 'New Subject!')
+await suki.groupUpdateSubject(jid, 'New Subject!')
 ```
 ### Change Description
 ```ts
-await sock.groupUpdateDescription(jid, 'New Description!')
+await suki.groupUpdateDescription(jid, 'New Description!')
 ```
 ### Change Settings
 ```ts
 // only allow admins to send messages
-await sock.groupSettingUpdate(jid, 'announcement')
+await suki.groupSettingUpdate(jid, 'announcement')
 // allow everyone to send messages
-await sock.groupSettingUpdate(jid, 'not_announcement')
+await suki.groupSettingUpdate(jid, 'not_announcement')
 // allow everyone to modify the group's settings -- like display picture etc.
-await sock.groupSettingUpdate(jid, 'unlocked')
+await suki.groupSettingUpdate(jid, 'unlocked')
 // only allow admins to modify the group's settings
-await sock.groupSettingUpdate(jid, 'locked')
+await suki.groupSettingUpdate(jid, 'locked')
 ```
 ### Leave a Group
 ```ts
 // will throw error if it fails
-await sock.groupLeave(jid)
+await suki.groupLeave(jid)
 ```
 ### Get Invite Code
 - To create link with code use `'https://chat.whatsapp.com/' + code`
 ```ts
-const code = await sock.groupInviteCode(jid)
+const code = await suki.groupInviteCode(jid)
 console.log('group code: ' + code)
 ```
 ### Revoke Invite Code
 ```ts
-const code = await sock.groupRevokeInvite(jid)
+const code = await suki.groupRevokeInvite(jid)
 console.log('New group code: ' + code)
 ```
 ### Join Using Invitation Code
 - Code can't have `https://chat.whatsapp.com/`, only code
 ```ts
-const response = await sock.groupAcceptInvite(code)
+const response = await suki.groupAcceptInvite(code)
 console.log('joined to: ' + response)
 ```
 ### Get Group Info by Invite Code
 ```ts
-const response = await sock.groupGetInviteInfo(code)
+const response = await suki.groupGetInviteInfo(code)
 console.log('group information: ' + response)
 ```
 ### Query Metadata (participants, name, description...)
 ```ts
-const metadata = await sock.groupMetadata(jid)
+const metadata = await suki.groupMetadata(jid) 
 console.log(metadata.id + ', title: ' + metadata.subject + ', description: ' + metadata.desc)
 ```
 ### Join using `groupInviteMessage`
 ```ts
-const response = await sock.groupAcceptInviteV4(jid, groupInviteMessage)
+const response = await suki.groupAcceptInviteV4(jid, groupInviteMessage)
 console.log('joined to: ' + response)
 ```
 ### Get Request Join List
 ```ts
-const response = await sock.groupRequestParticipantsList(jid)
+const response = await suki.groupRequestParticipantsList(jid)
 console.log(response)
 ```
 ### Approve/Reject Request Join
 ```ts
-const response = await sock.groupRequestParticipantsUpdate(
+const response = await suki.groupRequestParticipantsUpdate(
     jid, // group id
     ['abcd@s.whatsapp.net', 'efgh@s.whatsapp.net'],
-    'approve' // or 'reject'
+    'approve' // or 'reject' 
 )
 console.log(response)
 ```
 ### Get All Participating Groups Metadata
 ```ts
-const response = await sock.groupFetchAllParticipating()
+const response = await suki.groupFetchAllParticipating()
 console.log(response)
 ```
 ### Toggle Ephemeral
@@ -1161,12 +2466,12 @@ console.log(response)
 | 90d    | 7.776.000  |
 
 ```ts
-await sock.groupToggleEphemeral(jid, 86400)
+await suki.groupToggleEphemeral(jid, 86400)
 ```
 
 ### Change Add Mode
 ```ts
-await sock.groupMemberAddMode(
+await suki.groupMemberAddMode(
     jid,
     'all_member_add' // or 'admin_add'
 )
@@ -1176,48 +2481,48 @@ await sock.groupMemberAddMode(
 
 ### Block/Unblock User
 ```ts
-await sock.updateBlockStatus(jid, 'block') // Block user
-await sock.updateBlockStatus(jid, 'unblock') // Unblock user
+await suki.updateBlockStatus(jid, 'block') // Block user
+await suki.updateBlockStatus(jid, 'unblock') // Unblock user
 ```
 ### Get Privacy Settings
 ```ts
-const privacySettings = await sock.fetchPrivacySettings(true)
+const privacySettings = await suki.fetchPrivacySettings(true)
 console.log('privacy settings: ' + privacySettings)
 ```
 ### Get BlockList
 ```ts
-const response = await sock.fetchBlocklist()
+const response = await suki.fetchBlocklist()
 console.log(response)
 ```
 ### Update LastSeen Privacy
 ```ts
 const value = 'all' // 'contacts' | 'contact_blacklist' | 'none'
-await sock.updateLastSeenPrivacy(value)
+await suki.updateLastSeenPrivacy(value)
 ```
 ### Update Online Privacy
 ```ts
 const value = 'all' // 'match_last_seen'
-await sock.updateOnlinePrivacy(value)
+await suki.updateOnlinePrivacy(value)
 ```
 ### Update Profile Picture Privacy
 ```ts
 const value = 'all' // 'contacts' | 'contact_blacklist' | 'none'
-await sock.updateProfilePicturePrivacy(value)
+await suki.updateProfilePicturePrivacy(value)
 ```
 ### Update Status Privacy
 ```ts
 const value = 'all' // 'contacts' | 'contact_blacklist' | 'none'
-await sock.updateStatusPrivacy(value)
+await suki.updateStatusPrivacy(value)
 ```
 ### Update Read Receipts Privacy
 ```ts
 const value = 'all' // 'none'
-await sock.updateReadReceiptsPrivacy(value)
+await suki.updateReadReceiptsPrivacy(value)
 ```
 ### Update Groups Add Privacy
 ```ts
 const value = 'all' // 'contacts' | 'contact_blacklist'
-await sock.updateGroupsAddPrivacy(value)
+await suki.updateGroupsAddPrivacy(value)
 ```
 ### Update Default Disappearing Mode
 
@@ -1231,8 +2536,8 @@ await sock.updateGroupsAddPrivacy(value)
 | 90d    | 7.776.000  |
 
 ```ts
-const ephemeral = 86400
-await sock.updateDefaultDisappearingMode(ephemeral)
+const ephemeral = 86400 
+await suki.updateDefaultDisappearingMode(ephemeral)
 ```
 
 ## Broadcast Lists & Stories
@@ -1240,7 +2545,7 @@ await sock.updateDefaultDisappearingMode(ephemeral)
 ### Send Broadcast & Stories
 - Messages can be sent to broadcasts & stories. You need to add the following message options in sendMessage, like this:
 ```ts
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         image: {
@@ -1256,8 +2561,8 @@ await sock.sendMessage(
     }
 )
 ```
-- Message body can be a `extendedTextMessage` or `imageMessage` or `videoMessage` or `voiceMessage`, see the [AnyRegularMessageContent type alias](https://baileys.wiki/docs/api/type-aliases/AnyRegularMessageContent/)
-- You can add `backgroundColor` and other options in the message options, see the [MiscMessageGenerationOptions type alias](https://baileys.wiki/docs/api/type-aliases/MiscMessageGenerationOptions/)
+- Message body can be a `extendedTextMessage` or `imageMessage` or `videoMessage` or `voiceMessage`, see [here](https://baileys.wiki/docs/api/type-aliases/AnyRegularMessageContent/)
+- You can add `backgroundColor` and other options in the message options, see [here](https://baileys.wiki/docs/api/type-aliases/MiscMessageGenerationOptions/)
 - `broadcast: true` enables broadcast mode
 - `statusJidList`: a list of people that you can get which you need to provide, which are the people who will get this status message.
 
@@ -1266,7 +2571,7 @@ await sock.sendMessage(
 - Broadcast IDs are in the format `12345678@broadcast`
 ### Query a Broadcast List's Recipients & Name
 ```ts
-const bList = await sock.getBroadcastListInfo('1234@broadcast')
+const bList = await suki.getBroadcastListInfo('1234@broadcast')
 console.log (`list name: ${bList.name}, recps: ${bList.recipients}`)
 ```
 
@@ -1276,18 +2581,18 @@ Baileys is written with custom functionality in mind. Instead of forking the pro
 ### Enabling Debug Level in Baileys Logs
 First, enable the logging of unhandled messages from WhatsApp by setting:
 ```ts
-const sock = makeWASocket({
+const suki = makeWASocket({
     logger: P({ level: 'debug' }),
 })
 ```
-This will enable you to see all sorts of messages WhatsApp sends in the console.
+This will enable you to see all sorts of messages WhatsApp sends in the console. 
 
 ### How Whatsapp Communicate With Us
 
 > [!TIP]
 > If you want to learn whatsapp protocol, we recommend to study about Libsignal Protocol and Noise Protocol
 
-- **Example:** Functionality to track the battery percentage of your phone. You enable logging and you'll see a message about your battery pop up in the console:
+- **Example:** Functionality to track the battery percentage of your phone. You enable logging and you'll see a message about your battery pop up in the console: 
     ```
     {
         "level": 10,
@@ -1316,7 +2621,7 @@ This will enable you to see all sorts of messages WhatsApp sends in the console.
         },
         "msg":"communication"
     }
-    ```
+    ``` 
 
 The `'frame'` is what the message received is, it has three components:
 - `tag` -- what this frame is about (eg. message will have 'message')
@@ -1331,13 +2636,13 @@ The `'frame'` is what the message received is, it has three components:
 
 ```ts
 // for any message with tag 'edge_routing'
-sock.ws.on('CB:edge_routing', (node: BinaryNode) => { })
+suki.ws.on('CB:edge_routing', (node: BinaryNode) => { })
 
 // for any message with tag 'edge_routing' and id attribute = abcd
-sock.ws.on('CB:edge_routing,id:abcd', (node: BinaryNode) => { })
+suki.ws.on('CB:edge_routing,id:abcd', (node: BinaryNode) => { })
 
 // for any message with tag 'edge_routing', id attribute = abcd & first content node routing_info
-sock.ws.on('CB:edge_routing,id:abcd,routing_info', (node: BinaryNode) => { })
+suki.ws.on('CB:edge_routing,id:abcd,routing_info', (node: BinaryNode) => { })
 ```
 
 # License
