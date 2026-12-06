@@ -29,7 +29,7 @@ import type {
 import { WAMessageStatus, WAProto } from '../Types'
 import { isJidGroup, isJidNewsletter, isJidStatusBroadcast, jidNormalizedUser } from '../WABinary'
 import { sha256 } from './crypto'
-import { generateMessageIDV2, getKeyAuthor, unixTimestampSeconds } from './generics'
+import { generateMessageID, generateMessageIDV2, getKeyAuthor, unixTimestampSeconds } from './generics'
 import type { ILogger } from './logger'
 import {
 	downloadContentFromMessage,
@@ -693,6 +693,7 @@ export const generateWAMessageFromContent = (
 	const innerMessage = normalizeMessageContent(message)!
 	const key = getContentType(innerMessage)! as Exclude<keyof proto.IMessage, 'conversation'>
 	const timestamp = unixTimestampSeconds(options.timestamp)
+	const threadId: proto.IThreadID[] = []
 	const { quoted, userJid } = options
 
 	if (quoted && !isJidNewsletter(jid)) {
@@ -722,9 +723,33 @@ export const generateWAMessageFromContent = (
 			contextInfo.remoteJid = quoted.key.remoteJid
 		}
 
+		if (contextInfo.quotedMessage) {
+			contextInfo.quotedType = proto.ContextInfo.QuotedType.EXPLICIT
+		}
+
+		if (contextInfo.quotedMessage && isJidGroup(jid)) {
+			threadId.push({
+				threadType: proto.ThreadID.ThreadType.VIEW_REPLIES,
+				threadKey: {
+					remoteJid: quoted.key.remoteJid,
+					fromMe: quoted.key.fromMe,
+					id: generateMessageID(),
+					...(quoted.key.fromMe ? {} : { participant: quoted.key.participant })
+				}
+			})
+		}
+
 		if (contextInfo && innerMessage[key]) {
 			/* @ts-ignore */
 			innerMessage[key].contextInfo = contextInfo
+		}
+	}
+
+	if (key !== 'protocolMessage' && key !== 'ephemeralMessage' && !isJidNewsletter(jid)) {
+		message.messageContextInfo = {
+			threadId: threadId.length > 0 ? threadId : [],
+			messageSecret: randomBytes(32),
+			...message.messageContextInfo
 		}
 	}
 
