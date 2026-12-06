@@ -290,6 +290,45 @@ export function decryptEventResponse(
 	}
 }
 
+type ReactionContext = {
+	/** normalised jid of the person that created the reacted-to message */
+	reactionCreatorJid: string
+	/** ID of the reacted-to message */
+	reactionMsgId: string
+	/** reacted-to message enc key */
+	reactionEncKey: Uint8Array
+	/** jid of the person that reacted */
+	reactionJid: string
+}
+
+/**
+ * Decrypt an reaction
+ * @param reaction encrypted reaction
+ * @param ctx additional info about the reaction required for decryption
+ * @returns reaction message
+ */
+export function decryptReaction(
+	{ encPayload, encIv }: proto.Message.IEncReactionMessage,
+	{ reactionCreatorJid, reactionMsgId, reactionEncKey, reactionJid }: ReactionContext
+) {
+	const sign = Buffer.concat([
+		toBinary(reactionMsgId),
+		toBinary(reactionCreatorJid),
+		toBinary(reactionJid),
+		toBinary('Enc Reaction'),
+		new Uint8Array([1])
+	])
+
+	const key0 = hmacSign(reactionEncKey, new Uint8Array(32), 'sha256')
+	const decKey = hmacSign(sign, key0, 'sha256')
+	const decrypted = aesDecryptGCM(encPayload!, decKey, encIv!, null)
+	return proto.Message.ReactionMessage.decode(decrypted)
+
+	function toBinary(txt: string) {
+		return Buffer.from(txt)
+	}
+}
+
 /**
  * Decrypt an event edit
  * @param edit encrypted event edit
@@ -868,6 +907,59 @@ const processMessage = async (
 		}
 
 		return
+	} else if (content?.encReactionMessage) {
+		const encReaction = content.encReactionMessage
+		const creationMsgKey = encReaction.targetMessageKey!
+
+		// we need to fetch the message to get the reaction enc key
+		const reactMsg = await getMessage(creationMsgKey)
+		if (reactMsg) {
+			try {
+				const meLidNormalised = jidNormalizedUser(meLid)
+				const reactionCreatorJid = creationMsgKey.participant
+					? creationMsgKey.participant
+					: message.key?.participant
+						? message.key.participant
+						: meLidNormalised
+				const reactionJid = message.key?.participant
+					? message.key.participant
+					: creationMsgKey.participant
+						? creationMsgKey.participant
+						: meLidNormalised
+				const reactionEncKey = reactMsg.messageContextInfo?.messageSecret
+
+				if (!reactionEncKey) {
+					logger?.warn({ encReaction, creationMsgKey }, 'reaction: missing messageSecret for decryption')
+				} else {
+					const responseMsg = decryptReaction(encReaction, {
+						reactionEncKey,
+						reactionCreatorJid,
+						reactionMsgId: creationMsgKey.id!,
+						reactionJid
+					})
+
+					const reaction = {
+						key: message.key,
+						message: {
+							reactionMessage: {
+								key: creationMsgKey,
+								text: responseMsg.text,
+								senderTimestampMs: responseMsg.senderTimestampMs
+							}
+						}
+					}
+
+					ev.emit('messages.upsert', {
+						messages: [reaction],
+						type: 'append'
+					})
+				}
+			} catch (err) {
+				logger?.warn({ err, creationMsgKey, encReaction }, 'failed to decrypt reaction')
+			}
+		} else {
+			logger?.warn({ encReaction, creationMsgKey }, 'creation message not found, cannot decrypt')
+		}
 	}
 
 	if (Object.keys(chat).length > 1) {
