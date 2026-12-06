@@ -93,6 +93,18 @@ export type SignalKeyStore = {
 	set(data: SignalDataSet): Awaitable<void>
 	/** clear all the data in the store */
 	clear?(): Awaitable<void>
+	/**
+	 * Enumerate every (id, value) pair for a type. Optional so existing user-implemented
+	 * stores keep compiling; required by `migrateAuthState` and bulk operations. Adapters
+	 * should stream rather than buffer the whole result set into memory.
+	 */
+	list?<T extends keyof SignalDataTypeMap>(type: T): AsyncIterable<readonly [id: string, value: SignalDataTypeMap[T]]>
+	/**
+	 * Ids-only fast path for enumeration. Optional. Adapters that can satisfy this
+	 * without reading values (e.g. SQL `SELECT id`) should implement it; callers that
+	 * need values can still fall back to `list`.
+	 */
+	listIds?<T extends keyof SignalDataTypeMap>(type: T): AsyncIterable<string>
 }
 
 export type SignalKeyStoreWithTransaction = SignalKeyStore & {
