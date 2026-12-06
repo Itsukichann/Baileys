@@ -5,6 +5,13 @@ __metadata:
   version: 8
   cacheKey: 10c0
 
+"@adiwajshing/keyed-db@npm:^0.2.4":
+  version: 0.2.4
+  resolution: "@adiwajshing/keyed-db@npm:0.2.4"
+  checksum: 10c0/d4f578e232e55cb0f651fed66dd63f81d1736167e33b2db1ab6d4b756790e3d37808007cefb09e1d4859abd703e622568c50de1a2c30f1237f222891b839a57a
+  languageName: node
+  linkType: hard
+
 "@babel/code-frame@npm:^7.0.0, @babel/code-frame@npm:^7.27.1":
   version: 7.27.1
   resolution: "@babel/code-frame@npm:7.27.1"
@@ -708,6 +715,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@eshaz/web-worker@npm:1.2.2":
+  version: 1.2.2
+  resolution: "@eshaz/web-worker@npm:1.2.2"
+  checksum: 10c0/4f1ad8287587d294af3c9dabfa88f7ffea54b958cf89ee50d928406436f10b7c4d733bf47e6566a57988c24f3773144fc1ba540dc4a7dd8031e6abb85ba76ba2
+  languageName: node
+  linkType: hard
+
 "@eslint-community/eslint-utils@npm:^4.7.0":
   version: 4.7.0
   resolution: "@eslint-community/eslint-utils@npm:4.7.0"
@@ -1163,6 +1177,69 @@ __metadata:
   checksum: 10c0/61c5286771676c9ca3eb2bd8a7310a9c063fb6e0e9712225c8471c582d157392c88f5353581c8c9adbe0dff98892317d2fdfc56c3499aa42e0194405206a963a
   languageName: node
   linkType: hard
+
+"@itsukichan/baileys@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "@itsukichan/baileys@workspace:."
+  dependencies:
+    "@adiwajshing/keyed-db": "npm:^0.2.4"
+    "@cacheable/node-cache": "npm:^1.4.0"
+    "@eslint/eslintrc": "npm:^3.3.1"
+    "@eslint/js": "npm:^9.31.0"
+    "@hapi/boom": "npm:^9.1.3"
+    "@types/jest": "npm:^30.0.0"
+    "@types/node": "npm:^20.9.0"
+    "@types/ws": "npm:^8.0.0"
+    "@typescript-eslint/eslint-plugin": "npm:^8"
+    "@typescript-eslint/parser": "npm:^8"
+    "@whiskeysockets/eslint-config": "npm:^1.0.0"
+    async-mutex: "npm:^0.5.0"
+    audio-decode: "npm:^2.2.2"
+    cache-manager: "npm:^5.7.6"
+    conventional-changelog: "npm:^7.1.1"
+    conventional-changelog-angular: "npm:^8.0.0"
+    esbuild-register: "npm:^3.6.0"
+    eslint: "npm:^9"
+    eslint-config-prettier: "npm:^10.1.2"
+    eslint-plugin-prettier: "npm:^5.4.0"
+    jest: "npm:^30.0.5"
+    jimp: "npm:^1.6.1"
+    jiti: "npm:^2.4.2"
+    json: "npm:^11.0.0"
+    libsignal: "npm:^6.0.1"
+    link-preview-js: "npm:^4.0.4"
+    lru-cache: "npm:^11.1.0"
+    music-metadata: "npm:^11.16.0"
+    open: "npm:^8.4.2"
+    p-queue: "npm:^9.0.0"
+    pino: "npm:^9.6"
+    pino-pretty: "npm:^13.1.1"
+    prettier: "npm:^3.5.3"
+    protobufjs: "npm:^7.6.5"
+    protobufjs-cli: "npm:^1.3.2"
+    release-it: "npm:^20.0.1"
+    ts-jest: "npm:^29.4.0"
+    tsc-esm-fix: "npm:^3.1.2"
+    tsx: "npm:^4.20.3"
+    typedoc: "npm:^0.27.9"
+    typedoc-plugin-markdown: "npm:4.4.2"
+    typescript: "npm:^5.8.2"
+    whatsapp-rust-bridge: "npm:0.5.4"
+    ws: "npm:^8.21.0"
+  peerDependencies:
+    audio-decode: ^2.1.3
+    jimp: ^1.6.1
+    link-preview-js: ^3.0.0 || ^4.0.4
+    sharp: "*"
+  peerDependenciesMeta:
+    audio-decode:
+      optional: true
+    jimp:
+      optional: true
+    link-preview-js:
+      optional: true
+  languageName: unknown
+  linkType: soft
 
 "@jest/console@npm:30.0.5":
   version: 30.0.5
@@ -2203,6 +2280,22 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@thi.ng/bitstream@npm:^2.2.12":
+  version: 2.4.55
+  resolution: "@thi.ng/bitstream@npm:2.4.55"
+  dependencies:
+    "@thi.ng/errors": "npm:^2.6.17"
+  checksum: 10c0/ebe8630a1059c6d609eff2aa7988fc35a0a48e09672d627b4555b4acb7e758ab1decc7b387431ad4af65036cb07610cd6f8cc749cbfaefc91367a371462a5f2f
+  languageName: node
+  linkType: hard
+
+"@thi.ng/errors@npm:^2.6.17":
+  version: 2.6.17
+  resolution: "@thi.ng/errors@npm:2.6.17"
+  checksum: 10c0/9538b69a6b38982e06912c322a9c7f317429803e0ad9e91161595165d7f02ca54c290dd65209b6ec5c643bf6e8ff2adf7e6472df2e4a45f9721db2bf9272b316
+  languageName: node
+  linkType: hard
+
 "@tokenizer/inflate@npm:^0.4.1":
   version: 0.4.1
   resolution: "@tokenizer/inflate@npm:0.4.1"
@@ -2864,6 +2957,45 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@wasm-audio-decoders/common@npm:9.0.7":
+  version: 9.0.7
+  resolution: "@wasm-audio-decoders/common@npm:9.0.7"
+  dependencies:
+    "@eshaz/web-worker": "npm:1.2.2"
+    simple-yenc: "npm:^1.0.4"
+  checksum: 10c0/1dcdc0da22f56d8b7e21725086647ea2ab118d6af815f68727268759aba3ec240f42f0287d8e316ab88d677460536df33482c5c609fc431268511a8d08f4a3f7
+  languageName: node
+  linkType: hard
+
+"@wasm-audio-decoders/flac@npm:^0.2.4":
+  version: 0.2.12
+  resolution: "@wasm-audio-decoders/flac@npm:0.2.12"
+  dependencies:
+    "@wasm-audio-decoders/common": "npm:9.0.7"
+    codec-parser: "npm:2.5.0"
+  checksum: 10c0/db1c091e8a76c02797fe7e69042a2056191c2d62e8ceddfa2c87fdcc5159f95fa77b5d377c494f5a3d28c02bd9b219c06a768c19ac233bd2aaa5216eca4709ec
+  languageName: node
+  linkType: hard
+
+"@wasm-audio-decoders/ogg-vorbis@npm:^0.1.15":
+  version: 0.1.20
+  resolution: "@wasm-audio-decoders/ogg-vorbis@npm:0.1.20"
+  dependencies:
+    "@wasm-audio-decoders/common": "npm:9.0.7"
+    codec-parser: "npm:2.5.0"
+  checksum: 10c0/60865eba2751df20a06f51982a746d9418a335e1fe43464468ba00bf96fb3c166420dc3df8ed34fc55874808c223d99b3134310ee43a3136df8bca463c6bf463
+  languageName: node
+  linkType: hard
+
+"@wasm-audio-decoders/opus-ml@npm:0.0.3":
+  version: 0.0.3
+  resolution: "@wasm-audio-decoders/opus-ml@npm:0.0.3"
+  dependencies:
+    "@wasm-audio-decoders/common": "npm:9.0.7"
+  checksum: 10c0/1a39ee5f035716c39e7597f2b5f9a5b187df0262a28c1ac0aa9e2c724208959921f98daa548fef1b618b4b7f10a3ac00a383f576e8f0281adf7a68bba2c396f1
+  languageName: node
+  linkType: hard
+
 "@whiskeysockets/eslint-config@npm:^1.0.0":
   version: 1.0.0
   resolution: "@whiskeysockets/eslint-config@npm:1.0.0"
@@ -3063,6 +3195,36 @@ __metadata:
   languageName: node
   linkType: hard
 
+"audio-buffer@npm:^5.0.0":
+  version: 5.0.0
+  resolution: "audio-buffer@npm:5.0.0"
+  checksum: 10c0/d50caeacc39da7bc37be7dd4261844af406032a54986c0d80ced8e1299a5ec8d9ae9beb4be4e203bcd31d68a04305cb2d57ef2e98a8512fc418262429c4d5b2e
+  languageName: node
+  linkType: hard
+
+"audio-decode@npm:^2.2.2":
+  version: 2.2.3
+  resolution: "audio-decode@npm:2.2.3"
+  dependencies:
+    "@wasm-audio-decoders/flac": "npm:^0.2.4"
+    "@wasm-audio-decoders/ogg-vorbis": "npm:^0.1.15"
+    audio-buffer: "npm:^5.0.0"
+    audio-type: "npm:^2.2.1"
+    mpg123-decoder: "npm:^1.0.0"
+    node-wav: "npm:^0.0.2"
+    ogg-opus-decoder: "npm:^1.6.12"
+    qoa-format: "npm:^1.0.1"
+  checksum: 10c0/caa5e52e5166389abf1ceeca1a2e8fdad5e7cd9d8d281984fa8ee5cefb78a210ae46552d2d6e85d93e6052a409c5bf78ca0dc0a20f37259264972ec5a9be89a9
+  languageName: node
+  linkType: hard
+
+"audio-type@npm:^2.2.1":
+  version: 2.8.0
+  resolution: "audio-type@npm:2.8.0"
+  checksum: 10c0/945d8e847231fc68f048ebbb45ab02ca9a53d7d761c148943e3effdfe886d2ca35dc4a5eef038bd578146275fc753fb0dfdcbc272f9c4f5ea3c97792f992ba3b
+  languageName: node
+  linkType: hard
+
 "await-to-js@npm:^3.0.0":
   version: 3.0.0
   resolution: "await-to-js@npm:3.0.0"
@@ -3147,66 +3309,6 @@ __metadata:
   checksum: 10c0/33da0094965929b1742b02e55272b544f189cd487d55bbba60e68d96d62d48f466264fe51f65950454829d4f2271541f2433e1c1c5e6a7ff5b9e91f1303471b7
   languageName: node
   linkType: hard
-
-"baileys@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "baileys@workspace:."
-  dependencies:
-    "@cacheable/node-cache": "npm:^1.4.0"
-    "@eslint/eslintrc": "npm:^3.3.1"
-    "@eslint/js": "npm:^9.31.0"
-    "@hapi/boom": "npm:^9.1.3"
-    "@types/jest": "npm:^30.0.0"
-    "@types/node": "npm:^20.9.0"
-    "@types/ws": "npm:^8.0.0"
-    "@typescript-eslint/eslint-plugin": "npm:^8"
-    "@typescript-eslint/parser": "npm:^8"
-    "@whiskeysockets/eslint-config": "npm:^1.0.0"
-    async-mutex: "npm:^0.5.0"
-    conventional-changelog: "npm:^7.1.1"
-    conventional-changelog-angular: "npm:^8.0.0"
-    esbuild-register: "npm:^3.6.0"
-    eslint: "npm:^9"
-    eslint-config-prettier: "npm:^10.1.2"
-    eslint-plugin-prettier: "npm:^5.4.0"
-    jest: "npm:^30.0.5"
-    jimp: "npm:^1.6.1"
-    jiti: "npm:^2.4.2"
-    json: "npm:^11.0.0"
-    libsignal: "npm:^6.0.1"
-    link-preview-js: "npm:^4.0.4"
-    lru-cache: "npm:^11.1.0"
-    music-metadata: "npm:^11.16.0"
-    open: "npm:^8.4.2"
-    p-queue: "npm:^9.0.0"
-    pino: "npm:^9.6"
-    pino-pretty: "npm:^13.1.1"
-    prettier: "npm:^3.5.3"
-    protobufjs: "npm:^7.6.5"
-    protobufjs-cli: "npm:^1.3.2"
-    release-it: "npm:^20.0.1"
-    ts-jest: "npm:^29.4.0"
-    tsc-esm-fix: "npm:^3.1.2"
-    tsx: "npm:^4.20.3"
-    typedoc: "npm:^0.27.9"
-    typedoc-plugin-markdown: "npm:4.4.2"
-    typescript: "npm:^5.8.2"
-    whatsapp-rust-bridge: "npm:0.5.4"
-    ws: "npm:^8.21.0"
-  peerDependencies:
-    audio-decode: ^2.1.3
-    jimp: ^1.6.1
-    link-preview-js: ^3.0.0 || ^4.0.4
-    sharp: "*"
-  peerDependenciesMeta:
-    audio-decode:
-      optional: true
-    jimp:
-      optional: true
-    link-preview-js:
-      optional: true
-  languageName: unknown
-  linkType: soft
 
 "balanced-match@npm:^1.0.0":
   version: 1.0.2
@@ -3395,6 +3497,18 @@ __metadata:
     tar: "npm:^7.4.3"
     unique-filename: "npm:^4.0.0"
   checksum: 10c0/01f2134e1bd7d3ab68be851df96c8d63b492b1853b67f2eecb2c37bb682d37cb70bb858a16f2f0554d3c0071be6dfe21456a1ff6fa4b7eed996570d6a25ffe9c
+  languageName: node
+  linkType: hard
+
+"cache-manager@npm:^5.7.6":
+  version: 5.7.6
+  resolution: "cache-manager@npm:5.7.6"
+  dependencies:
+    eventemitter3: "npm:^5.0.1"
+    lodash.clonedeep: "npm:^4.5.0"
+    lru-cache: "npm:^10.2.2"
+    promise-coalesce: "npm:^1.1.2"
+  checksum: 10c0/fdf99c4cb3682187fd57f5b7053573dae91800f57f785c7644e5b923d4146833ab600759678eb1a5a94be74db9301850a0ff4391fc97cffd89a0f13ae4358175
   languageName: node
   linkType: hard
 
@@ -3597,6 +3711,13 @@ __metadata:
   version: 4.6.0
   resolution: "co@npm:4.6.0"
   checksum: 10c0/c0e85ea0ca8bf0a50cbdca82efc5af0301240ca88ebe3644a6ffb8ffe911f34d40f8fbcf8f1d52c5ddd66706abd4d3bfcd64259f1e8e2371d4f47573b0dc8c28
+  languageName: node
+  linkType: hard
+
+"codec-parser@npm:2.5.0":
+  version: 2.5.0
+  resolution: "codec-parser@npm:2.5.0"
+  checksum: 10c0/ee017ce76251f75a7feacb5c11ae6c8269d8b76818facf4270e4a0e01c5fc5daaca840372d314a27d7aa12823012d2b46de30bb6c44726c0ca6898a266300c06
   languageName: node
   linkType: hard
 
@@ -6246,6 +6367,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"lodash.clonedeep@npm:^4.5.0":
+  version: 4.5.0
+  resolution: "lodash.clonedeep@npm:4.5.0"
+  checksum: 10c0/2caf0e4808f319d761d2939ee0642fa6867a4bbf2cfce43276698828380756b99d4c4fa226d881655e6ac298dd453fe12a5ec8ba49861777759494c534936985
+  languageName: node
+  linkType: hard
+
 "lodash.escaperegexp@npm:^4.1.2":
   version: 4.1.2
   resolution: "lodash.escaperegexp@npm:4.1.2"
@@ -6312,7 +6440,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lru-cache@npm:^10.0.1, lru-cache@npm:^10.2.0":
+"lru-cache@npm:^10.0.1, lru-cache@npm:^10.2.0, lru-cache@npm:^10.2.2":
   version: 10.4.3
   resolution: "lru-cache@npm:10.4.3"
   checksum: 10c0/ebd04fbca961e6c1d6c0af3799adcc966a1babe798f685bb84e6599266599cd95d94630b10262f5424539bc4640107e8a33aa28585374abf561d30d16f4b39fb
@@ -6654,6 +6782,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"mpg123-decoder@npm:^1.0.0":
+  version: 1.0.3
+  resolution: "mpg123-decoder@npm:1.0.3"
+  dependencies:
+    "@wasm-audio-decoders/common": "npm:9.0.7"
+  checksum: 10c0/a04879cdb6bdcf61a6151b64decf8eb64511f88a1ec48aa3033994dc6e29f31ca9bcb25447775fc8fc48fc0b2eb563a990bacd68c6219fba41e5172f3f10bd24
+  languageName: node
+  linkType: hard
+
 "ms@npm:^2.1.3":
   version: 2.1.3
   resolution: "ms@npm:2.1.3"
@@ -6773,6 +6910,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"node-wav@npm:^0.0.2":
+  version: 0.0.2
+  resolution: "node-wav@npm:0.0.2"
+  checksum: 10c0/58be3f0c735d0c4c1ca14da011bd06fd6a43847542e3d82ffa2230a48c69875b5f4af33656271ba1729742e254a492a4a7cb87d94b537157878541cc0446e53f
+  languageName: node
+  linkType: hard
+
 "nopt@npm:^8.0.0":
   version: 8.1.0
   resolution: "nopt@npm:8.1.0"
@@ -6830,6 +6974,18 @@ __metadata:
   bin:
     nypm: dist/cli.mjs
   checksum: 10c0/74918579bef694a9ae1cadbace9e316e323e4ec753c8ef03f47600ad08247a8744472c8ed86e4f5667cb5a1e4e5f871f225f27a5d2ceee619ef50c4deab818d7
+  languageName: node
+  linkType: hard
+
+"ogg-opus-decoder@npm:^1.6.12":
+  version: 1.7.5
+  resolution: "ogg-opus-decoder@npm:1.7.5"
+  dependencies:
+    "@wasm-audio-decoders/common": "npm:9.0.7"
+    "@wasm-audio-decoders/opus-ml": "npm:0.0.3"
+    codec-parser: "npm:2.5.0"
+    opus-decoder: "npm:0.7.12"
+  checksum: 10c0/5b768eb67dfe4ceddc33ae2655cd194ff75234a2e6f71ac0fc61c1c7626530567625d7e77d91a6d91eb8bac6a4528fa000302a3962fa0422f8e11d934533fa19
   languageName: node
   linkType: hard
 
@@ -6931,6 +7087,15 @@ __metadata:
     type-check: "npm:^0.4.0"
     word-wrap: "npm:^1.2.5"
   checksum: 10c0/4afb687a059ee65b61df74dfe87d8d6815cd6883cb8b3d5883a910df72d0f5d029821f37025e4bccf4048873dbdb09acc6d303d27b8f76b1a80dd5a7d5334675
+  languageName: node
+  linkType: hard
+
+"opus-decoder@npm:0.7.12":
+  version: 0.7.12
+  resolution: "opus-decoder@npm:0.7.12"
+  dependencies:
+    "@wasm-audio-decoders/common": "npm:9.0.7"
+  checksum: 10c0/7a89d1de0c8875aba18dcdc3844ff6b8ac0bf39ab0d0ddc52e2ca2da1e57858664cfae99f50eab088f1a10c3f0427ebfa4c88fc19b7fb054d53d5eface7927b9
   languageName: node
   linkType: hard
 
@@ -7412,6 +7577,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"promise-coalesce@npm:^1.1.2":
+  version: 1.5.0
+  resolution: "promise-coalesce@npm:1.5.0"
+  checksum: 10c0/b04ac15d717a0881765ef2218c87381f91ee51805e48cf5c995364d908fdc441e749d324c706971266a8fed6a1a1d3c7bb7238cdbb72fb58576417962c71b619
+  languageName: node
+  linkType: hard
+
 "promise-retry@npm:^2.0.1":
   version: 2.0.1
   resolution: "promise-retry@npm:2.0.1"
@@ -7522,6 +7694,15 @@ __metadata:
   version: 7.0.1
   resolution: "pure-rand@npm:7.0.1"
   checksum: 10c0/9cade41030f5ec95f5d55a11a71404cd6f46b69becaad892097cd7f58e2c6248cd0a933349ca7d21336ab629f1da42ffe899699b671bc4651600eaf6e57f837e
+  languageName: node
+  linkType: hard
+
+"qoa-format@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "qoa-format@npm:1.0.1"
+  dependencies:
+    "@thi.ng/bitstream": "npm:^2.2.12"
+  checksum: 10c0/83f67372b713efcf9a59178516b61030b7adeffacd318f48e9f24c48490b89194265088644b89ebeab5f6e6ebbb07c168575dc99b5a268cfdd9e491db6add470
   languageName: node
   linkType: hard
 
@@ -7801,6 +7982,13 @@ __metadata:
   version: 1.2.3
   resolution: "simple-xml-to-json@npm:1.2.3"
   checksum: 10c0/e1f48f93442e651c0f917280544791a71ff13bfb0a70ab537831bc74358022b372488a58f8db3cd0cbdc937b0bc0641ac61f64753f025978942bdac80f60edba
+  languageName: node
+  linkType: hard
+
+"simple-yenc@npm:^1.0.4":
+  version: 1.0.4
+  resolution: "simple-yenc@npm:1.0.4"
+  checksum: 10c0/5a476cf328e5e5b6006ac44af01daeda8a9832d3d2205c80d71fbdf3a9ff1ee5092ed41b909c77532c80b9f6db65b577e2c1283fcbb5a9b194f1e96b0077de73
   languageName: node
   linkType: hard
 
