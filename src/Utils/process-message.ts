@@ -290,6 +290,34 @@ export function decryptEventResponse(
 	}
 }
 
+/**
+ * Decrypt an event edit
+ * @param edit encrypted event edit
+ * @param ctx additional info about the event required for decryption
+ * @returns message
+ */
+export function decryptEventEdit(
+	{ encPayload, encIv }: proto.Message.ISecretEncryptedMessage,
+	{ eventCreatorJid, eventMsgId, eventEncKey, responderJid }: EventContext
+) {
+	const sign = Buffer.concat([
+		toBinary(eventMsgId),
+		toBinary(eventCreatorJid),
+		toBinary(responderJid),
+		toBinary('Event Edit'),
+		new Uint8Array([1])
+	])
+
+	const key0 = hmacSign(eventEncKey, new Uint8Array(32), 'sha256')
+	const decKey = hmacSign(sign, key0, 'sha256')
+	const decrypted = aesDecryptGCM(encPayload!, decKey, encIv!, null)
+	return proto.Message.decode(decrypted)
+
+	function toBinary(txt: string) {
+		return Buffer.from(txt)
+	}
+}
+
 const processMessage = async (
 	message: WAMessage,
 	{
@@ -786,6 +814,60 @@ const processMessage = async (
 		} else {
 			logger?.warn({ creationMsgKey }, 'poll creation message not found, cannot decrypt update')
 		}
+	} else if (content?.secretEncryptedMessage) {
+		const encEventEdit = content.secretEncryptedMessage
+		const creationMsgKey = encEventEdit.targetMessageKey!
+
+		if (proto.Message.SecretEncryptedMessage.SecretEncType[encEventEdit.secretEncType!] !== 'EVENT_EDIT') {
+			return
+		}
+
+		// we need to fetch the event creation message to get the event enc key
+		const eventMsg = await getMessage(creationMsgKey)
+		if (eventMsg) {
+			try {
+				const meLidNormalised = jidNormalizedUser(meLid)
+				const eventCreatorJid = getKeyAuthor(message.key, meLidNormalised)
+				const responderJid = getKeyAuthor(message.key, meLidNormalised)
+				const eventEncKey = eventMsg.messageContextInfo?.messageSecret
+
+				if (!eventEncKey) {
+					logger?.warn({ encEventEdit, creationMsgKey }, 'event edit: missing messageSecret for decryption')
+				} else {
+					const responseMsg = decryptEventEdit(encEventEdit, {
+						eventEncKey,
+						eventCreatorJid,
+						eventMsgId: creationMsgKey.id!,
+						responderJid
+					})
+					const editedContent = normalizeMessageContent(responseMsg)
+					const editedProtocolMsg = editedContent?.protocolMessage
+
+					ev.emit('messages.update', [
+						{
+							key: { ...message.key, id: editedProtocolMsg?.key?.id },
+							update: {
+								message: {
+									messageContextInfo: responseMsg.messageContextInfo,
+									editedMessage: {
+										message: editedProtocolMsg?.editedMessage
+									}
+								},
+								messageTimestamp: editedProtocolMsg?.timestampMs
+									? Math.floor(toNumber(editedProtocolMsg.timestampMs) / 1000)
+									: message.messageTimestamp
+							}
+						}
+					])
+				}
+			} catch (err) {
+				logger?.warn({ err, creationMsgKey, encEventEdit }, 'failed to decrypt event edit')
+			}
+		} else {
+			logger?.warn({ encEventEdit, creationMsgKey }, 'event creation message not found, cannot decrypt update')
+		}
+
+		return
 	}
 
 	if (Object.keys(chat).length > 1) {
