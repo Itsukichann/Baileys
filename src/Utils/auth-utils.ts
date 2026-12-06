@@ -3,30 +3,57 @@ import { Boom } from '@hapi/boom'
 import { AsyncLocalStorage } from 'async_hooks'
 import { Mutex } from 'async-mutex'
 import { randomBytes } from 'crypto'
-import PQueue from 'p-queue'
 import { DEFAULT_CACHE_TTLS } from '../Defaults'
 import type {
 	AuthenticationCreds,
 	CacheStore,
+	RecordRef,
 	SignalDataSet,
 	SignalDataTypeMap,
 	SignalKeyStore,
-	SignalKeyStoreWithTransaction,
-	TransactionCapabilityOptions
+	SignalKeyStoreWithRecordTransaction,
+	TransactionCapabilityOptions,
+	TransactionScope
 } from '../Types'
 import { Curve, signedKeyPair } from './crypto'
 import { delay, generateRegistrationId } from './generics'
+import { makeLockManager } from './lock-manager'
 import type { ILogger } from './logger'
 import { PreKeyManager } from './pre-key-manager'
 
 /**
- * Transaction context stored in AsyncLocalStorage
+ * Transaction context stored in AsyncLocalStorage.
+ *
+ * `heldLocks` tracks every `${namespace} ${id}` lock acquired in the outer
+ * scope, including the synthetic `__legacy__` namespace used by the
+ * deprecated `transaction(work, key)` API. Inner calls (both legacy and
+ * `transactWith`) consult this set to skip re-acquisition of a lock already
+ * held by the same async context — preserving re-entry safety while still
+ * closing the nested-transaction bypass for genuinely new lock keys.
  */
 interface TransactionContext {
 	cache: SignalDataSet
 	mutations: SignalDataSet
 	dbQueries: number
+	heldLocks: Set<string>
+	/** Sealed by `transactWith` after the work() promise resolves; further writes from detached async become no-ops. */
+	sealed: boolean
 }
+
+const LEGACY_NAMESPACE = '__legacy__'
+
+/**
+ * Build the canonical heldLocks key. Uses the same `\0` (NUL) separator
+ * as `LockManager`'s internal `refKey` so the encoding is unambiguous: a
+ * namespace or id containing a space would otherwise collide
+ * (e.g. `{namespace:'session', id:'a b'}` and `{namespace:'session a', id:'b'}`
+ * both produce `'session a b'`), letting the inner-scope re-entry check in
+ * `transactWith` bypass acquisition for a record that isn't really held.
+ * NUL cannot appear in a valid `SignalDataType` or in any of the synthetic
+ * `__legacy__` / `__type__` namespaces, so the encoding is one-to-one.
+ */
+const lockKeyForRef = (namespace: string, id: string): string => `${namespace}\0${id}`
+const lockKeyForRecord = (r: RecordRef): string => lockKeyForRef(r.type, r.id)
 
 /**
  * Adds caching capability to a SignalKeyStore
@@ -102,81 +129,41 @@ export function makeCacheableSignalKeyStore(
 		async clear() {
 			await cache.flushAll()
 			await store.clear?.()
-		}
+		},
+		// Enumeration cannot be satisfied from the sparse in-memory cache — pass through.
+		// Bypasses the cache mutex deliberately: a long-running enumeration must not
+		// block point reads/writes for the duration of a full-store walk.
+		...(store.list
+			? {
+					list: <T extends keyof SignalDataTypeMap>(type: T) => store.list!(type)
+				}
+			: {}),
+		...(store.listIds
+			? {
+					listIds: <T extends keyof SignalDataTypeMap>(type: T) => store.listIds!(type)
+				}
+			: {})
 	}
 }
 
 /**
  * Adds DB-like transaction capability to the SignalKeyStore
- * Uses AsyncLocalStorage for automatic context management
- * @param state the key store to apply this capability to
- * @param logger logger to log events
- * @returns SignalKeyStore with transaction capability
+ * Uses AsyncLocalStorage for automatic context management.
+ *
+ * Replaced the bespoke txMutexes/refCount pair and the dual
+ * PreKeyManager.queues vs auth-utils.keyQueues map with a single
+ * {@link LockManager} instance. The legacy `transaction(work, key: string)`
+ * signature is preserved by locking under the `'__legacy__'` namespace; the
+ * typed record-scoped `transactWith` API sits alongside it.
  */
 export const addTransactionCapability = (
 	state: SignalKeyStore,
 	logger: ILogger,
 	{ maxCommitRetries, delayBetweenTriesMs }: TransactionCapabilityOptions
-): SignalKeyStoreWithTransaction => {
+): SignalKeyStoreWithRecordTransaction => {
 	const txStorage = new AsyncLocalStorage<TransactionContext>()
-
-	// Queues for concurrency control (keyed by signal data type - bounded set)
-	const keyQueues = new Map<string, PQueue>()
-
-	// Transaction mutexes with reference counting for cleanup
-	const txMutexes = new Map<string, Mutex>()
-	const txMutexRefCounts = new Map<string, number>()
-
-	// Pre-key manager for specialized operations
+	const locks = makeLockManager()
 	const preKeyManager = new PreKeyManager(state, logger)
-
-	/**
-	 * Get or create a queue for a specific key type
-	 */
-	function getQueue(key: string): PQueue {
-		if (!keyQueues.has(key)) {
-			keyQueues.set(key, new PQueue({ concurrency: 1 }))
-		}
-
-		return keyQueues.get(key)!
-	}
-
-	/**
-	 * Get or create a transaction mutex
-	 */
-	function getTxMutex(key: string): Mutex {
-		if (!txMutexes.has(key)) {
-			txMutexes.set(key, new Mutex())
-			txMutexRefCounts.set(key, 0)
-		}
-
-		return txMutexes.get(key)!
-	}
-
-	/**
-	 * Acquire a reference to a transaction mutex
-	 */
-	function acquireTxMutexRef(key: string): void {
-		const count = txMutexRefCounts.get(key) ?? 0
-		txMutexRefCounts.set(key, count + 1)
-	}
-
-	/**
-	 * Release a reference to a transaction mutex and cleanup if no longer needed
-	 */
-	function releaseTxMutexRef(key: string): void {
-		const count = (txMutexRefCounts.get(key) ?? 1) - 1
-		txMutexRefCounts.set(key, count)
-
-		// Cleanup if no more references and mutex is not locked
-		if (count <= 0) {
-			const mutex = txMutexes.get(key)
-			if (mutex && !mutex.isLocked()) {
-				txMutexes.delete(key)
-				txMutexRefCounts.delete(key)
-			}
-		}
-	}
 
 	/**
 	 * Check if currently in a transaction
@@ -231,7 +218,9 @@ export const addTransactionCapability = (
 				ctx.dbQueries++
 				logger.trace({ type, count: missing.length }, 'fetching missing keys in transaction')
 
-				const fetched = await getTxMutex(type).runExclusive(() => state.get(type, missing))
+				// Per-type read serialization, same semantic as before but routed
+				// through the canonical LockManager instead of a private PQueue.
+				const fetched = await locks.withLock({ namespace: '__type__', id: type }, () => state.get(type, missing))
 
 				// Update cache
 				ctx.cache[type] = ctx.cache[type] || ({} as any)
@@ -254,26 +243,40 @@ export const addTransactionCapability = (
 			const ctx = txStorage.getStore()
 
 			if (!ctx) {
-				// No transaction - direct write with queue protection
-				const types = Object.keys(data)
-
-				// Process pre-keys with validation
-				for (const type_ of types) {
-					const type = type_ as keyof SignalDataTypeMap
-					if (type === 'pre-key') {
-						await preKeyManager.validateDeletions(data, type)
-					}
-				}
-
-				// Write all data in parallel
+				// No transaction — hold one per-type lock across validate + write so
+				// pre-key deletion validation reads the same store state that the
+				// write will observe.
+				const types = Object.keys(data) as Array<keyof SignalDataTypeMap>
 				await Promise.all(
 					types.map(type =>
-						getQueue(type).add(async () => {
-							const typeData = { [type]: data[type as keyof SignalDataTypeMap] } as SignalDataSet
+						locks.withLock({ namespace: '__type__', id: type }, async () => {
+							if (type === 'pre-key') {
+								await preKeyManager.validateDeletions(data, type)
+							}
+
+							// `validateDeletions` may have removed every entry from
+							// the bucket (e.g. all targeted ids were already gone).
+							// Skip the durable write in that case — no work to do,
+							// and writing `{ 'pre-key': {} }` is a wasteful no-op
+							// against the storage adapter.
+							const bucket = data[type]
+							if (!bucket || Object.keys(bucket).length === 0) return
+
+							const typeData = { [type]: bucket } as SignalDataSet
 							await state.set(typeData)
 						})
 					)
 				)
+				return
+			}
+
+			// Sealed-context guard: detached async (setImmediate, process.nextTick,
+			// unawaited promises) inherits the AsyncLocalStorage context. After
+			// the outer work() resolves the context is sealed; writes from such
+			// orphaned callbacks become no-ops rather than silently mutating
+			// already-committed state.
+			if (ctx.sealed) {
+				logger.warn({ types: Object.keys(data) }, 'transaction context is sealed; ignoring detached write')
 				return
 			}
 
@@ -301,46 +304,114 @@ export const addTransactionCapability = (
 		isInTransaction,
 
 		transaction: async (work, key) => {
+			const lockKey = lockKeyForRef(LEGACY_NAMESPACE, key)
 			const existing = txStorage.getStore()
 
-			// Nested transaction - reuse existing context
-			if (existing) {
-				logger.trace('reusing existing transaction context')
+			// Re-entry on a lock the outer scope already holds: bypass to avoid
+			// self-deadlock. Different keys, however, must acquire their own lock
+			// (this is the nested-lock closure — the unconditional bypass was the bug).
+			if (existing?.heldLocks.has(lockKey)) {
+				logger.trace({ key }, 'reusing held legacy lock')
 				return work()
 			}
 
-			// New transaction - acquire mutex and create context
-			const mutex = getTxMutex(key)
-			acquireTxMutexRef(key)
-
-			try {
-				return await mutex.runExclusive(async () => {
-					const ctx: TransactionContext = {
-						cache: {},
-						mutations: {},
-						dbQueries: 0
-					}
-
-					logger.trace('entering transaction')
-
+			return locks.withLock({ namespace: LEGACY_NAMESPACE, id: key }, async () => {
+				if (existing) {
+					// Nested under an outer transaction we're now properly locked
+					// against. Share the outer's mutation accumulator so all
+					// writes commit together at the outermost level.
+					existing.heldLocks.add(lockKey)
 					try {
-						const result = await txStorage.run(ctx, work)
-
-						// Commit mutations
-						await commitWithRetry(ctx.mutations)
-
-						logger.trace({ dbQueries: ctx.dbQueries }, 'transaction completed')
-
-						return result
-					} catch (error) {
-						logger.error({ error }, 'transaction failed, rolling back')
-						throw error
+						return await work()
+					} finally {
+						existing.heldLocks.delete(lockKey)
 					}
-				})
-			} finally {
-				releaseTxMutexRef(key)
-			}
-		}
+				}
+
+				const ctx: TransactionContext = {
+					cache: {},
+					mutations: {},
+					dbQueries: 0,
+					heldLocks: new Set([lockKey]),
+					sealed: false
+				}
+
+				logger.trace('entering transaction')
+
+				try {
+					const result = await txStorage.run(ctx, work)
+					ctx.sealed = true
+					await commitWithRetry(ctx.mutations)
+					logger.trace({ dbQueries: ctx.dbQueries }, 'transaction completed')
+					return result
+				} catch (err) {
+					ctx.sealed = true
+					logger.error({ err }, 'transaction failed, rolling back')
+					throw err
+				}
+			})
+		},
+
+		transactWith: async <T>(scope: TransactionScope, work: () => Promise<T>): Promise<T> => {
+			const existing = txStorage.getStore()
+
+			// Determine which records still need a lock — outer scope may already
+			// hold some of them, in which case re-acquisition would self-deadlock.
+			const needsAcquire = scope.records.filter(r => !existing?.heldLocks.has(lockKeyForRecord(r)))
+			const newLockKeys = needsAcquire.map(lockKeyForRecord)
+			const lockRefs = needsAcquire.map(r => ({ namespace: r.type, id: r.id }))
+
+			return locks.withLocks(lockRefs, async () => {
+				if (existing) {
+					// Nested transaction — share outer's ctx, mark the newly held
+					// locks so deeper nesting sees them as held.
+					for (const k of newLockKeys) existing.heldLocks.add(k)
+					try {
+						return await work()
+					} finally {
+						for (const k of newLockKeys) existing.heldLocks.delete(k)
+					}
+				}
+
+				const ctx: TransactionContext = {
+					cache: {},
+					mutations: {},
+					dbQueries: 0,
+					heldLocks: new Set(newLockKeys),
+					sealed: false
+				}
+
+				logger.trace({ records: scope.records.length }, 'entering transactWith')
+
+				try {
+					const result = await txStorage.run(ctx, work)
+					ctx.sealed = true
+					await commitWithRetry(ctx.mutations)
+					logger.trace({ dbQueries: ctx.dbQueries }, 'transactWith completed')
+					return result
+				} catch (err) {
+					ctx.sealed = true
+					logger.error({ err }, 'transactWith failed, rolling back')
+					throw err
+				}
+			})
+		},
+
+		// Enumeration pass-throughs. Transactions over `list`
+		// would require a holistic snapshot the cache layer can't provide — these
+		// reads bypass the per-key tx cache by design. Stores that implement
+		// these do so in their adapters; pre-existing user stores without `list` simply omit
+		// these methods (they're optional on the interface).
+		...(state.list
+			? {
+					list: <T extends keyof SignalDataTypeMap>(type: T) => state.list!(type)
+				}
+			: {}),
+		...(state.listIds
+			? {
+					listIds: <T extends keyof SignalDataTypeMap>(type: T) => state.listIds!(type)
+				}
+			: {})
 	}
 }
 

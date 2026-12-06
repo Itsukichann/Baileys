@@ -59,48 +59,45 @@ const makeInMemoryStore = (): SignalKeyStore => {
 const delay = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
 describe('addTransactionCapability — nested-transaction lock suppression (H0)', () => {
-	it.failing(
-		'serializes inner jid-keyed work against parallel jid-keyed work, even inside an outer meId tx',
-		async () => {
-			const keys = addTransactionCapability(makeInMemoryStore(), silentLogger(), {
-				maxCommitRetries: 1,
-				delayBetweenTriesMs: 1
-			})
+	it('serializes inner jid-keyed work against parallel jid-keyed work, even inside an outer meId tx', async () => {
+		const keys = addTransactionCapability(makeInMemoryStore(), silentLogger(), {
+			maxCommitRetries: 1,
+			delayBetweenTriesMs: 1
+		})
 
-			const meId = 'me@s.whatsapp.net'
-			const jid = 'peer@s.whatsapp.net'
+		const meId = 'me@s.whatsapp.net'
+		const jid = 'peer@s.whatsapp.net'
 
-			let activeJidWorkers = 0
-			const observedOverlap: number[] = []
+		let activeJidWorkers = 0
+		const observedOverlap: number[] = []
 
-			const jidWork = async (label: string) => {
-				activeJidWorkers++
-				if (activeJidWorkers > 1) observedOverlap.push(activeJidWorkers)
-				await delay(25)
-				activeJidWorkers--
-				void label
-			}
-
-			// Path A: outer meId tx wraps an inner jid tx (mirrors relayMessage → encryptMessage).
-			const a = keys.transaction(async () => {
-				await keys.transaction(async () => {
-					await jidWork('A-inner-jid')
-				}, jid)
-			}, meId)
-
-			// Path B: plain jid tx (mirrors decryptMessage running in parallel).
-			const b = keys.transaction(async () => {
-				await jidWork('B-jid')
-			}, jid)
-
-			await Promise.all([a, b])
-
-			// They share `jid` — they MUST serialize. Today they don't.
-			expect(observedOverlap).toEqual([])
+		const jidWork = async (label: string) => {
+			activeJidWorkers++
+			if (activeJidWorkers > 1) observedOverlap.push(activeJidWorkers)
+			await delay(25)
+			activeJidWorkers--
+			void label
 		}
-	)
 
-	it.failing('serializes nested encrypt-style writes within an outer meId tx against external jid txs', async () => {
+		// Path A: outer meId tx wraps an inner jid tx (mirrors relayMessage → encryptMessage).
+		const a = keys.transaction(async () => {
+			await keys.transaction(async () => {
+				await jidWork('A-inner-jid')
+			}, jid)
+		}, meId)
+
+		// Path B: plain jid tx (mirrors decryptMessage running in parallel).
+		const b = keys.transaction(async () => {
+			await jidWork('B-jid')
+		}, jid)
+
+		await Promise.all([a, b])
+
+		// They share `jid` — they MUST serialize. Today they don't.
+		expect(observedOverlap).toEqual([])
+	})
+
+	it('serializes nested encrypt-style writes within an outer meId tx against external jid txs', async () => {
 		const keys = addTransactionCapability(makeInMemoryStore(), silentLogger(), {
 			maxCommitRetries: 1,
 			delayBetweenTriesMs: 1
@@ -133,9 +130,9 @@ describe('addTransactionCapability — nested-transaction lock suppression (H0)'
 		await Promise.all([a, b])
 
 		// Both writes happened; serialization guarantee means the recorded order is
-		// stable and one fully completes before the other starts. The failure mode
-		// is that the writes happen concurrently and the second one silently
-		// clobbers the first under last-commit-wins.
+		// stable and one fully completes before the other starts. The
+		// failure mode is that the writes happen concurrently and the second one
+		// silently clobbers the first under last-commit-wins.
 		expect(sessionWrites).toHaveLength(2)
 		// Stronger property: writes must be more than ~5ms apart (the delay inside
 		// the critical section). If they overlap they'd land within 1-2ms of each
