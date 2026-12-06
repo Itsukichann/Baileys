@@ -428,6 +428,10 @@ export const generateWAMessageContent = async (
 			extContent.backgroundArgb = await assertColor(options.backgroundColor)
 		}
 
+		if (options.textColor) {
+			extContent.textArgb = await assertColor(options.textColor)
+		}
+
 		if (options.font) {
 			extContent.font = options.font
 		}

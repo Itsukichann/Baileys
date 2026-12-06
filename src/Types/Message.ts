@@ -364,6 +364,8 @@ export type MediaGenerationOptions = {
 
 	backgroundColor?: string
 
+	textColor?: string
+
 	font?: number
 }
 export type MessageContentGenerationOptions = MediaGenerationOptions & {

@@ -1,5 +1,6 @@
 import NodeCache from '@cacheable/node-cache'
 import { Boom } from '@hapi/boom'
+import { randomBytes } from 'crypto'
 import { proto } from '../../WAProto/index.js'
 import { DEFAULT_CACHE_TTLS, WA_DEFAULT_EPHEMERAL } from '../Defaults'
 import type {
@@ -19,6 +20,7 @@ import {
 	bindWaitForEvent,
 	decryptMediaRetryData,
 	DEF_MEDIA_HOST,
+	delay,
 	encodeNewsletterMessage,
 	encodeSignedDeviceIdentity,
 	encodeWAMessage,
@@ -27,6 +29,7 @@ import {
 	generateMessageIDV2,
 	generateParticipantHashV2,
 	generateWAMessage,
+	generateWAMessageFromContent,
 	getStatusCodeForMediaRetry,
 	getUrlFromDirectPath,
 	getWAUploadToServer,
@@ -65,7 +68,8 @@ import {
 	jidNormalizedUser,
 	type JidWithDevice,
 	PSA_WID,
-	S_WHATSAPP_NET
+	S_WHATSAPP_NET,
+	STORIES_JID
 } from '../WABinary'
 import { USyncQuery, USyncUser } from '../WAUSync'
 import { makeNewsletterSocket } from './newsletter'
@@ -1324,6 +1328,165 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 			ev.emit('messages.update', [{ key: message.key, update: { message: message.message } }])
 
 			return message
+		},
+		sendStatusMentions: async (
+			content: AnyMessageContent & { font?: number; textColor?: string; backgroundColor?: string },
+			jids: string[] = []
+		) => {
+			const userJid = jidNormalizedUser(authState.creds.me!.id)
+			const allUsers = new Set<string>()
+			allUsers.add(userJid)
+
+			for (const id of jids) {
+				const isGroup = isJidGroup(id)
+				const isPrivate = isPnUser(id)
+
+				if (isGroup) {
+					try {
+						const metadata =
+							(cachedGroupMetadata ? await cachedGroupMetadata(id) : undefined) || (await groupMetadata(id))
+						const participants = metadata.participants.map(p => jidNormalizedUser(p.id))
+						participants.forEach(jid => allUsers.add(jid))
+					} catch (error) {
+						logger.error({ err: error, jid: id }, 'Error getting metadata for group')
+					}
+				} else if (isPrivate) {
+					allUsers.add(jidNormalizedUser(id))
+				}
+			}
+
+			const uniqueUsers = Array.from(allUsers)
+			const getRandomHexColor = () =>
+				'#' +
+				Math.floor(Math.random() * 16777215)
+					.toString(16)
+					.padStart(6, '0')
+
+			const isMedia =
+				('image' in content && !!content.image) ||
+				('video' in content && !!content.video) ||
+				('audio' in content && !!content.audio)
+			const isAudio = 'audio' in content && !!content.audio
+
+			const messageContent = { ...content } as AnyMessageContent & {
+				text?: string
+				caption?: string
+				ptt?: boolean
+				font?: number
+				backgroundColor?: string
+				textColor?: string
+			}
+
+			if (isMedia && !isAudio) {
+				if (messageContent.text) {
+					messageContent.caption = messageContent.text
+
+					delete messageContent.text
+				}
+
+				delete messageContent.ptt
+				delete messageContent.font
+				delete messageContent.backgroundColor
+				delete messageContent.textColor
+			}
+
+			if (isAudio) {
+				delete messageContent.text
+				delete messageContent.caption
+				delete messageContent.font
+				delete messageContent.textColor
+			}
+
+			const font = !isMedia ? content.font || Math.floor(Math.random() * 9) : undefined
+			const textColor = !isMedia ? content.textColor || getRandomHexColor() : undefined
+			const backgroundColor = !isMedia || isAudio ? content.backgroundColor || getRandomHexColor() : undefined
+
+			let msg: WAMessage
+			try {
+				msg = await generateWAMessage(STORIES_JID, messageContent, {
+					logger,
+					userJid,
+					getUrlInfo: text =>
+						getUrlInfo(text, {
+							thumbnailWidth: linkPreviewImageThumbnailWidth,
+							fetchOpts: {
+								timeout: 3000,
+								...(httpRequestOptions || {})
+							},
+							logger,
+							uploadImage: generateHighQualityLinkPreview ? waUploadToServer : undefined
+						}),
+					upload: waUploadToServer,
+					mediaCache: config.mediaCache,
+					options: config.options,
+					font,
+					textColor,
+					backgroundColor
+				})
+			} catch (error) {
+				logger.error({ err: error }, 'Error generating message')
+				throw error
+			}
+
+			await relayMessage(STORIES_JID, msg.message!, {
+				messageId: msg.key.id!,
+				statusJidList: uniqueUsers,
+				additionalNodes: [
+					{
+						tag: 'meta',
+						attrs: {},
+						content: [
+							{
+								tag: 'mentioned_users',
+								attrs: {},
+								content: jids.map(jid => ({
+									tag: 'to',
+									attrs: { jid: jidNormalizedUser(jid) }
+								}))
+							}
+						]
+					}
+				]
+			})
+
+			for (const id of jids) {
+				try {
+					const normalizedId = jidNormalizedUser(id)
+					const isPrivate = isPnUser(normalizedId)
+					const type = isPrivate ? 'statusMentionMessage' : 'groupStatusMentionMessage'
+
+					const protocolMessage: proto.IMessage = {
+						[type]: {
+							message: {
+								protocolMessage: {
+									key: msg.key,
+									type: proto.Message.ProtocolMessage.Type.STATUS_MENTION_MESSAGE
+								}
+							}
+						},
+						messageContextInfo: {
+							messageSecret: randomBytes(32)
+						}
+					}
+
+					const statusMsg = generateWAMessageFromContent(normalizedId, protocolMessage, { userJid })
+
+					await relayMessage(normalizedId, statusMsg.message!, {
+						additionalNodes: [
+							{
+								tag: 'meta',
+								attrs: isPrivate ? { is_status_mention: 'true' } : { is_group_status_mention: 'true' }
+							}
+						]
+					})
+
+					await delay(2000)
+				} catch (error) {
+					logger.error({ err: error, jid: id }, 'Error sending status mention')
+				}
+			}
+
+			return msg
 		},
 		sendMessage: async (jid: string, content: AnyMessageContent, options: MiscMessageGenerationOptions = {}) => {
 			const userJid = authState.creds.me!.id
