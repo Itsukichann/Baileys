@@ -236,6 +236,7 @@ export const makeSocket = (config: SocketConfig) => {
 							})
 					)
 				}
+				pendingCloseRejecters.add(onErr)
 
 				ws.on(`TAG:${msgId}`, onRecv)
 				ws.on('close', onErr)
@@ -258,6 +259,7 @@ export const makeSocket = (config: SocketConfig) => {
 			inFlightQueryTags.delete(msgId)
 			if (onRecv) ws.off(`TAG:${msgId}`, onRecv)
 			if (onErr) {
+				pendingCloseRejecters.delete(onErr)
 				ws.off('close', onErr)
 				ws.off('error', onErr)
 			}
@@ -524,6 +526,7 @@ export const makeSocket = (config: SocketConfig) => {
 	let closed = false
 
 	const socketEndHandlers: Array<(error: Error | undefined) => void | Promise<void>> = []
+	const pendingCloseRejecters = new Set<(err: Error) => void>()
 
 	/** log & process any unexpected errors */
 	const onUnexpectedError = (err: Error | Boom, msg: string) => {
@@ -835,6 +838,13 @@ export const makeSocket = (config: SocketConfig) => {
 		closed = true
 		logger.info({ trace: error?.stack }, error ? 'connection errored' : 'connection closed')
 
+		const endError = error ?? new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed })
+		for (const rejecter of pendingCloseRejecters) {
+			rejecter(endError)
+		}
+
+		pendingCloseRejecters.clear()
+
 		clearInterval(keepAliveReq)
 		clearTimeout(qrTimer)
 
@@ -885,13 +895,17 @@ export const makeSocket = (config: SocketConfig) => {
 
 		let onOpen: () => void
 		let onClose: (err: Error) => void
+		let onEnd: (err: Error) => void
 		await new Promise((resolve, reject) => {
 			onOpen = () => resolve(undefined)
 			onClose = mapWebSocketError(reject)
+			onEnd = reject
+			pendingCloseRejecters.add(onEnd)
 			ws.on('open', onOpen)
 			ws.on('close', onClose)
 			ws.on('error', onClose)
 		}).finally(() => {
+			pendingCloseRejecters.delete(onEnd)
 			ws.off('open', onOpen)
 			ws.off('close', onClose)
 			ws.off('error', onClose)
