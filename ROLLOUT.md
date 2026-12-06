@@ -66,8 +66,7 @@ binary silently takes the crates' software backends: slower crypto,
 
 - Every hybrid path is behind an environment flag
   `BAILEYS_HYBRID_<MODULE>=1`. **All flags default to OFF.**
-  Invariant (updated by the 7.1.0 adaptation): with all flags off the library is
-  **7.0.2 + the adopted 7.1.0 fixes** (proto field 115, media
+  Invariant (updated by the 7.1.0 adaptation): with all flags off the library is **7.4.0** — the TypeScript implementation as shipped in this package, with every hybrid module inert. (proto field 115, media
   redirect/MAC corrections, deviceSentMessage unwrap, hardened auth
   adapters, the Stage 1–10 concurrency/race-fix series, media_conn
   host binding, app-state closed-connection guard, and the query()
@@ -80,7 +79,7 @@ binary silently takes the crates' software backends: slower crypto,
   with flags on.)
 - A flag only takes effect when the native addon (`native/index.node`)
   is present and loadable. If it is missing, every flag silently
-  resolves to the TS path — the same code stock 7.0.2 runs.
+  resolves to the TS path — the TypeScript implementation shipped in this package.
 - Flags are read when a socket / repository / core is created. Toggling
   a flag is a config change plus a process restart (or a reconnect that
   recreates the socket); there is no hot-switching mid-connection, by
@@ -92,8 +91,7 @@ binary silently takes the crates' software backends: slower crypto,
   in the stock store shapes (legacy v1 session JSON, sender-key
   structures, identity buffers, pre-key deletions as `null`). A stock
   build reads everything a hybrid build wrote, and vice versa.
-- **Auth adapters (7.1.0 adaptation):** the base is now
-  "7.0.2 + 7.1.0 adaptation". Alongside the hardened
+- **Auth adapters (7.1.0 adaptation):** Alongside the hardened
   `useMultiFileAuthState` (atomic tmp+rename writes, `.bak` recovery,
   `AuthFileCorruptError` on torn files), two additive adapters from
   upstream are available: `useSqliteAuthState({ dbPath })` (async,
@@ -403,10 +401,7 @@ folder, same bot code).**
    are already exonerated for a pairing-time 401 by timing.
 
 **Step 3 — the two decisive controls.**
-- *All flags off, same auth folder, same bot code:* in the pairing
-  window flags-off is test-proven identical to stock 7.0.2. If 401
-  persists here, the cause is in the auth state, the account, or
-  the app wiring — not in the hybrid build.
+- *All flags off, same auth folder, same bot code:* in the pairing window flags-off runs only the 7.4.0 TypeScript implementation, with every hybrid module inert. If 401 persists here, the cause is in the auth state, the account, or the app wiring — not in a hybrid module.
 - *Fresh empty auth folder, all flags on:* if pairing completes,
   the old folder was the problem. If it fails at the same point
   with the same server verdict, keep the Step 0/1 captures and
