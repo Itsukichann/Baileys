@@ -86,7 +86,7 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		enableRecentMessageCache,
 		maxMsgRetryCount
 	} = config
-	const sock = makeNewsletterSocket(config)
+	const suki = makeNewsletterSocket(config)
 	const {
 		ev,
 		authState,
@@ -101,7 +101,7 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		registerSocketEndHandler,
 		refreshMediaConn,
 		getMediaHost
-	} = sock
+	} = suki
 
 	const getLIDForPN = signalRepository.lidMapping.getLIDForPN.bind(signalRepository.lidMapping)
 
@@ -131,7 +131,7 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 	// socket so chats.ts (which is BELOW this layer in the
 	// socket layering) can also route its app-state / history-sync
 	// downloads through the correct CDN shard. We just pull the helpers
-	// out of `sock`.
+	// out of `suki`.
 
 	/**
 	 * generic send receipt function
@@ -292,7 +292,7 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 			query.withUser(new USyncUser().withId(jid)) // todo: investigate - the idea here is that <user> should have an inline lid field with the lid being the pn equivalent
 		}
 
-		const result = await sock.executeUSyncQuery(query)
+		const result = await suki.executeUSyncQuery(query)
 
 		if (result) {
 			// TODO: LID MAP this stuff (lid protocol will now return lid with devices)
@@ -1109,7 +1109,7 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 				}
 			}
 
-			if (tcTokenBuffer?.length && sock.serverProps.privacyTokenOn1to1) {
+			if (tcTokenBuffer?.length && suki.serverProps.privacyTokenOn1to1) {
 				;(stanza.content as BinaryNode[]).push({
 					tag: 'tctoken',
 					attrs: {},
@@ -1150,7 +1150,7 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 				inFlightTcTokenIssuance.add(tcTokenJid)
 				const issueTimestamp = unixTimestampSeconds()
 				const getPNForLID = signalRepository.lidMapping.getPNForLID.bind(signalRepository.lidMapping)
-				resolveIssuanceJid(destinationJid, sock.serverProps.lidTrustedTokenIssueToLid, getLIDForPN, getPNForLID)
+				resolveIssuanceJid(destinationJid, suki.serverProps.lidTrustedTokenIssueToLid, getLIDForPN, getPNForLID)
 					.then(issueJid => issuePrivacyTokens([issueJid], issueTimestamp))
 					.then(async result => {
 						await storeTcTokensFromIqResult({
@@ -1324,7 +1324,7 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		downloadContentFromMessage(message, type, { host: getMediaHost(), ...opts })
 
 	return {
-		...sock,
+		...suki,
 		userDevicesCache,
 		devicesMutex,
 		issuePrivacyTokens,
@@ -1335,7 +1335,7 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		readMessages,
 		refreshMediaConn,
 		// `getMediaHost` is already re-exported from the base socket via
-		// the `...sock` spread above. Keeping the explicit re-export here
+		// the `...suki` spread above. Keeping the explicit re-export here
 		// so the typed return shape from this layer is unchanged.
 		getMediaHost,
 		/** Build a media URL using the socket's current `media_conn` host. */
@@ -1621,12 +1621,12 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 							uploadImage: generateHighQualityLinkPreview ? waUploadToServer : undefined
 						}),
 					//TODO: CACHE
-					getProfilePicUrl: sock.profilePictureUrl,
-					getCallLink: sock.createCallLink,
+					getProfilePicUrl: suki.profilePictureUrl,
+					getCallLink: suki.createCallLink,
 					upload: waUploadToServer,
 					mediaCache: config.mediaCache,
 					options: config.options,
-					messageId: generateMessageIDV2(sock.user?.id),
+					messageId: generateMessageIDV2(suki.user?.id),
 					...options
 				})
 				const isEventMsg = 'event' in content && !!content.event

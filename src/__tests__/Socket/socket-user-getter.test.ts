@@ -66,15 +66,15 @@ describe('makeWASocket — user property', () => {
 		// `creds.me` is only assigned when the pair-success stanza lands,
 		// which is after every layer has spread the base socket object.
 		state.creds.me = undefined
-		const sock = makeWASocket({ auth: state })
+		const suki = makeWASocket({ auth: state })
 		try {
-			expect(sock.user).toBeUndefined()
+			expect(suki.user).toBeUndefined()
 
 			state.creds.me = { id: '12345@s.whatsapp.net', name: 'Paired Later' }
 
-			expect(sock.user).toEqual({ id: '12345@s.whatsapp.net', name: 'Paired Later' })
+			expect(suki.user).toEqual({ id: '12345@s.whatsapp.net', name: 'Paired Later' })
 		} finally {
-			await sock.end(undefined)
+			await suki.end(undefined)
 			await clear()
 		}
 	})

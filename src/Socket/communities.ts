@@ -20,8 +20,8 @@ import {
 import { makeBusinessSocket } from './business'
 
 export const makeCommunitiesSocket = (config: SocketConfig) => {
-	const sock = makeBusinessSocket(config)
-	const { authState, ev, query, upsertMessage } = sock
+	const suki = makeBusinessSocket(config)
+	const { authState, ev, query, upsertMessage } = suki
 
 	const communityQuery = async (jid: string, type: 'get' | 'set', content: BinaryNode[]) =>
 		query({
@@ -72,7 +72,7 @@ export const makeCommunitiesSocket = (config: SocketConfig) => {
 			}
 		}
 
-		sock.ev.emit('groups.update', Object.values(data))
+		suki.ev.emit('groups.update', Object.values(data))
 
 		return data
 	}
@@ -83,7 +83,7 @@ export const makeCommunitiesSocket = (config: SocketConfig) => {
 		if (groupNode) {
 			try {
 				logger.info({ groupNode }, 'groupNode')
-				const metadata = await sock.groupMetadata(`${groupNode.attrs.id}@g.us`)
+				const metadata = await suki.groupMetadata(`${groupNode.attrs.id}@g.us`)
 				return metadata ? metadata : Optional.empty()
 			} catch (error) {
 				console.error('Error parsing group metadata:', error)
@@ -99,18 +99,18 @@ export const makeCommunitiesSocket = (config: SocketConfig) => {
 		of: (value: null) => (value !== null ? { value } : null)
 	}
 
-	sock.ws.on('CB:ib,,dirty', async (node: BinaryNode) => {
+	suki.ws.on('CB:ib,,dirty', async (node: BinaryNode) => {
 		const { attrs } = getBinaryNodeChild(node, 'dirty')!
 		if (attrs.type !== 'communities') {
 			return
 		}
 
 		await communityFetchAllParticipating()
-		await sock.cleanDirtyBits('groups')
+		await suki.cleanDirtyBits('groups')
 	})
 
 	return {
-		...sock,
+		...suki,
 		communityQuery,
 		communityMetadata,
 		communityCreate: async (subject: string, body: string) => {
@@ -217,7 +217,7 @@ export const makeCommunitiesSocket = (config: SocketConfig) => {
 			let isCommunity = false
 
 			// Try to determine if it is a subgroup or a community
-			const metadata = await sock.groupMetadata(jid)
+			const metadata = await suki.groupMetadata(jid)
 			if (metadata.linkedParent) {
 				// It is a subgroup, get the community jid
 				communityJid = metadata.linkedParent
@@ -389,7 +389,7 @@ export const makeCommunitiesSocket = (config: SocketConfig) => {
 					{
 						key: {
 							remoteJid: inviteMessage.groupJid,
-							id: generateMessageIDV2(sock.user?.id),
+							id: generateMessageIDV2(suki.user?.id),
 							fromMe: false,
 							participant: key.remoteJid // TODO: investigate if this makes any sense at all
 						},

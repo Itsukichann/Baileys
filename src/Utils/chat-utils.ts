@@ -638,7 +638,7 @@ export const decodeSyncdPatch = async (
  * `downloadContentFromMessage` to hit the WhatsApp media CDN.
  *
  * `host` is the optional per-socket media-CDN hostname (from
- * `sock.getMediaHost()`). Passing it threads through to the download so
+ * `suki.getMediaHost()`). Passing it threads through to the download so
  * we hit the correct shard for this socket's region; omit it and the
  * download falls back to `DEF_MEDIA_HOST` (`mmg.whatsapp.net`) which
  * may 400 on regions WhatsApp routed to a different host.

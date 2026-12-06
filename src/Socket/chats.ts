@@ -86,7 +86,7 @@ export const makeChatsSocket = (config: SocketConfig) => {
 		shouldSyncHistoryMessage,
 		getMessage
 	} = config
-	const sock = makeSocket(config)
+	const suki = makeSocket(config)
 	const {
 		ev,
 		ws,
@@ -99,7 +99,7 @@ export const makeChatsSocket = (config: SocketConfig) => {
 		sendUnifiedSession,
 		registerSocketEndHandler,
 		getMediaHost
-	} = sock
+	} = suki
 
 	const getLIDForPN = signalRepository.lidMapping.getLIDForPN.bind(signalRepository.lidMapping)
 
@@ -327,7 +327,7 @@ export const makeChatsSocket = (config: SocketConfig) => {
 			usyncQuery.withUser(new USyncUser().withId(jid))
 		}
 
-		const result = await sock.executeUSyncQuery(usyncQuery)
+		const result = await suki.executeUSyncQuery(usyncQuery)
 		if (result) {
 			return result.list
 		}
@@ -340,7 +340,7 @@ export const makeChatsSocket = (config: SocketConfig) => {
 			usyncQuery.withUser(new USyncUser().withId(jid))
 		}
 
-		const result = await sock.executeUSyncQuery(usyncQuery)
+		const result = await suki.executeUSyncQuery(usyncQuery)
 		if (result) {
 			return result.list
 		}
@@ -1568,7 +1568,7 @@ export const makeChatsSocket = (config: SocketConfig) => {
 	})
 
 	return {
-		...sock,
+		...suki,
 		serverProps,
 		createCallLink,
 		getBotListV2,

@@ -20,7 +20,7 @@ describe('E2E Tests', () => {
 
 	test('should send a message', async () => {
 		const text = `E2E Test Message ${Date.now()}`
-		const sent = asSingleMessage(await tc.sock.sendMessage(tc.meJid, { text }))
+		const sent = asSingleMessage(await tc.suki.sendMessage(tc.meJid, { text }))
 
 		expect(sent).toBeDefined()
 		expect(sent!.key.id).toBeTruthy()
@@ -29,10 +29,10 @@ describe('E2E Tests', () => {
 
 	test('should edit a message', async () => {
 		const original = `E2E Test Message to Edit ${Date.now()}`
-		const sent = asSingleMessage(await tc.sock.sendMessage(tc.meJid, { text: original }))
+		const sent = asSingleMessage(await tc.suki.sendMessage(tc.meJid, { text: original }))
 
 		const newText = `E2E Edited Message ${Date.now()}`
-		const edited = asSingleMessage(await tc.sock.sendMessage(tc.meJid, { text: newText, edit: sent!.key }))
+		const edited = asSingleMessage(await tc.suki.sendMessage(tc.meJid, { text: newText, edit: sent!.key }))
 
 		expect(edited!.message?.protocolMessage?.type).toBe(proto.Message.ProtocolMessage.Type.MESSAGE_EDIT)
 		const editedContent = edited!.message?.protocolMessage?.editedMessage
@@ -40,25 +40,25 @@ describe('E2E Tests', () => {
 	})
 
 	test('should react to a message', async () => {
-		const sent = asSingleMessage(await tc.sock.sendMessage(tc.meJid, { text: `E2E Test React ${Date.now()}` }))
-		const reaction = asSingleMessage(await tc.sock.sendMessage(tc.meJid, { react: { text: '👍', key: sent!.key } }))
+		const sent = asSingleMessage(await tc.suki.sendMessage(tc.meJid, { text: `E2E Test React ${Date.now()}` }))
+		const reaction = asSingleMessage(await tc.suki.sendMessage(tc.meJid, { react: { text: '👍', key: sent!.key } }))
 
 		expect(reaction!.message?.reactionMessage?.text).toBe('👍')
 		expect(reaction!.message?.reactionMessage?.key?.id).toBe(sent!.key.id)
 	})
 
 	test('should remove a reaction from a message', async () => {
-		const sent = asSingleMessage(await tc.sock.sendMessage(tc.meJid, { text: `E2E Test Remove React ${Date.now()}` }))
-		await tc.sock.sendMessage(tc.meJid, { react: { text: '😄', key: sent!.key } })
-		const removed = asSingleMessage(await tc.sock.sendMessage(tc.meJid, { react: { text: '', key: sent!.key } }))
+		const sent = asSingleMessage(await tc.suki.sendMessage(tc.meJid, { text: `E2E Test Remove React ${Date.now()}` }))
+		await tc.suki.sendMessage(tc.meJid, { react: { text: '😄', key: sent!.key } })
+		const removed = asSingleMessage(await tc.suki.sendMessage(tc.meJid, { react: { text: '', key: sent!.key } }))
 
 		expect(removed!.message?.reactionMessage?.text).toBe('')
 		expect(removed!.message?.reactionMessage?.key?.id).toBe(sent!.key.id)
 	})
 
 	test('should delete a message', async () => {
-		const sent = asSingleMessage(await tc.sock.sendMessage(tc.meJid, { text: `E2E Test Delete ${Date.now()}` }))
-		const del = asSingleMessage(await tc.sock.sendMessage(tc.meJid, { delete: sent!.key }))
+		const sent = asSingleMessage(await tc.suki.sendMessage(tc.meJid, { text: `E2E Test Delete ${Date.now()}` }))
+		const del = asSingleMessage(await tc.suki.sendMessage(tc.meJid, { delete: sent!.key }))
 
 		expect(del!.message?.protocolMessage?.type).toBe(proto.Message.ProtocolMessage.Type.REVOKE)
 		expect(del!.message?.protocolMessage?.key?.id).toBe(sent!.key.id)
@@ -66,8 +66,8 @@ describe('E2E Tests', () => {
 
 	test('should forward a message', async () => {
 		const text = `E2E Test Forward ${Date.now()}`
-		const sent = asSingleMessage(await tc.sock.sendMessage(tc.meJid, { text }))
-		const forwarded = asSingleMessage(await tc.sock.sendMessage(tc.meJid, { forward: sent! }))
+		const sent = asSingleMessage(await tc.suki.sendMessage(tc.meJid, { text }))
+		const forwarded = asSingleMessage(await tc.suki.sendMessage(tc.meJid, { forward: sent! }))
 
 		const content = forwarded!.message?.extendedTextMessage?.text || forwarded!.message?.conversation
 		expect(content).toBe(text)
@@ -76,7 +76,7 @@ describe('E2E Tests', () => {
 
 	test('should send an image message', async () => {
 		const sent = asSingleMessage(
-			await tc.sock.sendMessage(tc.meJid, {
+			await tc.suki.sendMessage(tc.meJid, {
 				image: readFileSync('./Media/cat.jpeg'),
 				caption: 'E2E Test Image'
 			})
@@ -86,7 +86,7 @@ describe('E2E Tests', () => {
 
 	test('should send a video message with a thumbnail', async () => {
 		const sent = asSingleMessage(
-			await tc.sock.sendMessage(tc.meJid, {
+			await tc.suki.sendMessage(tc.meJid, {
 				video: readFileSync('./Media/ma_gif.mp4'),
 				caption: 'E2E Test Video'
 			})
@@ -96,7 +96,7 @@ describe('E2E Tests', () => {
 
 	test('should send a PTT (push-to-talk) audio message', async () => {
 		const sent = asSingleMessage(
-			await tc.sock.sendMessage(tc.meJid, {
+			await tc.suki.sendMessage(tc.meJid, {
 				audio: readFileSync('./Media/sonata.mp3'),
 				ptt: true,
 				mimetype: 'audio/mp4'
@@ -107,7 +107,7 @@ describe('E2E Tests', () => {
 
 	test('should send a document message', async () => {
 		const sent = asSingleMessage(
-			await tc.sock.sendMessage(tc.meJid, {
+			await tc.suki.sendMessage(tc.meJid, {
 				document: readFileSync('./Media/ma_gif.mp4'),
 				mimetype: 'application/pdf',
 				fileName: 'E2E Test Document.pdf'
@@ -117,13 +117,13 @@ describe('E2E Tests', () => {
 	})
 
 	test('should send a sticker message', async () => {
-		const sent = asSingleMessage(await tc.sock.sendMessage(tc.meJid, { sticker: readFileSync('./Media/cat.jpeg') }))
+		const sent = asSingleMessage(await tc.suki.sendMessage(tc.meJid, { sticker: readFileSync('./Media/cat.jpeg') }))
 		expect(sent!.message?.stickerMessage).toBeDefined()
 	})
 
 	test('should send a poll creation message', async () => {
 		const sent = asSingleMessage(
-			await tc.sock.sendMessage(tc.meJid, {
+			await tc.suki.sendMessage(tc.meJid, {
 				poll: { name: 'E2E Test Poll', values: ['Option 1', 'Option 2', 'Option 3'], selectableCount: 1 }
 			})
 		)
@@ -140,7 +140,7 @@ describe('E2E Tests', () => {
 			'END:VCARD'
 		].join('\n')
 		const sent = asSingleMessage(
-			await tc.sock.sendMessage(tc.meJid, {
+			await tc.suki.sendMessage(tc.meJid, {
 				contacts: { displayName: 'E2E Test Contact', contacts: [{ vcard }] }
 			})
 		)
@@ -151,16 +151,16 @@ describe('E2E Tests', () => {
 		const caption = 'E2E Test Image Download Success'
 		const received = tc.waitForMessage(m => m.message?.imageMessage?.caption === caption)
 
-		await tc.sock.sendMessage(tc.meJid, { image: readFileSync('./Media/cat.jpeg'), caption })
+		await tc.suki.sendMessage(tc.meJid, { image: readFileSync('./Media/cat.jpeg'), caption })
 		const msg = await received
 
 		const buffer = await downloadMediaMessage(
 			msg as WAMessage,
 			'buffer',
-			{ host: tc.sock.getMediaHost() },
+			{ host: tc.suki.getMediaHost() },
 			{
-				logger: tc.sock.logger,
-				reuploadRequest: m => tc.sock.updateMediaMessage(m)
+				logger: tc.suki.logger,
+				reuploadRequest: m => tc.suki.updateMediaMessage(m)
 			}
 		)
 
@@ -173,16 +173,16 @@ describe('E2E Tests', () => {
 		const caption = 'E2E Test LID Image Download'
 		const received = tc.waitForMessage(m => m.message?.imageMessage?.caption === caption)
 
-		await tc.sock.sendMessage(tc.meLid!, { image: readFileSync('./Media/cat.jpeg'), caption })
+		await tc.suki.sendMessage(tc.meLid!, { image: readFileSync('./Media/cat.jpeg'), caption })
 		const msg = await received
 
 		const buffer = await downloadMediaMessage(
 			msg as WAMessage,
 			'buffer',
-			{ host: tc.sock.getMediaHost() },
+			{ host: tc.suki.getMediaHost() },
 			{
-				logger: tc.sock.logger,
-				reuploadRequest: m => tc.sock.updateMediaMessage(m)
+				logger: tc.suki.logger,
+				reuploadRequest: m => tc.suki.updateMediaMessage(m)
 			}
 		)
 
@@ -193,7 +193,7 @@ describe('E2E Tests', () => {
 		const caption = 'E2E Test Low-Level Download'
 		const received = tc.waitForMessage(m => m.message?.imageMessage?.caption === caption)
 
-		await tc.sock.sendMessage(tc.meJid, { image: readFileSync('./Media/cat.jpeg'), caption })
+		await tc.suki.sendMessage(tc.meJid, { image: readFileSync('./Media/cat.jpeg'), caption })
 		const msg = await received
 
 		const imageMessage = msg.message?.imageMessage
@@ -202,7 +202,7 @@ describe('E2E Tests', () => {
 		const stream = await downloadContentFromMessage(
 			{ url: imageMessage!.url, mediaKey: imageMessage!.mediaKey, directPath: imageMessage!.directPath },
 			'image',
-			{ host: tc.sock.getMediaHost() }
+			{ host: tc.suki.getMediaHost() }
 		)
 		const buffer = await toBuffer(stream)
 		expect(buffer.length).toBeGreaterThan(0)
@@ -214,12 +214,12 @@ describe('E2E Tests', () => {
 
 		const imageReceived = tc.waitForMessage(m => m.message?.imageMessage?.caption === caption)
 		const sentImage = asSingleMessage(
-			await tc.sock.sendMessage(tc.meJid, { image: readFileSync('./Media/cat.jpeg'), caption })
+			await tc.suki.sendMessage(tc.meJid, { image: readFileSync('./Media/cat.jpeg'), caption })
 		)
 		await imageReceived
 
 		const commandReceived = tc.waitForText(command)
-		await tc.sock.sendMessage(tc.meJid, { text: command }, { quoted: sentImage })
+		await tc.suki.sendMessage(tc.meJid, { text: command }, { quoted: sentImage })
 		const commandMsg = await commandReceived
 
 		const quoted = commandMsg.message?.extendedTextMessage?.contextInfo?.quotedMessage
@@ -232,7 +232,7 @@ describe('E2E Tests', () => {
 				directPath: quoted!.imageMessage!.directPath
 			},
 			'image',
-			{ host: tc.sock.getMediaHost() }
+			{ host: tc.suki.getMediaHost() }
 		)
 		const buffer = await toBuffer(stream)
 		expect(buffer.length).toBeGreaterThan(0)
@@ -251,12 +251,12 @@ describe('E2E Tests', () => {
 			m => m.key?.remoteJid === tc.groupJid && m.message?.videoMessage?.caption === caption
 		)
 		const sentVideo = asSingleMessage(
-			await tc.sock.sendMessage(tc.groupJid, { video: readFileSync('./Media/ma_gif.mp4'), caption })
+			await tc.suki.sendMessage(tc.groupJid, { video: readFileSync('./Media/ma_gif.mp4'), caption })
 		)
 		await videoReceived
 
 		const commandReceived = tc.waitForText(command, { remoteJid: tc.groupJid })
-		await tc.sock.sendMessage(tc.groupJid, { text: command }, { quoted: sentVideo })
+		await tc.suki.sendMessage(tc.groupJid, { text: command }, { quoted: sentVideo })
 		const commandMsg = await commandReceived
 
 		const quoted = commandMsg.message?.extendedTextMessage?.contextInfo?.quotedMessage
@@ -269,7 +269,7 @@ describe('E2E Tests', () => {
 				directPath: quoted!.videoMessage!.directPath
 			},
 			'video',
-			{ host: tc.sock.getMediaHost() }
+			{ host: tc.suki.getMediaHost() }
 		)
 		const buffer = await toBuffer(stream)
 		expect(buffer.length).toBeGreaterThan(0)

@@ -16,8 +16,8 @@ import {
 import { makeChatsSocket } from './chats'
 
 export const makeGroupsSocket = (config: SocketConfig) => {
-	const sock = makeChatsSocket(config)
-	const { authState, ev, query, upsertMessage } = sock
+	const suki = makeChatsSocket(config)
+	const { authState, ev, query, upsertMessage } = suki
 
 	const groupQuery = async (jid: string, type: 'get' | 'set', content: BinaryNode[]) =>
 		query({
@@ -69,23 +69,23 @@ export const makeGroupsSocket = (config: SocketConfig) => {
 		}
 
 		// TODO: properly parse LID / PN DATA
-		sock.ev.emit('groups.update', Object.values(data))
+		suki.ev.emit('groups.update', Object.values(data))
 
 		return data
 	}
 
-	sock.ws.on('CB:ib,,dirty', async (node: BinaryNode) => {
+	suki.ws.on('CB:ib,,dirty', async (node: BinaryNode) => {
 		const { attrs } = getBinaryNodeChild(node, 'dirty')!
 		if (attrs.type !== 'groups') {
 			return
 		}
 
 		await groupFetchAllParticipating()
-		await sock.cleanDirtyBits('groups')
+		await suki.cleanDirtyBits('groups')
 	})
 
 	return {
-		...sock,
+		...suki,
 		groupMetadata,
 		groupCreate: async (subject: string, participants: string[]) => {
 			const key = generateMessageIDV2()
@@ -261,7 +261,7 @@ export const makeGroupsSocket = (config: SocketConfig) => {
 					{
 						key: {
 							remoteJid: inviteMessage.groupJid,
-							id: generateMessageIDV2(sock.user?.id),
+							id: generateMessageIDV2(suki.user?.id),
 							fromMe: false,
 							participant: key.remoteJid
 						},

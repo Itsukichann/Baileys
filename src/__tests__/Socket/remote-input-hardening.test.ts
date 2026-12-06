@@ -48,13 +48,13 @@ const OTHER_DEVICE = '100000000000001:5@lid'
 const setup = async () => {
 	const { state, clear } = await makeSession()
 	state.creds.me = { id: ME_ID, name: 'Me' }
-	const sock = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, markOnlineOnConnect: false })
-	const ws = sock.ws as unknown as FakeSocketClient
+	const suki = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, markOnlineOnConnect: false })
+	const ws = suki.ws as unknown as FakeSocketClient
 	return {
-		sock,
+		suki,
 		ws,
 		teardown: async () => {
-			await sock.end(undefined)
+			await suki.end(undefined)
 			await clear()
 		}
 	}
@@ -88,9 +88,9 @@ const makeKeyBundle = (): BinaryNode => {
 
 describe('retry receipts', () => {
 	it('do not re-send a message someone else sent us', async () => {
-		const { sock, ws, teardown } = await setup()
+		const { suki, ws, teardown } = await setup()
 		const encrypted: string[] = []
-		const repo = sock.signalRepository
+		const repo = suki.signalRepository
 		const encrypt = repo.encryptMessage.bind(repo)
 		repo.encryptMessage = async args => {
 			encrypted.push(proto.Message.decode(unpadRandomMax16(args.data)).conversation ?? '')
@@ -127,9 +127,9 @@ describe('retry receipts', () => {
 
 describe('malformed stanzas', () => {
 	it('ignores a chatstate with no children', async () => {
-		const { sock, ws, teardown } = await setup()
+		const { suki, ws, teardown } = await setup()
 		const presence = jest.fn()
-		sock.ev.on('presence.update', presence)
+		suki.ev.on('presence.update', presence)
 		try {
 			expect(() =>
 				ws.emit('CB:chatstate', { tag: 'chatstate', attrs: { from: '5550001111@s.whatsapp.net' }, content: [] })
@@ -145,10 +145,10 @@ describe('sender key distribution group ids', () => {
 	it.each(['..\\..\\evil@g.us', '../../evil@g.us', 'x@g.us.evil', '123@s.whatsapp.net', ''])(
 		'rejects %j',
 		async groupId => {
-			const { sock, teardown } = await setup()
+			const { suki, teardown } = await setup()
 			try {
 				await expect(
-					sock.signalRepository.processSenderKeyDistributionMessage({
+					suki.signalRepository.processSenderKeyDistributionMessage({
 						authorJid: OTHER_DEVICE,
 						item: { groupId, axolotlSenderKeyDistributionMessage: Buffer.alloc(8) }
 					})
