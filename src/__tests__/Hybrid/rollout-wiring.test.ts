@@ -1021,6 +1021,9 @@ describe('Fase 10 wiring: signal repository', () => {
 		}
 	})
 
+	// 600 sequential persisted cipher ops (150 iterations x 4 ops) against
+	// the hardened adapter's atomic tmp+rename writes: the 5 s default
+	// budget leaves no headroom, so this test alone gets a 15 s budget.
 	it('sustains a long in-order conversation without skipped-key blowup', async () => {
 		// Regression (a load-test finding): wacore's chains carry
 		// a 64-key counter lease and the legacy projection exports the
@@ -1047,7 +1050,7 @@ describe('Fase 10 wiring: signal repository', () => {
 			cleanup(alice)
 			cleanup(bob)
 		}
-	})
+	}, 15000)
 
 	it('survives a peer identity change on the hybrid decrypt path', async () => {
 		const bob = await makePeer(BOB_JID, true)
