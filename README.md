@@ -1,28 +1,76 @@
-<h1 align='center'><img alt="Baileys logo" src="https://raw.githubusercontent.com/WhiskeySockets/Baileys/refs/heads/master/Media/logo.png" height="75"/></h1>
+# <div align='center'>Baileys - Typescript/Javascript WhatsApp Web API</div>
 
-<div align='center'>Baileys is a WebSockets-based TypeScript library for interacting with the WhatsApp Web API.</div>
+<div align="center">
 
+<img src="https://wy0xihlhnevw1toh.public.blob.vercel-storage.com/images/ueug_ItsukichanBot-kSBgWKyatxf68Vxl3DMdr14VhAv7tR.png" alt="Header Image" width="100%"/>
 
-> [!CAUTION]
-> NOTICE OF BREAKING CHANGE.
->
-> As of 7.0.0, multiple breaking changes were introduced into the library.
->
-> Please check out https://whiskey.so/migrate-latest for more information.
+<br/>
+
+<!-- Badges -->
+<p>
+  <img src="https://img.shields.io/npm/dw/%40itsukichan%2Fbaileys?label=npm&color=%23CB3837" alt="NPM Downloads"/>
+  <img src="https://img.shields.io/github/v/release/itsukichann/baileys?include_prereleases&sort=semver" alt="Latest Release"/>
+  <img src="https://img.shields.io/github/languages/code-size/itsukichann/baileys" alt="Code Size"/>
+  <img src="https://img.shields.io/github/license/itsukichann/baileys" alt="License"/>
+  <img src="https://img.shields.io/github/stars/itsukichann/baileys" alt="Stars"/>
+  <img src="https://img.shields.io/github/forks/itsukichann/baileys" alt="Forks"/>
+</p>
+
+<!-- GitHub Stats -->
+<p>
+  <img src="https://github-readme-stats.vercel.app/api?username=itsukichann&show_icons=true&theme=radical" alt="GitHub Stats"/>
+</p>
+
+</div>
+
+Baileys is a WebSockets-based TypeScript library for interacting with the WhatsApp Web API.
+
+## Breaking changes in 7.4.0
+
+Version 7.4.0 is versioned as `@itsukichan/baileys` (not yet published
+to npm). Compared with 7.3.2,
+it has the following breaking changes:
+
+- **ESM only.** The package has `"type": "module"` and the built output
+  (`lib/index.js`, `lib/index.d.ts`) is ESM. Code that loaded 7.3.2 with
+  `require()` must migrate to `import`.
+- **`@itsukichan/libsignal-node` dropped.** The signal stack is the
+  hybrid stack: `libsignal` plus the `whatsapp-rust-bridge` Rust bridge
+  (see the native addon section below).
+- **Consolidated `WAProto` layout.** Protocol bindings ship as the
+  consolidated `WAProto/index.js` / `WAProto/index.d.ts`. Deep imports of
+  the split `WAProto/<Msg>/<Msg>.js` paths from 7.3.2 no longer resolve.
+
+## Native addon (optional, `baileys-native`)
+
+This tree includes an optional native addon (`baileys-native`, a Rust
+crate under `native/`). It is **optional and off by default**: with no
+environment flags set, the library behaves as pure TypeScript, and a
+missing or failed addon never breaks installation.
+
+- Each native module is enabled only when its environment flag is set:
+  `BAILEYS_HYBRID_CODEC=1`, `BAILEYS_HYBRID_NOISE=1`,
+  `BAILEYS_HYBRID_PROTO=1`, `BAILEYS_HYBRID_SIGNAL=1`,
+  `BAILEYS_HYBRID_MEDIA=1`, `BAILEYS_HYBRID_APPSTATE=1`,
+  `BAILEYS_HYBRID_HISTORY=1`, `BAILEYS_HYBRID_COMPRESSION=1`.
+  (Codec/proto also accept minimum-bytes threshold flags; see
+  `src/Hybrid/bridge.ts`.)
+- Loading is soft with a silent pure-TypeScript fallback: the bridge
+  tries `native/index.node`, then
+  `native/prebuilds/<platform>-<arch>/index.node`, and falls back to the
+  TypeScript implementation if neither loads.
+- A prebuilt addon is committed for **linux-x64 only**
+  (`native/prebuilds/linux-x64/index.node`). On other platforms, the
+  postinstall step tries a local Rust build (10-minute timeout) when the
+  Rust sources and a `cargo` toolchain are present, and exits silently
+  with code 0 on any failure, so `yarn install` / `npm install` never
+  fails because of the addon. The Rust sources ship in the published
+  package, which is what makes that fallback build possible.
 
 # Important Note
 This is a temporary README.md, the new guide is in development and will this file will be replaced with .github/README.md (already a default on GitHub).
 
 New guide link: https://baileys.wiki
-
-# Get Support
-
-If you'd like business to enterprise-level support from Rajeh, the current maintainer of Baileys, you can book a video chat. Book a 1 hour time slot by contacting him on Discord or pre-ordering [here](https://purpshell.dev/book). The earlier you pre-order the better, as his time slots usually fill up very quickly. He offers immense value per hour and will answer all your questions before the time runs out.
-
-If you are a business, we encourage you to contribute back to the high development costs of the project and to feed the maintainers who dump tens of hours a week on this. You can do so by booking meetings or sponsoring below. All support, even in bona fide / contribution hours, is welcome by businesses of all sizes. This is not condoning or endorsing businesses to use the library. See the Disclaimer below.
-
-# Sponsor
-If you'd like to financially support this project, you can do so by supporting the current maintainer [here](https://purpshell.dev/sponsor).
 
 # Disclaimer
 This project is not affiliated, associated, authorized, endorsed by, or in any way officially connected with WhatsApp or any of its subsidiaries or its affiliates.
@@ -56,17 +104,22 @@ To run the example script, download or clone the repo and then type the followin
 
 Use the stable version:
 ```
-yarn add @whiskeysockets/baileys
+yarn add @itsukichan/baileys
 ```
 
 Use the edge version (no guarantee of stability, but latest fixes + features)
 ```
-yarn add github:WhiskeySockets/Baileys
+yarn add github:Itsukichann/Baileys
 ```
+
+> [!NOTE]
+> Version 7.4.0 has not been published to npm yet. Until it is released,
+> the code on the `hybrid/7.4.0` branch is the 7.4.0 development tree;
+> install it from GitHub to try it before release.
 
 Then import your code using:
 ```ts
-import makeWASocket from '@whiskeysockets/baileys'
+import makeWASocket from '@itsukichan/baileys'
 ```
 
 # Links
@@ -195,7 +248,7 @@ WhatsApp provides a multi-device API that allows Baileys to be authenticated as 
 > You can customize browser name if you connect with **QR-CODE**, with `Browser` constant, we have some browsers config, **see the [BrowsersMap type alias](https://baileys.wiki/docs/api/type-aliases/BrowsersMap/)**
 
 ```ts
-import makeWASocket from '@whiskeysockets/baileys'
+import makeWASocket from '@itsukichan/baileys'
 
 const sock = makeWASocket({
     // can provide additional config here
@@ -215,7 +268,7 @@ If the connection is successful, you will see a QR code printed on your terminal
 The phone number can't have `+` or `()` or `-`, only numbers, you must provide country code
 
 ```ts
-import makeWASocket from '@whiskeysockets/baileys'
+import makeWASocket from '@itsukichan/baileys'
 
 const sock = makeWASocket({
     // can provide additional config here
@@ -288,7 +341,7 @@ You obviously don't want to keep scanning the QR code every time you want to con
 
 So, you can load the credentials to log back in:
 ```ts
-import makeWASocket, { useMultiFileAuthState } from '@whiskeysockets/baileys'
+import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
@@ -331,7 +384,7 @@ sock.ev.on('messages.upsert', ({ messages }) => {
 > For reliable serialization of the authentication state, especially when storing as JSON, always use the BufferJSON utility.
 
 ```ts
-import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeysockets/baileys'
+import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@itsukichan/baileys'
 import { Boom } from '@hapi/boom'
 
 async function connectToWhatsApp () {
@@ -413,7 +466,7 @@ sock.ev.on('messages.update', event => {
 It can be used as follows:
 
 ```ts
-import makeWASocket, { makeInMemoryStore } from '@whiskeysockets/baileys'
+import makeWASocket, { makeInMemoryStore } from '@itsukichan/baileys'
 // the store maintains the data of the WA connection in memory
 // can be written out to a file & read from it
 const store = makeInMemoryStore({ })
@@ -599,7 +652,7 @@ await sock.sendMessage(
 await sock.sendMessage(
     jid,
     {
-        text: 'Hi, this was sent using https://github.com/whiskeysockets/baileys'
+        text: 'Hi, this was sent using https://github.com/Itsukichann/Baileys'
     }
 )
 ```
@@ -729,7 +782,7 @@ await sock.sendMessage(jid, {
 If you want to save the media you received
 ```ts
 import { createWriteStream } from 'fs'
-import { downloadMediaMessage, getContentType } from '@whiskeysockets/baileys'
+import { downloadMediaMessage, getContentType } from '@itsukichan/baileys'
 
 sock.ev.on('messages.upsert', async ({ [m] }) => {
     if (!m.message) return // if there is no text or media message
@@ -1288,7 +1341,7 @@ sock.ws.on('CB:edge_routing,id:abcd,routing_info', (node: BinaryNode) => { })
 ```
 
 # License
-Copyright (c) 2026 Rajeh Taher/WhiskeySockets
+Copyright (c) 2026 Itsukichann
 
 Licensed under the MIT License:
 Permission is hereby granted, free of charge, to any person obtaining a copy

@@ -1,18 +1,25 @@
 {
-  "name": "baileys",
+  "name": "@itsukichan/baileys",
   "type": "module",
-  "version": "7.0.2",
-  "description": "A WebSockets library for interacting with WhatsApp Web",
+  "version": "7.4.0",
+  "description": "WhatsApp API Modification By Itsukichann",
   "keywords": [
     "whatsapp",
-    "automation"
+    "js-whatsapp",
+    "whatsapp-api",
+    "whatsapp-web",
+    "whatsapp-chat",
+    "whatsapp-group",
+    "automation",
+    "multi-device"
   ],
-  "homepage": "https://github.com/WhiskeySockets/Baileys/",
+  "homepage": "https://github.com/Itsukichann/Baileys",
   "repository": {
-    "url": "git@github.com:WhiskeySockets/Baileys.git"
+    "type": "git",
+    "url": "git+ssh://git@github.com/Itsukichann/Baileys.git"
   },
   "license": "MIT",
-  "author": "Rajeh Taher",
+  "author": "Itsukichann",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "files": [
@@ -49,9 +56,12 @@
     "update:version": "tsx ./scripts/update-version.ts"
   },
   "dependencies": {
+    "@adiwajshing/keyed-db": "^0.2.4",
     "@cacheable/node-cache": "^1.4.0",
     "@hapi/boom": "^9.1.3",
     "async-mutex": "^0.5.0",
+    "audio-decode": "^2.2.2",
+    "cache-manager": "^5.7.6",
     "libsignal": "^6.0.1",
     "lru-cache": "^11.1.0",
     "music-metadata": "^11.16.0",
