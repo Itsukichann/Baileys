@@ -1,7 +1,7 @@
 import type { NewsletterCreateResponse, SocketConfig, WAMediaUpload } from '../Types'
 import type { NewsletterMetadata, NewsletterUpdate } from '../Types'
 import { QueryIds, XWAPaths } from '../Types'
-import { generateProfilePicture } from '../Utils/messages-media'
+import { generateProfilePicture, getUrlFromDirectPath } from '../Utils/messages-media'
 import { getBinaryNodeChild, isJidNewsletter } from '../WABinary'
 import { makeGroupsSocket } from './groups'
 import { executeWMexQuery as genericExecuteWMexQuery } from './mex'
@@ -102,6 +102,20 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 		},
 
 		newsletterMetadata,
+
+		profilePictureUrl: async (jid: string, type: 'preview' | 'image' = 'preview', timeoutMs?: number) => {
+			if (isJidNewsletter(jid)) {
+				const metadata = await newsletterMetadata('jid', jid)
+				const directPath = metadata?.picture?.directPath
+				if (!directPath) {
+					return undefined
+				}
+
+				return getUrlFromDirectPath(directPath)
+			}
+
+			return sock.profilePictureUrl(jid, type, timeoutMs)
+		},
 
 		newsletterFetchAllParticipating: async (): Promise<{ [_: string]: NewsletterMetadata }> => {
 			const newsletters = await executeWMexQuery<{ id: string }[]>(
