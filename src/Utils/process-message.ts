@@ -301,6 +301,45 @@ type ReactionContext = {
 	reactionJid: string
 }
 
+type CommentContext = {
+	/** normalised jid of the person that created the commented-on message */
+	commentCreatorJid: string
+	/** ID of the commented-on message */
+	commentMsgId: string
+	/** commented-on message enc key */
+	commentEncKey: Uint8Array
+	/** jid of the person that commented */
+	commentJid: string
+}
+
+/**
+ * Decrypt an comment message
+ * @param comment encrypted comment message
+ * @param ctx additional info about the comment required for decryption
+ * @returns message
+ */
+export function decryptComment(
+	{ encPayload, encIv }: proto.Message.IEncCommentMessage,
+	{ commentCreatorJid, commentMsgId, commentEncKey, commentJid }: CommentContext
+) {
+	const sign = Buffer.concat([
+		toBinary(commentMsgId),
+		toBinary(commentCreatorJid),
+		toBinary(commentJid),
+		toBinary('Enc Comment'),
+		new Uint8Array([1])
+	])
+
+	const key0 = hmacSign(commentEncKey, new Uint8Array(32), 'sha256')
+	const decKey = hmacSign(sign, key0, 'sha256')
+	const decrypted = aesDecryptGCM(encPayload!, decKey, encIv!, null)
+	return proto.Message.decode(decrypted)
+
+	function toBinary(txt: string) {
+		return Buffer.from(txt)
+	}
+}
+
 /**
  * Decrypt an reaction
  * @param reaction encrypted reaction
@@ -959,6 +998,53 @@ const processMessage = async (
 			}
 		} else {
 			logger?.warn({ encReaction, creationMsgKey }, 'creation message not found, cannot decrypt')
+		}
+	} else if (content?.encCommentMessage) {
+		const encComment = content.encCommentMessage
+		const creationMsgKey = encComment.targetMessageKey!
+
+		// we need to fetch the message to get the comment enc key
+		const commentMsg = await getMessage(creationMsgKey)
+		if (commentMsg) {
+			try {
+				const meLidNormalised = jidNormalizedUser(meLid)
+				const commentCreatorJid = creationMsgKey.participant
+					? creationMsgKey.participant
+					: message.key?.participant
+						? message.key.participant
+						: meLidNormalised
+				const commentJid = message.key?.participant
+					? message.key.participant
+					: creationMsgKey.participant
+						? creationMsgKey.participant
+						: meLidNormalised
+				const commentEncKey = commentMsg.messageContextInfo?.messageSecret
+
+				if (!commentEncKey) {
+					logger?.warn({ encComment, creationMsgKey }, 'comment message: missing messageSecret for decryption')
+				} else {
+					const responseMsg = decryptComment(encComment, {
+						commentEncKey,
+						commentCreatorJid,
+						commentMsgId: creationMsgKey.id!,
+						commentJid
+					})
+
+					ev.emit('messages.upsert', {
+						messages: [
+							{
+								key: message.key,
+								message: responseMsg
+							}
+						],
+						type: 'append'
+					})
+				}
+			} catch (err) {
+				logger?.warn({ err, creationMsgKey, encComment }, 'failed to decrypt comment message')
+			}
+		} else {
+			logger?.warn({ encComment, creationMsgKey }, 'creation message not found, cannot decrypt')
 		}
 	}
 
