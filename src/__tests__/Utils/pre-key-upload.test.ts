@@ -1,99 +1,211 @@
+import { Boom } from '@hapi/boom'
+import { jest } from '@jest/globals'
+import { AbstractSocketClient } from '../../Socket/Client/types'
+import type { ILogger } from '../../Utils/logger'
+import type { BinaryNode } from '../../WABinary'
+
 /**
- * `uploadPreKeys` race + uncancellable retry.
+ * Pins the `uploadPreKeys` sequencing contract through the real socket
+ * plumbing: keys are generated once, the same node is retried on
+ * failure, and `firstUnuploadedPreKeyId` advances only after the
+ * server confirms the upload. The assertions read the `creds.update`
+ * emissions — allocation updates (`nextPreKeyId`) and commit updates
+ * (`firstUnuploadedPreKeyId`) separately — never the creds object
+ * itself, which no listener advances in this test.
  *
- * The socket upload path:
- *  - Emits `creds.update` INSIDE the key transaction before the upload
- *    completes. If the upload fails afterwards, local creds advanced but the
- *    server has nothing.
- *  - The upload timeout is `Promise.race` — the underlying upload logic is
- *    NOT cancelled when the timeout wins, so the caller sees failure while
- *    the old operation continues in the background.
- *  - Each retry generates fresh pre-keys with new IDs. After 3 network
- *    failures, `nextPreKeyId` has permanently advanced by
- *    `3 × MIN_PREKEY_COUNT` with nothing uploaded.
- *
- * Desired behavior:
- *  - `nextPreKeyId` advances only after a successful upload.
- *  - Failed uploads do not orphan generated pre-keys.
- *  - Timeout actually cancels the in-flight upload (AbortSignal).
- *
- * Pinned as expected-failure until the upload sequencing is fixed.
- *
- * This is a primitive-level test of the desired "generate → upload → commit"
- * sequencing. A refactor introducing a public surface for this pattern is
- * what the real `uploadPreKeys` will use.
+ * The socket runs on the frame-dispatch fake client with the identity
+ * noise handler, so outgoing frames are plain binary nodes and the
+ * sent bytes decode directly with `decodeBinaryNode`. Responses are
+ * injected by emitting the decoded tag on the fake client.
  */
 
-const delay = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
-
-interface CredsLike {
-	nextPreKeyId: number
-	firstUnuploadedPreKeyId: number
+/** In-memory socket client: never connects, records every frame the socket sends */
+class FakeSocketClient extends AbstractSocketClient {
+	sent: Uint8Array[] = []
+	get isOpen() {
+		return true
+	}
+	get isClosed() {
+		return false
+	}
+	get isClosing() {
+		return false
+	}
+	get isConnecting() {
+		return false
+	}
+	connect() {}
+	close() {}
+	send(data: Uint8Array | string, cb?: (err?: Error) => void) {
+		this.sent.push(typeof data === 'string' ? Buffer.from(data) : data)
+		cb?.()
+		return true
+	}
 }
 
-/**
- * Today's pattern (paraphrased from the socket upload path): generate keys,
- * advance `nextPreKeyId`, fire upload, retry on failure — each retry advances
- * IDs again.
- */
-const todaysUploadPreKeys = async (
-	creds: CredsLike,
-	upload: () => Promise<void>,
-	MIN_PREKEY_COUNT: number,
-	maxAttempts: number
-): Promise<void> => {
-	let lastError: unknown
-	for (let attempt = 0; attempt < maxAttempts; attempt++) {
-		// Advance ids up-front — once per attempt.
-		const start = creds.nextPreKeyId
-		creds.nextPreKeyId = start + MIN_PREKEY_COUNT
-		creds.firstUnuploadedPreKeyId = creds.nextPreKeyId
+jest.unstable_mockModule('../../Utils/noise-handler', () => ({
+	verifyNoiseCertificateChain: () => {},
+	makeNoiseHandler: () => ({
+		encodeFrame: (data: Uint8Array) => data,
+		encrypt: (data: Uint8Array) => data,
+		processHandshake: async () => new Uint8Array(),
+		finishInit: async () => {},
+		decodeFrame: async () => {}
+	})
+}))
 
-		try {
-			await upload()
-			return
-		} catch (e) {
-			lastError = e
-			await delay(2)
+// The hybrid noise selection is env-driven at socket creation, so pin
+// it off for this suite: with BAILEYS_HYBRID_NOISE=1 the socket would
+// (correctly) prefer the real Rust-backed handler and the fake would
+// never see a frame.
+const hybridNoiseFlag = process.env.BAILEYS_HYBRID_NOISE
+delete process.env.BAILEYS_HYBRID_NOISE
+
+jest.unstable_mockModule('../../Socket/Client/index', () => ({
+	AbstractSocketClient,
+	WebSocketClient: FakeSocketClient
+}))
+
+const { DEFAULT_CONNECTION_CONFIG } = await import('../../Defaults')
+const { makeSocket } = await import('../../Socket/socket')
+const { decodeBinaryNode } = await import('../../WABinary')
+const { makeSession } = await import('../TestUtils/session')
+
+afterAll(() => {
+	if (hybridNoiseFlag === undefined) {
+		delete process.env.BAILEYS_HYBRID_NOISE
+	} else {
+		process.env.BAILEYS_HYBRID_NOISE = hybridNoiseFlag
+	}
+})
+
+/** A stub logger that stays silent: retries log an error on every failed attempt. */
+const makeStubLogger = () => {
+	const logger: ILogger = {
+		level: 'info',
+		child: () => logger,
+		trace: jest.fn(() => {}),
+		debug: jest.fn(() => {}),
+		info: jest.fn(() => {}),
+		warn: jest.fn(() => {}),
+		error: jest.fn(() => {})
+	}
+	return logger
+}
+
+const setup = async () => {
+	const { state, clear } = await makeSession()
+	const suki = makeSocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, logger: makeStubLogger() })
+	const ws = suki.ws as unknown as FakeSocketClient
+	const allocUpdates: number[] = []
+	const commitUpdates: number[] = []
+	suki.ev.on('creds.update', update => {
+		if (update.nextPreKeyId !== undefined) {
+			allocUpdates.push(update.nextPreKeyId)
 		}
+
+		if (update.firstUnuploadedPreKeyId !== undefined) {
+			commitUpdates.push(update.firstUnuploadedPreKeyId)
+		}
+	})
+
+	let answered = 0
+	/** Answer the next frame the socket sends, returning the node id it carried. */
+	const answerNext = async (kind: 'error' | 'success') => {
+		const deadline = Date.now() + 10000
+		while (ws.sent.length <= answered && Date.now() < deadline) {
+			await new Promise(resolve => setTimeout(resolve, 5))
+		}
+
+		const frame = ws.sent[answered]
+		expect(frame).toBeTruthy()
+		if (!frame) {
+			throw new Error('no sent frame to answer')
+		}
+
+		answered++
+		const node = await decodeBinaryNode(Buffer.from(frame))
+		const msgId = node.attrs.id
+		expect(msgId).toBeTruthy()
+		if (!msgId) {
+			throw new Error('sent frame carried no id')
+		}
+
+		const content: BinaryNode[] = []
+		if (kind === 'error') {
+			content.push({ tag: 'error', attrs: { code: '500', text: 'injected failure' } })
+		}
+
+		const response: BinaryNode = { tag: 'iq', attrs: { id: msgId, type: 'result' }, content }
+		ws.emit(`TAG:${msgId}`, response)
+
+		return msgId
 	}
 
-	throw lastError
+	return {
+		suki,
+		answerNext,
+		allocUpdates,
+		commitUpdates,
+		teardown: async () => {
+			await suki.end(undefined)
+			await clear()
+		}
+	}
 }
 
 describe('uploadPreKeys — id advancement gated on upload success (M2)', () => {
-	it.failing('nextPreKeyId is unchanged after N consecutive upload failures', async () => {
-		const creds: CredsLike = { nextPreKeyId: 1, firstUnuploadedPreKeyId: 1 }
-		const MIN_PREKEY_COUNT = 30
-		const ATTEMPTS = 3
+	it('rejects after consecutive failures with one allocation and no commit', async () => {
+		const { suki, answerNext, allocUpdates, commitUpdates, teardown } = await setup()
+		try {
+			const count = 3
+			const beforeNext = suki.authState.creds.nextPreKeyId
+			const beforeFirst = suki.authState.creds.firstUnuploadedPreKeyId
+			const pending = suki.uploadPreKeys(count)
+			pending.catch(() => {})
+			const ids: string[] = []
+			for (let attempt = 0; attempt < 4; attempt++) {
+				ids.push(await answerNext('error'))
+			}
 
-		// Upload always fails.
-		const upload = async () => {
-			throw new Error('network error')
+			let thrown: unknown
+			try {
+				await pending
+			} catch (err) {
+				thrown = err
+			}
+
+			expect(thrown).toBeInstanceOf(Boom)
+			expect((thrown as Boom).message).toContain('injected failure')
+			expect((thrown as Boom).data).toBe(500)
+			expect(ids[0]).toBeTruthy()
+			expect(new Set(ids).size).toBe(1)
+			expect(ids).toHaveLength(4)
+			expect(allocUpdates).toEqual([beforeNext + count])
+			expect(commitUpdates).toEqual([])
+		} finally {
+			await teardown()
 		}
+	}, 20_000)
 
-		await expect(todaysUploadPreKeys(creds, upload, MIN_PREKEY_COUNT, ATTEMPTS)).rejects.toThrow('network error')
-
-		// Desired: after every attempt failed, ids have NOT been burned.
-		expect(creds.nextPreKeyId).toBe(1)
-		expect(creds.firstUnuploadedPreKeyId).toBe(1)
-	})
-
-	it.failing('a successful retry after one failure advances ids by exactly one batch, not two', async () => {
-		const creds: CredsLike = { nextPreKeyId: 1, firstUnuploadedPreKeyId: 1 }
-		const MIN_PREKEY_COUNT = 30
-
-		let calls = 0
-		const upload = async () => {
-			calls++
-			if (calls === 1) throw new Error('transient')
+	it('advances ids by exactly one batch when a retry succeeds', async () => {
+		const { suki, answerNext, allocUpdates, commitUpdates, teardown } = await setup()
+		try {
+			const count = 3
+			const beforeNext = suki.authState.creds.nextPreKeyId
+			const beforeFirst = suki.authState.creds.firstUnuploadedPreKeyId
+			const pending = suki.uploadPreKeys(count)
+			pending.catch(() => {})
+			const firstId = await answerNext('error')
+			const secondId = await answerNext('success')
+			await expect(pending).resolves.toBeUndefined()
+			expect(firstId).toBeTruthy()
+			expect(secondId).toBe(firstId)
+			expect(allocUpdates).toEqual([beforeNext + count])
+			expect(commitUpdates).toEqual([beforeFirst + count])
+		} finally {
+			await teardown()
 		}
-
-		await todaysUploadPreKeys(creds, upload, MIN_PREKEY_COUNT, 3)
-
-		// Desired: one successful upload = one batch advance.
-		expect(creds.nextPreKeyId).toBe(1 + MIN_PREKEY_COUNT)
-		expect(creds.firstUnuploadedPreKeyId).toBe(1 + MIN_PREKEY_COUNT)
 	})
 
 	it.todo(
