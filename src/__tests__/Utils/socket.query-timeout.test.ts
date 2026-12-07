@@ -125,8 +125,8 @@ const waitForSend = async (ws: FakeSocketClient) => {
 }
 
 /** Decode the first sent frame and return its id, failing loudly when it carries none. */
-const sentId = (ws: FakeSocketClient) => {
-	const [sent] = ws.sent.map(frame => decodeBinaryNode(frame))
+const sentId = async (ws: FakeSocketClient) => {
+	const [sent] = await Promise.all(ws.sent.map(frame => decodeBinaryNode(Buffer.from(frame))))
 	const msgId = sent?.attrs.id
 	expect(msgId).toBeTruthy()
 	if (!msgId) {
@@ -172,7 +172,7 @@ describe('socket query — timeout behavior (M9)', () => {
 			const pending = suki.query(node, 25)
 			pending.catch(() => {})
 			await waitForSend(ws)
-			const msgId = sentId(ws)
+			const msgId = await sentId(ws)
 			const resultNode: BinaryNode = { tag: 'iq', attrs: { id: msgId, type: 'result' }, content: [] }
 			ws.emit(`TAG:${msgId}`, resultNode)
 			await expect(pending).resolves.toBe(resultNode)
@@ -210,7 +210,7 @@ describe('socket query — timeout behavior (M9)', () => {
 			const pending = suki.query(node, 25)
 			pending.catch(() => {})
 			await waitForSend(ws)
-			const msgId = sentId(ws)
+			const msgId = await sentId(ws)
 			const firstNode: BinaryNode = { tag: 'iq', attrs: { id: msgId, type: 'result' }, content: [] }
 			const secondNode: BinaryNode = { tag: 'iq', attrs: { id: msgId, type: 'result' }, content: [] }
 			// Both emits land synchronously, before waitForMessage's
