@@ -417,6 +417,11 @@ async function findAppModules() {
         if (completeFlags && info.flags.length === 0 && !info.type.includes('map')) {
           info.flags.push('optional');
         }
+        // proto3 has no `required` label: WA's schema still marks some
+        // fields required, so emit them as `optional` (presence semantics).
+        const emitFlags = info.flags.map((flag) =>
+          flag === 'required' ? 'optional' : flag
+        );
 
         const ret = [];
         const indentation = moduleIndentationMap[info.type]?.indentation;
@@ -432,7 +437,7 @@ async function findAppModules() {
 
         ret.push(
           `${
-            info.flags.join(' ') + (info.flags.length === 0 ? '' : ' ')
+            emitFlags.join(' ') + (emitFlags.length === 0 ? '' : ' ')
           }${typeName} ${info.name} = ${info.id}${info.packed || ''};`
         );
         return ret;
