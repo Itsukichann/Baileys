@@ -160,7 +160,6 @@ describe('uploadPreKeys — id advancement gated on upload success (M2)', () => 
 		try {
 			const count = 3
 			const beforeNext = suki.authState.creds.nextPreKeyId
-			const beforeFirst = suki.authState.creds.firstUnuploadedPreKeyId
 			const pending = suki.uploadPreKeys(count)
 			pending.catch(() => {})
 			const ids: string[] = []
