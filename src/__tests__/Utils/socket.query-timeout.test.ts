@@ -121,6 +121,7 @@ const waitForSend = async (ws: FakeSocketClient) => {
 	while (ws.sent.length === 0 && Date.now() < deadline) {
 		await new Promise(resolve => setTimeout(resolve, 1))
 	}
+
 	expect(ws.sent.length).toBeGreaterThan(0)
 }
 
@@ -132,6 +133,7 @@ const sentId = async (ws: FakeSocketClient) => {
 	if (!msgId) {
 		throw new Error('sent frame carried no id')
 	}
+
 	return msgId
 }
 
