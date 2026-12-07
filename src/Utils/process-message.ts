@@ -762,6 +762,7 @@ const processMessage = async (
 						logger?.debug('ignoring undecodable lid migration mapping sync payload')
 						break
 					}
+
 					const { pnToLidMappings, chatDbMigrationTimestamp } = decoded
 					logger?.debug(
 						{ pnToLidMappings, chatDbMigrationTimestamp },

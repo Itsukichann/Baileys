@@ -28,8 +28,8 @@
  * most 15 digits, below 2^53, so `toNumber` is exact for every value this
  * payload can carry in practice.
  */
-import protobuf from 'protobufjs'
 import type Long from 'long'
+import protobuf from 'protobufjs'
 import { toNumber } from './generics'
 
 export type LIDMigrationMapping = {
