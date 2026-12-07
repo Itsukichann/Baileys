@@ -1,0 +1,4 @@
+target/
+index.node
+!prebuilds/
+!prebuilds/**/index.node

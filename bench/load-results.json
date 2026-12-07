@@ -1,0 +1,1967 @@
+{
+  "runs": 3,
+  "accounts": [
+    {
+      "mode": "ts",
+      "n": 1,
+      "load": 0,
+      "runs": [
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 1,
+          "load": 0,
+          "setupMs": 40,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 103.02,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 103.02
+          },
+          "idle": {
+            "rssMb": 111.64,
+            "heapUsedMb": 18.22,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.53,
+            "maxRssMb": 111.64
+          },
+          "postLoad": null,
+          "settled": null
+        },
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 1,
+          "load": 0,
+          "setupMs": 37,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 102.84,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 102.84
+          },
+          "idle": {
+            "rssMb": 111.21,
+            "heapUsedMb": 18.22,
+            "heapTotalMb": 36.35,
+            "externalMb": 11.53,
+            "maxRssMb": 111.21
+          },
+          "postLoad": null,
+          "settled": null
+        },
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 1,
+          "load": 0,
+          "setupMs": 37,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 102.44,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 102.44
+          },
+          "idle": {
+            "rssMb": 111.57,
+            "heapUsedMb": 18.23,
+            "heapTotalMb": 36.1,
+            "externalMb": 11.53,
+            "maxRssMb": 111.57
+          },
+          "postLoad": null,
+          "settled": null
+        }
+      ]
+    },
+    {
+      "mode": "ts",
+      "n": 1,
+      "load": 200,
+      "runs": [
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 1,
+          "load": 200,
+          "setupMs": 38,
+          "loadMs": 174,
+          "totalOps": 412,
+          "opsPerSec": 2371,
+          "baseline": {
+            "rssMb": 102.77,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 102.77
+          },
+          "idle": {
+            "rssMb": 110.27,
+            "heapUsedMb": 18.22,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.53,
+            "maxRssMb": 110.27
+          },
+          "postLoad": {
+            "rssMb": 119.08,
+            "heapUsedMb": 29.64,
+            "heapTotalMb": 39.28,
+            "externalMb": 11.81,
+            "maxRssMb": 119.08
+          },
+          "settled": {
+            "rssMb": 118.9,
+            "heapUsedMb": 18.77,
+            "heapTotalMb": 36.35,
+            "externalMb": 11.59,
+            "maxRssMb": 119.08
+          }
+        },
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 1,
+          "load": 200,
+          "setupMs": 39,
+          "loadMs": 158,
+          "totalOps": 412,
+          "opsPerSec": 2610,
+          "baseline": {
+            "rssMb": 103.07,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 103.07
+          },
+          "idle": {
+            "rssMb": 111.94,
+            "heapUsedMb": 18.23,
+            "heapTotalMb": 36.1,
+            "externalMb": 11.53,
+            "maxRssMb": 111.94
+          },
+          "postLoad": {
+            "rssMb": 118.92,
+            "heapUsedMb": 29.64,
+            "heapTotalMb": 39.78,
+            "externalMb": 11.81,
+            "maxRssMb": 118.92
+          },
+          "settled": {
+            "rssMb": 118.78,
+            "heapUsedMb": 18.78,
+            "heapTotalMb": 36.85,
+            "externalMb": 11.59,
+            "maxRssMb": 118.92
+          }
+        },
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 1,
+          "load": 200,
+          "setupMs": 39,
+          "loadMs": 172,
+          "totalOps": 412,
+          "opsPerSec": 2394,
+          "baseline": {
+            "rssMb": 102.64,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 102.64
+          },
+          "idle": {
+            "rssMb": 111.52,
+            "heapUsedMb": 18.22,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.53,
+            "maxRssMb": 111.52
+          },
+          "postLoad": {
+            "rssMb": 119.09,
+            "heapUsedMb": 29.64,
+            "heapTotalMb": 39.03,
+            "externalMb": 11.81,
+            "maxRssMb": 119.09
+          },
+          "settled": {
+            "rssMb": 119.17,
+            "heapUsedMb": 18.77,
+            "heapTotalMb": 36.6,
+            "externalMb": 11.59,
+            "maxRssMb": 119.17
+          }
+        }
+      ]
+    },
+    {
+      "mode": "ts",
+      "n": 10,
+      "load": 0,
+      "runs": [
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 10,
+          "load": 0,
+          "setupMs": 357,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 102.72,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.53,
+            "maxRssMb": 102.72
+          },
+          "idle": {
+            "rssMb": 120.91,
+            "heapUsedMb": 18.88,
+            "heapTotalMb": 36.6,
+            "externalMb": 11.66,
+            "maxRssMb": 120.91
+          },
+          "postLoad": null,
+          "settled": null
+        },
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 10,
+          "load": 0,
+          "setupMs": 213,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 102.25,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.1,
+            "externalMb": 11.53,
+            "maxRssMb": 102.25
+          },
+          "idle": {
+            "rssMb": 122,
+            "heapUsedMb": 18.88,
+            "heapTotalMb": 36.35,
+            "externalMb": 11.66,
+            "maxRssMb": 122
+          },
+          "postLoad": null,
+          "settled": null
+        },
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 10,
+          "load": 0,
+          "setupMs": 221,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 102.97,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 102.97
+          },
+          "idle": {
+            "rssMb": 121.72,
+            "heapUsedMb": 18.88,
+            "heapTotalMb": 36.6,
+            "externalMb": 11.66,
+            "maxRssMb": 121.72
+          },
+          "postLoad": null,
+          "settled": null
+        }
+      ]
+    },
+    {
+      "mode": "ts",
+      "n": 10,
+      "load": 200,
+      "runs": [
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 10,
+          "load": 200,
+          "setupMs": 209,
+          "loadMs": 1109,
+          "totalOps": 4120,
+          "opsPerSec": 3716,
+          "baseline": {
+            "rssMb": 102.25,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.35,
+            "externalMb": 11.53,
+            "maxRssMb": 102.25
+          },
+          "idle": {
+            "rssMb": 121.63,
+            "heapUsedMb": 18.88,
+            "heapTotalMb": 36.6,
+            "externalMb": 11.66,
+            "maxRssMb": 121.63
+          },
+          "postLoad": {
+            "rssMb": 190.06,
+            "heapUsedMb": 67.35,
+            "heapTotalMb": 106.36,
+            "externalMb": 12.74,
+            "maxRssMb": 190.06
+          },
+          "settled": {
+            "rssMb": 188.82,
+            "heapUsedMb": 19.4,
+            "heapTotalMb": 85.85,
+            "externalMb": 11.72,
+            "maxRssMb": 190.06
+          }
+        },
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 10,
+          "load": 200,
+          "setupMs": 220,
+          "loadMs": 1074,
+          "totalOps": 4120,
+          "opsPerSec": 3836,
+          "baseline": {
+            "rssMb": 102.25,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 102.25
+          },
+          "idle": {
+            "rssMb": 121.25,
+            "heapUsedMb": 18.88,
+            "heapTotalMb": 36.35,
+            "externalMb": 11.66,
+            "maxRssMb": 121.25
+          },
+          "postLoad": {
+            "rssMb": 194.71,
+            "heapUsedMb": 69.52,
+            "heapTotalMb": 106.54,
+            "externalMb": 12.78,
+            "maxRssMb": 194.84
+          },
+          "settled": {
+            "rssMb": 193.42,
+            "heapUsedMb": 19.4,
+            "heapTotalMb": 85.6,
+            "externalMb": 11.72,
+            "maxRssMb": 194.84
+          }
+        },
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 10,
+          "load": 200,
+          "setupMs": 200,
+          "loadMs": 1121,
+          "totalOps": 4120,
+          "opsPerSec": 3676,
+          "baseline": {
+            "rssMb": 103.11,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 103.11
+          },
+          "idle": {
+            "rssMb": 121.99,
+            "heapUsedMb": 18.88,
+            "heapTotalMb": 36.35,
+            "externalMb": 11.66,
+            "maxRssMb": 121.99
+          },
+          "postLoad": {
+            "rssMb": 198.43,
+            "heapUsedMb": 67.11,
+            "heapTotalMb": 107.68,
+            "externalMb": 12.74,
+            "maxRssMb": 198.43
+          },
+          "settled": {
+            "rssMb": 197.43,
+            "heapUsedMb": 19.4,
+            "heapTotalMb": 85.85,
+            "externalMb": 11.72,
+            "maxRssMb": 198.43
+          }
+        }
+      ]
+    },
+    {
+      "mode": "ts",
+      "n": 50,
+      "load": 0,
+      "runs": [
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 50,
+          "load": 0,
+          "setupMs": 892,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 102.98,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.53,
+            "maxRssMb": 102.98
+          },
+          "idle": {
+            "rssMb": 123.23,
+            "heapUsedMb": 19.77,
+            "heapTotalMb": 38.35,
+            "externalMb": 12.09,
+            "maxRssMb": 123.23
+          },
+          "postLoad": null,
+          "settled": null
+        },
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 50,
+          "load": 0,
+          "setupMs": 877,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 103.32,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.53,
+            "maxRssMb": 103.67
+          },
+          "idle": {
+            "rssMb": 123.82,
+            "heapUsedMb": 19.75,
+            "heapTotalMb": 37.85,
+            "externalMb": 12.09,
+            "maxRssMb": 123.82
+          },
+          "postLoad": null,
+          "settled": null
+        },
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 50,
+          "load": 0,
+          "setupMs": 795,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 102.7,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 102.7
+          },
+          "idle": {
+            "rssMb": 124.82,
+            "heapUsedMb": 19.77,
+            "heapTotalMb": 38.1,
+            "externalMb": 12.09,
+            "maxRssMb": 124.82
+          },
+          "postLoad": null,
+          "settled": null
+        }
+      ]
+    },
+    {
+      "mode": "ts",
+      "n": 50,
+      "load": 100,
+      "runs": [
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 50,
+          "load": 100,
+          "setupMs": 824,
+          "loadMs": 2645,
+          "totalOps": 10300,
+          "opsPerSec": 3894,
+          "baseline": {
+            "rssMb": 103.43,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 103.43
+          },
+          "idle": {
+            "rssMb": 124.81,
+            "heapUsedMb": 19.77,
+            "heapTotalMb": 38.6,
+            "externalMb": 12.09,
+            "maxRssMb": 124.81
+          },
+          "postLoad": {
+            "rssMb": 285.53,
+            "heapUsedMb": 68.58,
+            "heapTotalMb": 193,
+            "externalMb": 12.92,
+            "maxRssMb": 289.98
+          },
+          "settled": {
+            "rssMb": 284.66,
+            "heapUsedMb": 19.58,
+            "heapTotalMb": 150.39,
+            "externalMb": 11.59,
+            "maxRssMb": 289.98
+          }
+        },
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 50,
+          "load": 100,
+          "setupMs": 872,
+          "loadMs": 2631,
+          "totalOps": 10300,
+          "opsPerSec": 3915,
+          "baseline": {
+            "rssMb": 103.32,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 103.44
+          },
+          "idle": {
+            "rssMb": 124.57,
+            "heapUsedMb": 19.77,
+            "heapTotalMb": 37.85,
+            "externalMb": 12.09,
+            "maxRssMb": 124.57
+          },
+          "postLoad": {
+            "rssMb": 316.52,
+            "heapUsedMb": 110.59,
+            "heapTotalMb": 224.16,
+            "externalMb": 12.88,
+            "maxRssMb": 320.09
+          },
+          "settled": {
+            "rssMb": 315.48,
+            "heapUsedMb": 19.58,
+            "heapTotalMb": 150.39,
+            "externalMb": 11.59,
+            "maxRssMb": 320.09
+          }
+        },
+        {
+          "scenario": "accounts",
+          "mode": "ts",
+          "n": 50,
+          "load": 100,
+          "setupMs": 946,
+          "loadMs": 2733,
+          "totalOps": 10300,
+          "opsPerSec": 3768,
+          "baseline": {
+            "rssMb": 103.16,
+            "heapUsedMb": 17.51,
+            "heapTotalMb": 35.35,
+            "externalMb": 11.53,
+            "maxRssMb": 103.16
+          },
+          "idle": {
+            "rssMb": 124.66,
+            "heapUsedMb": 19.77,
+            "heapTotalMb": 37.35,
+            "externalMb": 12.09,
+            "maxRssMb": 124.66
+          },
+          "postLoad": {
+            "rssMb": 318.07,
+            "heapUsedMb": 125.62,
+            "heapTotalMb": 225.16,
+            "externalMb": 13.46,
+            "maxRssMb": 322.36
+          },
+          "settled": {
+            "rssMb": 316.89,
+            "heapUsedMb": 19.58,
+            "heapTotalMb": 149.64,
+            "externalMb": 11.59,
+            "maxRssMb": 322.36
+          }
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "n": 1,
+      "load": 0,
+      "runs": [
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 1,
+          "load": 0,
+          "setupMs": 17,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 103.11,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.35,
+            "externalMb": 11.53,
+            "maxRssMb": 103.11
+          },
+          "idle": {
+            "rssMb": 112.11,
+            "heapUsedMb": 17.89,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.66,
+            "maxRssMb": 112.11
+          },
+          "postLoad": null,
+          "settled": null
+        },
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 1,
+          "load": 0,
+          "setupMs": 17,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 103.95,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.53,
+            "maxRssMb": 103.95
+          },
+          "idle": {
+            "rssMb": 111.95,
+            "heapUsedMb": 17.89,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.66,
+            "maxRssMb": 111.95
+          },
+          "postLoad": null,
+          "settled": null
+        },
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 1,
+          "load": 0,
+          "setupMs": 18,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 103.09,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.35,
+            "externalMb": 11.53,
+            "maxRssMb": 103.09
+          },
+          "idle": {
+            "rssMb": 111.96,
+            "heapUsedMb": 17.89,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.66,
+            "maxRssMb": 111.96
+          },
+          "postLoad": null,
+          "settled": null
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "n": 1,
+      "load": 200,
+      "runs": [
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 1,
+          "load": 200,
+          "setupMs": 17,
+          "loadMs": 38,
+          "totalOps": 412,
+          "opsPerSec": 10768,
+          "baseline": {
+            "rssMb": 103.77,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.35,
+            "externalMb": 11.53,
+            "maxRssMb": 103.77
+          },
+          "idle": {
+            "rssMb": 112.68,
+            "heapUsedMb": 17.89,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.66,
+            "maxRssMb": 112.68
+          },
+          "postLoad": {
+            "rssMb": 117.31,
+            "heapUsedMb": 22.47,
+            "heapTotalMb": 36.35,
+            "externalMb": 13.83,
+            "maxRssMb": 117.31
+          },
+          "settled": {
+            "rssMb": 117.31,
+            "heapUsedMb": 18.17,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.66,
+            "maxRssMb": 117.31
+          }
+        },
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 1,
+          "load": 200,
+          "setupMs": 16,
+          "loadMs": 30,
+          "totalOps": 412,
+          "opsPerSec": 13602,
+          "baseline": {
+            "rssMb": 103.64,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 103.64
+          },
+          "idle": {
+            "rssMb": 112.57,
+            "heapUsedMb": 17.89,
+            "heapTotalMb": 36.1,
+            "externalMb": 11.66,
+            "maxRssMb": 112.57
+          },
+          "postLoad": {
+            "rssMb": 117.2,
+            "heapUsedMb": 22.47,
+            "heapTotalMb": 36.85,
+            "externalMb": 13.83,
+            "maxRssMb": 117.2
+          },
+          "settled": {
+            "rssMb": 117.2,
+            "heapUsedMb": 18.17,
+            "heapTotalMb": 36.35,
+            "externalMb": 11.66,
+            "maxRssMb": 117.2
+          }
+        },
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 1,
+          "load": 200,
+          "setupMs": 17,
+          "loadMs": 31,
+          "totalOps": 412,
+          "opsPerSec": 13147,
+          "baseline": {
+            "rssMb": 103.87,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 103.87
+          },
+          "idle": {
+            "rssMb": 112.49,
+            "heapUsedMb": 17.89,
+            "heapTotalMb": 36.1,
+            "externalMb": 11.66,
+            "maxRssMb": 112.49
+          },
+          "postLoad": {
+            "rssMb": 116.87,
+            "heapUsedMb": 22.47,
+            "heapTotalMb": 36.85,
+            "externalMb": 13.83,
+            "maxRssMb": 116.87
+          },
+          "settled": {
+            "rssMb": 116.99,
+            "heapUsedMb": 18.17,
+            "heapTotalMb": 36.6,
+            "externalMb": 11.66,
+            "maxRssMb": 116.99
+          }
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "n": 10,
+      "load": 0,
+      "runs": [
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 10,
+          "load": 0,
+          "setupMs": 128,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 104,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.53,
+            "maxRssMb": 104
+          },
+          "idle": {
+            "rssMb": 123.87,
+            "heapUsedMb": 18.13,
+            "heapTotalMb": 35.85,
+            "externalMb": 12.22,
+            "maxRssMb": 123.87
+          },
+          "postLoad": null,
+          "settled": null
+        },
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 10,
+          "load": 0,
+          "setupMs": 137,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 103.55,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.35,
+            "externalMb": 11.53,
+            "maxRssMb": 103.55
+          },
+          "idle": {
+            "rssMb": 124.55,
+            "heapUsedMb": 18.13,
+            "heapTotalMb": 35.85,
+            "externalMb": 12.22,
+            "maxRssMb": 124.55
+          },
+          "postLoad": null,
+          "settled": null
+        },
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 10,
+          "load": 0,
+          "setupMs": 130,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 103.78,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.85,
+            "externalMb": 11.53,
+            "maxRssMb": 103.78
+          },
+          "idle": {
+            "rssMb": 125.03,
+            "heapUsedMb": 18.13,
+            "heapTotalMb": 36.1,
+            "externalMb": 12.22,
+            "maxRssMb": 125.03
+          },
+          "postLoad": null,
+          "settled": null
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "n": 10,
+      "load": 200,
+      "runs": [
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 10,
+          "load": 200,
+          "setupMs": 124,
+          "loadMs": 217,
+          "totalOps": 4120,
+          "opsPerSec": 18996,
+          "baseline": {
+            "rssMb": 103.78,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 103.78
+          },
+          "idle": {
+            "rssMb": 125.18,
+            "heapUsedMb": 18.13,
+            "heapTotalMb": 36.1,
+            "externalMb": 12.22,
+            "maxRssMb": 125.18
+          },
+          "postLoad": {
+            "rssMb": 126.43,
+            "heapUsedMb": 23.11,
+            "heapTotalMb": 37.1,
+            "externalMb": 15.26,
+            "maxRssMb": 126.43
+          },
+          "settled": {
+            "rssMb": 126.55,
+            "heapUsedMb": 18.43,
+            "heapTotalMb": 36.1,
+            "externalMb": 12.28,
+            "maxRssMb": 126.55
+          }
+        },
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 10,
+          "load": 200,
+          "setupMs": 134,
+          "loadMs": 224,
+          "totalOps": 4120,
+          "opsPerSec": 18361,
+          "baseline": {
+            "rssMb": 104.08,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.35,
+            "externalMb": 11.53,
+            "maxRssMb": 104.08
+          },
+          "idle": {
+            "rssMb": 124.36,
+            "heapUsedMb": 18.13,
+            "heapTotalMb": 35.85,
+            "externalMb": 12.22,
+            "maxRssMb": 124.36
+          },
+          "postLoad": {
+            "rssMb": 126.36,
+            "heapUsedMb": 23.23,
+            "heapTotalMb": 37.1,
+            "externalMb": 15.38,
+            "maxRssMb": 126.36
+          },
+          "settled": {
+            "rssMb": 126.36,
+            "heapUsedMb": 18.43,
+            "heapTotalMb": 36.35,
+            "externalMb": 12.28,
+            "maxRssMb": 126.36
+          }
+        },
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 10,
+          "load": 200,
+          "setupMs": 132,
+          "loadMs": 201,
+          "totalOps": 4120,
+          "opsPerSec": 20539,
+          "baseline": {
+            "rssMb": 104.13,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 104.13
+          },
+          "idle": {
+            "rssMb": 124,
+            "heapUsedMb": 18.13,
+            "heapTotalMb": 35.85,
+            "externalMb": 12.22,
+            "maxRssMb": 124
+          },
+          "postLoad": {
+            "rssMb": 126.75,
+            "heapUsedMb": 22.96,
+            "heapTotalMb": 37.1,
+            "externalMb": 15.14,
+            "maxRssMb": 126.75
+          },
+          "settled": {
+            "rssMb": 126.73,
+            "heapUsedMb": 18.43,
+            "heapTotalMb": 36.35,
+            "externalMb": 12.28,
+            "maxRssMb": 126.88
+          }
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "n": 50,
+      "load": 0,
+      "runs": [
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 50,
+          "load": 0,
+          "setupMs": 724,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 103.91,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 103.91
+          },
+          "idle": {
+            "rssMb": 127.81,
+            "heapUsedMb": 18.27,
+            "heapTotalMb": 36.1,
+            "externalMb": 14.72,
+            "maxRssMb": 127.81
+          },
+          "postLoad": null,
+          "settled": null
+        },
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 50,
+          "load": 0,
+          "setupMs": 625,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 103.63,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 103.63
+          },
+          "idle": {
+            "rssMb": 127.8,
+            "heapUsedMb": 18.26,
+            "heapTotalMb": 36.35,
+            "externalMb": 14.72,
+            "maxRssMb": 127.8
+          },
+          "postLoad": null,
+          "settled": null
+        },
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 50,
+          "load": 0,
+          "setupMs": 619,
+          "loadMs": 0,
+          "totalOps": 0,
+          "opsPerSec": 0,
+          "baseline": {
+            "rssMb": 103.74,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 103.74
+          },
+          "idle": {
+            "rssMb": 128.14,
+            "heapUsedMb": 18.26,
+            "heapTotalMb": 36.1,
+            "externalMb": 14.72,
+            "maxRssMb": 128.14
+          },
+          "postLoad": null,
+          "settled": null
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "n": 50,
+      "load": 100,
+      "runs": [
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 50,
+          "load": 100,
+          "setupMs": 602,
+          "loadMs": 491,
+          "totalOps": 10300,
+          "opsPerSec": 20958,
+          "baseline": {
+            "rssMb": 104.38,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 104.38
+          },
+          "idle": {
+            "rssMb": 127.29,
+            "heapUsedMb": 18.26,
+            "heapTotalMb": 36.1,
+            "externalMb": 14.72,
+            "maxRssMb": 127.29
+          },
+          "postLoad": {
+            "rssMb": 136.41,
+            "heapUsedMb": 21.13,
+            "heapTotalMb": 37.1,
+            "externalMb": 15.95,
+            "maxRssMb": 136.41
+          },
+          "settled": {
+            "rssMb": 136.41,
+            "heapUsedMb": 18.36,
+            "heapTotalMb": 36.35,
+            "externalMb": 11.6,
+            "maxRssMb": 136.41
+          }
+        },
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 50,
+          "load": 100,
+          "setupMs": 598,
+          "loadMs": 536,
+          "totalOps": 10300,
+          "opsPerSec": 19220,
+          "baseline": {
+            "rssMb": 104.05,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.6,
+            "externalMb": 11.53,
+            "maxRssMb": 104.05
+          },
+          "idle": {
+            "rssMb": 128.49,
+            "heapUsedMb": 18.26,
+            "heapTotalMb": 36.1,
+            "externalMb": 14.72,
+            "maxRssMb": 128.49
+          },
+          "postLoad": {
+            "rssMb": 137.36,
+            "heapUsedMb": 20.78,
+            "heapTotalMb": 36.85,
+            "externalMb": 15.7,
+            "maxRssMb": 137.36
+          },
+          "settled": {
+            "rssMb": 137.36,
+            "heapUsedMb": 18.36,
+            "heapTotalMb": 36.6,
+            "externalMb": 11.6,
+            "maxRssMb": 137.36
+          }
+        },
+        {
+          "scenario": "accounts",
+          "mode": "hybrid",
+          "n": 50,
+          "load": 100,
+          "setupMs": 637,
+          "loadMs": 464,
+          "totalOps": 10300,
+          "opsPerSec": 22198,
+          "baseline": {
+            "rssMb": 104.14,
+            "heapUsedMb": 17.56,
+            "heapTotalMb": 35.35,
+            "externalMb": 11.53,
+            "maxRssMb": 104.14
+          },
+          "idle": {
+            "rssMb": 128.32,
+            "heapUsedMb": 18.27,
+            "heapTotalMb": 36.1,
+            "externalMb": 14.72,
+            "maxRssMb": 128.32
+          },
+          "postLoad": {
+            "rssMb": 136.7,
+            "heapUsedMb": 21.29,
+            "heapTotalMb": 37.1,
+            "externalMb": 16.08,
+            "maxRssMb": 136.7
+          },
+          "settled": {
+            "rssMb": 136.52,
+            "heapUsedMb": 18.36,
+            "heapTotalMb": 36.35,
+            "externalMb": 11.6,
+            "maxRssMb": 136.7
+          }
+        }
+      ]
+    }
+  ],
+  "slope": [
+    {
+      "mode": "ts",
+      "runs": [
+        {
+          "scenario": "slope",
+          "mode": "ts",
+          "samples": [
+            {
+              "messages": 1000,
+              "recvMs": 220,
+              "rssMb": 142.13,
+              "heapUsedMb": 18.84,
+              "heapTotalMb": 53.1,
+              "externalMb": 11.59,
+              "maxRssMb": 142.13
+            },
+            {
+              "messages": 2000,
+              "recvMs": 186,
+              "rssMb": 146.76,
+              "heapUsedMb": 18.87,
+              "heapTotalMb": 53.6,
+              "externalMb": 11.59,
+              "maxRssMb": 146.76
+            },
+            {
+              "messages": 3000,
+              "recvMs": 134,
+              "rssMb": 146.76,
+              "heapUsedMb": 18.87,
+              "heapTotalMb": 53.35,
+              "externalMb": 11.59,
+              "maxRssMb": 146.76
+            },
+            {
+              "messages": 4000,
+              "recvMs": 127,
+              "rssMb": 147.01,
+              "heapUsedMb": 18.92,
+              "heapTotalMb": 53.6,
+              "externalMb": 11.59,
+              "maxRssMb": 147.01
+            },
+            {
+              "messages": 5000,
+              "recvMs": 135,
+              "rssMb": 147.13,
+              "heapUsedMb": 18.93,
+              "heapTotalMb": 53.85,
+              "externalMb": 11.59,
+              "maxRssMb": 147.13
+            },
+            {
+              "messages": 6000,
+              "recvMs": 187,
+              "rssMb": 173.51,
+              "heapUsedMb": 18.94,
+              "heapTotalMb": 84.85,
+              "externalMb": 11.59,
+              "maxRssMb": 173.51
+            },
+            {
+              "messages": 7000,
+              "recvMs": 158,
+              "rssMb": 178.26,
+              "heapUsedMb": 18.94,
+              "heapTotalMb": 85.1,
+              "externalMb": 11.59,
+              "maxRssMb": 178.26
+            },
+            {
+              "messages": 8000,
+              "recvMs": 135,
+              "rssMb": 178.26,
+              "heapUsedMb": 18.95,
+              "heapTotalMb": 84.85,
+              "externalMb": 11.59,
+              "maxRssMb": 178.26
+            },
+            {
+              "messages": 9000,
+              "recvMs": 135,
+              "rssMb": 178.26,
+              "heapUsedMb": 18.96,
+              "heapTotalMb": 84.85,
+              "externalMb": 11.59,
+              "maxRssMb": 178.26
+            },
+            {
+              "messages": 10000,
+              "recvMs": 138,
+              "rssMb": 178.26,
+              "heapUsedMb": 18.96,
+              "heapTotalMb": 85.1,
+              "externalMb": 11.59,
+              "maxRssMb": 178.26
+            }
+          ],
+          "slopeHeapMbPer1k": 0.0132,
+          "slopeHeapMbPer1kTail": 0.0068,
+          "slopeRssMbPer1k": 4.9897,
+          "slopeRssMbPer1kTail": 5.7414
+        },
+        {
+          "scenario": "slope",
+          "mode": "ts",
+          "samples": [
+            {
+              "messages": 1000,
+              "recvMs": 191,
+              "rssMb": 140.71,
+              "heapUsedMb": 18.84,
+              "heapTotalMb": 53.35,
+              "externalMb": 11.59,
+              "maxRssMb": 140.71
+            },
+            {
+              "messages": 2000,
+              "recvMs": 161,
+              "rssMb": 145.46,
+              "heapUsedMb": 18.87,
+              "heapTotalMb": 53.6,
+              "externalMb": 11.59,
+              "maxRssMb": 145.46
+            },
+            {
+              "messages": 3000,
+              "recvMs": 130,
+              "rssMb": 145.59,
+              "heapUsedMb": 18.87,
+              "heapTotalMb": 53.6,
+              "externalMb": 11.59,
+              "maxRssMb": 145.59
+            },
+            {
+              "messages": 4000,
+              "recvMs": 152,
+              "rssMb": 146.84,
+              "heapUsedMb": 18.92,
+              "heapTotalMb": 53.1,
+              "externalMb": 11.59,
+              "maxRssMb": 146.84
+            },
+            {
+              "messages": 5000,
+              "recvMs": 137,
+              "rssMb": 147.09,
+              "heapUsedMb": 18.92,
+              "heapTotalMb": 53.1,
+              "externalMb": 11.59,
+              "maxRssMb": 147.09
+            },
+            {
+              "messages": 6000,
+              "recvMs": 169,
+              "rssMb": 173.46,
+              "heapUsedMb": 18.94,
+              "heapTotalMb": 85.1,
+              "externalMb": 11.59,
+              "maxRssMb": 173.46
+            },
+            {
+              "messages": 7000,
+              "recvMs": 134,
+              "rssMb": 177.34,
+              "heapUsedMb": 18.94,
+              "heapTotalMb": 85.1,
+              "externalMb": 11.59,
+              "maxRssMb": 177.34
+            },
+            {
+              "messages": 8000,
+              "recvMs": 137,
+              "rssMb": 177.34,
+              "heapUsedMb": 18.95,
+              "heapTotalMb": 85.1,
+              "externalMb": 11.59,
+              "maxRssMb": 177.34
+            },
+            {
+              "messages": 9000,
+              "recvMs": 140,
+              "rssMb": 177.34,
+              "heapUsedMb": 18.96,
+              "heapTotalMb": 85.35,
+              "externalMb": 11.59,
+              "maxRssMb": 177.34
+            },
+            {
+              "messages": 10000,
+              "recvMs": 164,
+              "rssMb": 177.34,
+              "heapUsedMb": 18.96,
+              "heapTotalMb": 85.35,
+              "externalMb": 11.59,
+              "maxRssMb": 177.34
+            }
+          ],
+          "slopeHeapMbPer1k": 0.0133,
+          "slopeHeapMbPer1kTail": 0.0075,
+          "slopeRssMbPer1k": 5.027,
+          "slopeRssMbPer1kTail": 5.5671
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "runs": [
+        {
+          "scenario": "slope",
+          "mode": "hybrid",
+          "samples": [
+            {
+              "messages": 1000,
+              "recvMs": 35,
+              "rssMb": 122.68,
+              "heapUsedMb": 18.11,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 122.68
+            },
+            {
+              "messages": 2000,
+              "recvMs": 33,
+              "rssMb": 122.68,
+              "heapUsedMb": 18.13,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 122.68
+            },
+            {
+              "messages": 3000,
+              "recvMs": 32,
+              "rssMb": 123.18,
+              "heapUsedMb": 18.14,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 123.18
+            },
+            {
+              "messages": 4000,
+              "recvMs": 32,
+              "rssMb": 125.55,
+              "heapUsedMb": 18.19,
+              "heapTotalMb": 36.35,
+              "externalMb": 11.66,
+              "maxRssMb": 125.55
+            },
+            {
+              "messages": 5000,
+              "recvMs": 31,
+              "rssMb": 126.18,
+              "heapUsedMb": 18.22,
+              "heapTotalMb": 36.35,
+              "externalMb": 11.66,
+              "maxRssMb": 126.18
+            },
+            {
+              "messages": 6000,
+              "recvMs": 30,
+              "rssMb": 126.18,
+              "heapUsedMb": 18.22,
+              "heapTotalMb": 36.35,
+              "externalMb": 11.66,
+              "maxRssMb": 126.18
+            },
+            {
+              "messages": 7000,
+              "recvMs": 30,
+              "rssMb": 126.18,
+              "heapUsedMb": 18.22,
+              "heapTotalMb": 36.35,
+              "externalMb": 11.66,
+              "maxRssMb": 126.18
+            },
+            {
+              "messages": 8000,
+              "recvMs": 35,
+              "rssMb": 126.18,
+              "heapUsedMb": 18.22,
+              "heapTotalMb": 36.35,
+              "externalMb": 11.66,
+              "maxRssMb": 126.18
+            },
+            {
+              "messages": 9000,
+              "recvMs": 35,
+              "rssMb": 126.18,
+              "heapUsedMb": 18.23,
+              "heapTotalMb": 36.35,
+              "externalMb": 11.66,
+              "maxRssMb": 126.18
+            },
+            {
+              "messages": 10000,
+              "recvMs": 30,
+              "rssMb": 126.18,
+              "heapUsedMb": 18.22,
+              "heapTotalMb": 36.35,
+              "externalMb": 11.66,
+              "maxRssMb": 126.18
+            }
+          ],
+          "slopeHeapMbPer1k": 0.0132,
+          "slopeHeapMbPer1kTail": 0.0039,
+          "slopeRssMbPer1k": 0.4418,
+          "slopeRssMbPer1kTail": 0.0675
+        },
+        {
+          "scenario": "slope",
+          "mode": "hybrid",
+          "samples": [
+            {
+              "messages": 1000,
+              "recvMs": 40,
+              "rssMb": 121.96,
+              "heapUsedMb": 18.11,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 121.96
+            },
+            {
+              "messages": 2000,
+              "recvMs": 39,
+              "rssMb": 122.59,
+              "heapUsedMb": 18.13,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 122.59
+            },
+            {
+              "messages": 3000,
+              "recvMs": 34,
+              "rssMb": 122.71,
+              "heapUsedMb": 18.14,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 122.71
+            },
+            {
+              "messages": 4000,
+              "recvMs": 35,
+              "rssMb": 125.46,
+              "heapUsedMb": 18.19,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 125.46
+            },
+            {
+              "messages": 5000,
+              "recvMs": 40,
+              "rssMb": 125.59,
+              "heapUsedMb": 18.22,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 125.59
+            },
+            {
+              "messages": 6000,
+              "recvMs": 51,
+              "rssMb": 125.71,
+              "heapUsedMb": 18.22,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 125.71
+            },
+            {
+              "messages": 7000,
+              "recvMs": 33,
+              "rssMb": 125.71,
+              "heapUsedMb": 18.22,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 125.71
+            },
+            {
+              "messages": 8000,
+              "recvMs": 32,
+              "rssMb": 125.71,
+              "heapUsedMb": 18.22,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 125.71
+            },
+            {
+              "messages": 9000,
+              "recvMs": 33,
+              "rssMb": 125.71,
+              "heapUsedMb": 18.23,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 125.71
+            },
+            {
+              "messages": 10000,
+              "recvMs": 31,
+              "rssMb": 125.71,
+              "heapUsedMb": 18.22,
+              "heapTotalMb": 36.1,
+              "externalMb": 11.66,
+              "maxRssMb": 125.71
+            }
+          ],
+          "slopeHeapMbPer1k": 0.0132,
+          "slopeHeapMbPer1kTail": 0.0039,
+          "slopeRssMbPer1k": 0.4331,
+          "slopeRssMbPer1kTail": 0.0354
+        }
+      ]
+    }
+  ],
+  "lag": [
+    {
+      "mode": "ts",
+      "runs": [
+        {
+          "scenario": "lag",
+          "mode": "ts",
+          "burstMs": 280,
+          "histCounts": {
+            "chats": 4000,
+            "messages": 80000
+          },
+          "receiversTotal": 6291,
+          "receiversMin": 699,
+          "receiversMedian": 699,
+          "duringBurstMin": 0,
+          "duringBurstMedian": 0,
+          "overall": {
+            "n": 324,
+            "p50": 1.11,
+            "p99": 8.83,
+            "max": 286.05
+          },
+          "burstWindow": {
+            "n": 1,
+            "p50": 286.05,
+            "p99": 286.05,
+            "max": 286.05
+          }
+        },
+        {
+          "scenario": "lag",
+          "mode": "ts",
+          "burstMs": 211,
+          "histCounts": {
+            "chats": 4000,
+            "messages": 80000
+          },
+          "receiversTotal": 6147,
+          "receiversMin": 683,
+          "receiversMedian": 683,
+          "duringBurstMin": 0,
+          "duringBurstMedian": 0,
+          "overall": {
+            "n": 322,
+            "p50": 1.17,
+            "p99": 7.15,
+            "max": 210.71
+          },
+          "burstWindow": {
+            "n": 1,
+            "p50": 210.71,
+            "p99": 210.71,
+            "max": 210.71
+          }
+        },
+        {
+          "scenario": "lag",
+          "mode": "ts",
+          "burstMs": 233,
+          "histCounts": {
+            "chats": 4000,
+            "messages": 80000
+          },
+          "receiversTotal": 6507,
+          "receiversMin": 723,
+          "receiversMedian": 723,
+          "duringBurstMin": 0,
+          "duringBurstMedian": 0,
+          "overall": {
+            "n": 328,
+            "p50": 1.13,
+            "p99": 4.68,
+            "max": 233.17
+          },
+          "burstWindow": {
+            "n": 1,
+            "p50": 233.17,
+            "p99": 233.17,
+            "max": 233.17
+          }
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "runs": [
+        {
+          "scenario": "lag",
+          "mode": "hybrid",
+          "burstMs": 434,
+          "histCounts": {
+            "chats": 4000,
+            "messages": 80000
+          },
+          "receiversTotal": 50814,
+          "receiversMin": 5646,
+          "receiversMedian": 5646,
+          "duringBurstMin": 176,
+          "duringBurstMedian": 176,
+          "overall": {
+            "n": 448,
+            "p50": 0.01,
+            "p99": 9.52,
+            "max": 45.04
+          },
+          "burstWindow": {
+            "n": 59,
+            "p50": 0.53,
+            "p99": 45.04,
+            "max": 45.04
+          }
+        },
+        {
+          "scenario": "lag",
+          "mode": "hybrid",
+          "burstMs": 440,
+          "histCounts": {
+            "chats": 4000,
+            "messages": 80000
+          },
+          "receiversTotal": 48672,
+          "receiversMin": 5408,
+          "receiversMedian": 5408,
+          "duringBurstMin": 176,
+          "duringBurstMedian": 176,
+          "overall": {
+            "n": 447,
+            "p50": 0.01,
+            "p99": 13.96,
+            "max": 44.6
+          },
+          "burstWindow": {
+            "n": 62,
+            "p50": 0.7,
+            "p99": 44.6,
+            "max": 44.6
+          }
+        },
+        {
+          "scenario": "lag",
+          "mode": "hybrid",
+          "burstMs": 381,
+          "histCounts": {
+            "chats": 4000,
+            "messages": 80000
+          },
+          "receiversTotal": 50967,
+          "receiversMin": 5663,
+          "receiversMedian": 5663,
+          "duringBurstMin": 176,
+          "duringBurstMedian": 176,
+          "overall": {
+            "n": 449,
+            "p50": 0.01,
+            "p99": 9.92,
+            "max": 27.95
+          },
+          "burstWindow": {
+            "n": 55,
+            "p50": 0.73,
+            "p99": 27.95,
+            "max": 27.95
+          }
+        }
+      ]
+    }
+  ],
+  "churn": [
+    {
+      "runs": [
+        {
+          "scenario": "churn",
+          "samples": {
+            "baseline": {
+              "rssMb": 117.88,
+              "heapUsedMb": 18.26,
+              "heapTotalMb": 36.35,
+              "externalMb": 11.6,
+              "maxRssMb": 117.88
+            },
+            "afterRound1": {
+              "rssMb": 122.01,
+              "heapUsedMb": 18.41,
+              "heapTotalMb": 36.6,
+              "externalMb": 11.66,
+              "maxRssMb": 122.01
+            },
+            "afterRound2": {
+              "rssMb": 123.51,
+              "heapUsedMb": 18.44,
+              "heapTotalMb": 36.6,
+              "externalMb": 11.66,
+              "maxRssMb": 123.51
+            },
+            "jsHold": {
+              "rssMb": 165.13,
+              "heapUsedMb": 18.45,
+              "heapTotalMb": 36.6,
+              "externalMb": 59.66,
+              "maxRssMb": 165.13
+            },
+            "jsReleased": {
+              "rssMb": 118.38,
+              "heapUsedMb": 18.45,
+              "heapTotalMb": 36.6,
+              "externalMb": 11.66,
+              "maxRssMb": 165.13
+            },
+            "hold": {
+              "rssMb": 127.13,
+              "heapUsedMb": 18.73,
+              "heapTotalMb": 36.6,
+              "externalMb": 11.6,
+              "maxRssMb": 165.13
+            },
+            "afterDestroy": {
+              "rssMb": 127.13,
+              "heapUsedMb": 18.52,
+              "heapTotalMb": 36.6,
+              "externalMb": 11.6,
+              "maxRssMb": 165.13
+            },
+            "hold2": {
+              "rssMb": 129.63,
+              "heapUsedMb": 18.73,
+              "heapTotalMb": 36.6,
+              "externalMb": 11.6,
+              "maxRssMb": 165.13
+            },
+            "final": {
+              "rssMb": 129.63,
+              "heapUsedMb": 18.52,
+              "heapTotalMb": 36.6,
+              "externalMb": 11.6,
+              "maxRssMb": 165.13
+            }
+          }
+        },
+        {
+          "scenario": "churn",
+          "samples": {
+            "baseline": {
+              "rssMb": 117.56,
+              "heapUsedMb": 18.26,
+              "heapTotalMb": 36.6,
+              "externalMb": 11.6,
+              "maxRssMb": 117.56
+            },
+            "afterRound1": {
+              "rssMb": 121.43,
+              "heapUsedMb": 18.41,
+              "heapTotalMb": 36.6,
+              "externalMb": 11.66,
+              "maxRssMb": 121.43
+            },
+            "afterRound2": {
+              "rssMb": 123.18,
+              "heapUsedMb": 18.44,
+              "heapTotalMb": 36.85,
+              "externalMb": 11.66,
+              "maxRssMb": 123.18
+            },
+            "jsHold": {
+              "rssMb": 165.68,
+              "heapUsedMb": 18.46,
+              "heapTotalMb": 36.85,
+              "externalMb": 59.66,
+              "maxRssMb": 165.68
+            },
+            "jsReleased": {
+              "rssMb": 117.92,
+              "heapUsedMb": 18.46,
+              "heapTotalMb": 36.85,
+              "externalMb": 11.66,
+              "maxRssMb": 165.81
+            },
+            "hold": {
+              "rssMb": 128.17,
+              "heapUsedMb": 18.73,
+              "heapTotalMb": 36.85,
+              "externalMb": 11.6,
+              "maxRssMb": 165.81
+            },
+            "afterDestroy": {
+              "rssMb": 128.17,
+              "heapUsedMb": 18.52,
+              "heapTotalMb": 36.85,
+              "externalMb": 11.6,
+              "maxRssMb": 165.81
+            },
+            "hold2": {
+              "rssMb": 131.17,
+              "heapUsedMb": 18.73,
+              "heapTotalMb": 36.85,
+              "externalMb": 11.6,
+              "maxRssMb": 165.81
+            },
+            "final": {
+              "rssMb": 131.17,
+              "heapUsedMb": 18.52,
+              "heapTotalMb": 36.85,
+              "externalMb": 11.6,
+              "maxRssMb": 165.81
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "lagFixture": {
+    "compressedBytes": 1433789,
+    "inflatedBytes": 12979853
+  }
+}

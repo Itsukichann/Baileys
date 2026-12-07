@@ -23,24 +23,73 @@
 
 </div>
 
+Baileys is a WebSockets-based TypeScript library for interacting with the WhatsApp Web API.
+
+## Breaking changes in 7.4.0
+
+Version 7.4.0 is versioned as `@itsukichan/baileys` (not yet published
+to npm). Compared with 7.3.2,
+it has the following breaking changes:
+
+- **ESM only.** The package has `"type": "module"` and the built output
+  (`lib/index.js`, `lib/index.d.ts`) is ESM. Code that loaded 7.3.2 with
+  `require()` must migrate to `import`.
+- **`@itsukichan/libsignal-node` dropped.** The signal stack is the
+  hybrid stack: `libsignal` plus the `whatsapp-rust-bridge` Rust bridge
+  (see the native addon section below).
+- **Consolidated `WAProto` layout.** Protocol bindings ship as the
+  consolidated `WAProto/index.js` / `WAProto/index.d.ts`. Deep imports of
+  the split `WAProto/<Msg>/<Msg>.js` paths from 7.3.2 no longer resolve.
+
+## Native addon (optional, `baileys-native`)
+
+This tree includes an optional native addon (`baileys-native`, a Rust
+crate under `native/`). It is **optional and off by default**: with no
+environment flags set, the library behaves as pure TypeScript, and a
+missing or failed addon never breaks installation.
+
+- Each native module is enabled only when its environment flag is set:
+  `BAILEYS_HYBRID_CODEC=1`, `BAILEYS_HYBRID_NOISE=1`,
+  `BAILEYS_HYBRID_PROTO=1`, `BAILEYS_HYBRID_SIGNAL=1`,
+  `BAILEYS_HYBRID_MEDIA=1`, `BAILEYS_HYBRID_APPSTATE=1`,
+  `BAILEYS_HYBRID_HISTORY=1`, `BAILEYS_HYBRID_COMPRESSION=1`.
+  (Codec/proto also accept minimum-bytes threshold flags; see
+  `src/Hybrid/bridge.ts`.)
+- Loading is soft with a silent pure-TypeScript fallback: the bridge
+  tries `native/index.node`, then
+  `native/prebuilds/<platform>-<arch>/index.node`, and falls back to the
+  TypeScript implementation if neither loads.
+- A prebuilt addon is committed for **linux-x64 only**
+  (`native/prebuilds/linux-x64/index.node`). On other platforms, the
+  postinstall step tries a local Rust build (10-minute timeout) when the
+  Rust sources and a `cargo` toolchain are present, and exits silently
+  with code 0 on any failure, so `yarn install` / `npm install` never
+  fails because of the addon. The Rust sources ship in the published
+  package, which is what makes that fallback build possible.
+
 ### Important Note
 
-This library was originally a project for **CS-2362 at Ashoka University** and is in no way affiliated with or endorsed by WhatsApp. Use at your own discretion. Do not spam people with this. We discourage any stalkerware, bulk or automated messaging usage. 
+This library was originally a project for **CS-2362 at Ashoka University** and is in no way affiliated with or endorsed by WhatsApp. Use at your own discretion. Do not spam people with this. We discourage any stalkerware, bulk or automated messaging usage.
 
 #### Liability and License Notice
-Baileys and its maintainers cannot be held liable for misuse of this application, as stated in the [MIT license](https://github.com/WhiskeySockets/Baileys/blob/master/LICENSE).
+Baileys and its maintainers cannot be held liable for misuse of this application, as stated in the [MIT license](https://github.com/Itsukichann/Baileys/blob/main/LICENSE).
+
+# Disclaimer
+This project is not affiliated, associated, authorized, endorsed by, or in any way officially connected with WhatsApp or any of its subsidiaries or its affiliates.
+The official WhatsApp website can be found at whatsapp.com. "WhatsApp" as well as related names, marks, emblems and images are registered trademarks of their respective owners.
+
 The maintainers of Baileys do not in any way condone the use of this application in practices that violate the Terms of Service of WhatsApp. The maintainers of this application call upon the personal responsibility of its users to use this application in a fair way, as it is intended to be used.
 ##
 
 - Baileys does not require Selenium or any other browser to be interface with WhatsApp Web, it does so directly using a **WebSocket**. 
-- Not running Selenium or Chromimum saves you like **half a gig** of ram :/ 
+- Not running Selenium or Chromium saves you like **half a gig** of ram :/ 
 - Baileys supports interacting with the multi-device & web versions of WhatsApp.
 - Thank you to [@pokearaujo](https://github.com/pokearaujo/multidevice) for writing his observations on the workings of WhatsApp Multi-Device. Also, thank you to [@Sigalor](https://github.com/sigalor/whatsapp-web-reveng) for writing his observations on the workings of WhatsApp Web and thanks to [@Rhymen](https://github.com/Rhymen/go-whatsapp/) for the __go__ implementation.
 
 > [!IMPORTANT]
 > The original repository had to be removed by the original author - we now continue development in this repository here.
 This is the only official repository and is maintained by the community.
-> **Join the Discord [here] (https://discord.gg/nqssuNjjSH)**
+> **Join the Discord [here] (https://discord.gg/WeJM5FP9GG)**
  
 ## Example
 
@@ -63,18 +112,24 @@ Use the edge version (no guarantee of stability, but latest fixes + features)
 yarn add github:Itsukichann/Baileys
 ```
 
+> [!NOTE]
+> Version 7.4.0 has not been published to npm yet. Until it is released,
+> install it from GitHub to try it before release.
+
 Then import your code using:
-```ts 
+```ts
 import makeWASocket from '@itsukichan/baileys'
 ```
 
 # Links
 
-- [Discord](https://discord.gg/nqssuNjjSH)
-- [Docs](https://guide.whiskeysockets.io/)
+- [Discord](https://discord.gg/WeJM5FP9GG)
+- [Docs](https://baileys.wiki/docs/intro/)
 
 # Index
 
+- [Breaking changes in 7.4.0](#breaking-changes-in-740)
+- [Native addon (optional)](#native-addon-optional-baileys-native)
 - [Connecting Account](#connecting-account)
     - [Connect with QR-CODE](#starting-socket-with-qr-code)
     - [Connect with Pairing Code](#starting-socket-with-pairing-code)
@@ -130,7 +185,7 @@ import makeWASocket from '@itsukichan/baileys'
         - [Status Mentions Message](#status-mentions-message) 
         - [Shop Message](#shop-message) 
         - [Collection Message](#collection-message) 
-    - [AI Icon Feature](ai-icon-feature) 
+    - [AI Icon Feature](#ai-icon-feature) 
     - [Sending with Link Preview](#sending-messages-with-link-previews)
     - [Media Messages](#media-messages)
         - [Gif Message](#gif-message)
@@ -217,12 +272,12 @@ WhatsApp provides a multi-device API that allows Baileys to be authenticated as 
 > **[Here](#example-to-start) is a simple example of event handling**
 
 > [!TIP]
-> **You can see all supported socket configs [here](https://baileys.whiskeysockets.io/types/SocketConfig.html) (Recommended)**
+> **You can see all supported socket configs in the [SocketConfig type alias](https://baileys.wiki/docs/api/type-aliases/SocketConfig/) (Recommended)**
 
 ### Starting socket with **QR-CODE**
 
 > [!TIP]
-> You can customize browser name if you connect with **QR-CODE**, with `Browser` constant, we have some browsers config, **see [here](https://baileys.whiskeysockets.io/types/BrowsersMap.html)**
+> You can customize browser name if you connect with **QR-CODE**, with `Browser` constant, we have some browsers config, **see the [BrowsersMap type alias](https://baileys.wiki/docs/api/type-aliases/BrowsersMap/)**
 
 ```ts
 import makeWASocket from '@itsukichan/baileys'
@@ -342,7 +397,7 @@ suki.ev.on('creds.update', saveCreds)
 They're all nicely typed up, so you shouldn't have any issues with an Intellisense editor like VS Code.
 
 > [!IMPORTANT]
-> **The events are [these](https://baileys.whiskeysockets.io/types/BaileysEventMap.html)**, it's important you see all events
+> **The events are in the [BaileysEventMap type alias](https://baileys.wiki/docs/api/type-aliases/BaileysEventMap/)**, it's important you see all events
 
 You can listen to these events like this:
 ```ts
@@ -362,7 +417,7 @@ import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@itsukich
 import { Boom } from '@hapi/boom'
 
 async function connectToWhatsApp () {
-    const { state, saveCreds } = await useMultiFileAuthState('./auth_info_baileys')
+    const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
     const suki = makeWASocket({
         // can provide additional config here
         auth: state,
@@ -454,7 +509,7 @@ suki.ev.on("messages.update", async ([chatUpdate]) => {
 
 ### Summary of Events on First Connection
 
-1. When you connect first time, `connection.update` will be fired requesting you to restart sock
+1. When you connect first time, `connection.update` will be fired requesting you to restart suki
 2. Then, history messages will be received in `messaging.history-set`
 
 ## Implementing a Data Store
@@ -516,8 +571,8 @@ The store also provides some simple functions such as `loadMessages` that utiliz
 ## Sending Messages
 
 - Send all types of messages with a single function
-    - **[Here](https://baileys.whiskeysockets.io/types/AnyMessageContent.html) you can see all message contents supported, like text message**
-    - **[Here](https://baileys.whiskeysockets.io/types/MiscMessageGenerationOptions.html) you can see all options supported, like quote message**
+    - **In the [AnyMessageContent type alias](https://baileys.wiki/docs/api/type-aliases/AnyMessageContent/) you can see all message contents supported, like text message**
+    - **In the [MiscMessageGenerationOptions type alias](https://baileys.wiki/docs/api/type-aliases/MiscMessageGenerationOptions/) you can see all options supported, like quote message**
 
     ```ts
     const jid: string
@@ -552,10 +607,10 @@ await suki.sendMessage(
 ```
 
 #### Forward Messages
-- You need to have message object, can be retrieved from [store](#implementing-a-data-store) or use a [message](https://baileys.whiskeysockets.io/types/WAMessage.html) object
+- You need to have message object, can be retrieved from [store](#implementing-a-data-store) or use a [message](https://baileys.wiki/docs/api/type-aliases/WAMessage/) object
 ```ts
 const msg = getMessageFromStore() // implement this on your end
-await suki.sendMessage(jid, { forward: msg, force: true or number }) // WA forward the message!
+await suki.sendMessage(jid, { forward: msg }) // WA forward the message!
 ```
 
 #### Location Message
@@ -589,8 +644,8 @@ await suki.sendMessage(
 const vcard = 'BEGIN:VCARD\n' // metadata of the contact card
             + 'VERSION:3.0\n' 
             + 'FN:Jeff Singh\n' // full name
-            + 'ORG:Ashoka Uni\n' // the organization of the contact
-            + 'TELtype=CELLtype=VOICEwaid=911234567890:+91 12345 67890\n' // WhatsApp ID + phone number
+            + 'ORG:Ashoka Uni;\n' // the organization of the contact
+            + 'TEL;type=CELL;type=VOICE;waid=911234567890:+91 12345 67890\n' // WhatsApp ID + phone number
             + 'END:VCARD'
 
 await suki.sendMessage(
@@ -605,7 +660,7 @@ await suki.sendMessage(
 ```
 
 #### Reaction Message
-- You need to pass the key of message, you can retrieve from [store](#implementing-a-data-store) or use a [key](https://baileys.whiskeysockets.io/types/WAMessageKey.html) object
+- You need to pass the key of message, you can retrieve from [store](#implementing-a-data-store) or use a [key](https://baileys.wiki/docs/api/type-aliases/WAMessageKey/) object
 ```ts
 await suki.sendMessage(
     jid,
@@ -619,7 +674,7 @@ await suki.sendMessage(
 ```
 
 #### Pin Message
-- You need to pass the key of message, you can retrieve from [store](#implementing-a-data-store) or use a [key](https://baileys.whiskeysockets.io/types/WAMessageKey.html) object
+- You need to pass the key of message, you can retrieve from [store](#implementing-a-data-store) or use a [key](https://baileys.wiki/docs/api/type-aliases/WAMessageKey/) object
 
 - Time can be:
 
@@ -1869,7 +1924,7 @@ await suki.sendMessage(
 Sending media (video, stickers, images) is easier & more efficient than ever.
 
 > [!NOTE]
-> In media messages, you can pass `{ stream: Stream }` or `{ url: Url }` or `Buffer` directly, you can see more [here](https://baileys.whiskeysockets.io/types/WAMediaUpload.html)
+> In media messages, you can pass `{ stream: Stream }` or `{ url: Url }` or `Buffer` directly, you can see more in the [WAMediaUpload type alias](https://baileys.wiki/docs/api/type-aliases/WAMediaUpload/)
 
 - When specifying a media url, Baileys never loads the entire buffer into memory it even encrypts the media as a readable stream.
 
@@ -1905,16 +1960,16 @@ await suki.sendMessage(
 #### Video Ptv Message
 ```ts
 await suki.sendMessage(
-    id, 
-    { 
+    id,
+    {
         video: {
             url: './Media/ma_gif.mp4'
         },
-        ptv: true	    
+        caption: 'hello word',
+	    ptv: false // if set to true, will send as a `video note`
     }
 )
 ```
-
 #### Audio Message
 - To audio message work in all devices you need to convert with some tool like `ffmpeg` with this flags:
     ```bash
@@ -2072,7 +2127,7 @@ await suki.rejectCall(callId, callFrom)
 ## Send States in Chat
 
 ### Reading Messages
-- A set of message [keys](https://baileys.whiskeysockets.io/types/WAMessageKey.html) must be explicitly marked read now.
+- A set of message [keys](https://baileys.wiki/docs/api/type-aliases/WAMessageKey/) must be explicitly marked read now.
 - You cannot mark an entire 'chat' read as it were with Baileys Web.
 This means you have to keep track of unread messages.
 
@@ -2087,7 +2142,7 @@ On a `WAMessage`, the `messageID` can be accessed using ```messageID = message.k
 
 ### Update Presence
 
-- ``` presence ``` can be one of [these](https://baileys.whiskeysockets.io/types/WAPresence.html)
+- ``` presence ``` can be one of [these](https://baileys.wiki/docs/api/type-aliases/WAPresence/)
 - The presence expires after about 10 seconds.
 - This lets the person/group with `jid` know whether you're online, offline, typing etc. 
 
@@ -2254,12 +2309,15 @@ const status = await suki.fetchStatus(jid)
 console.log('status: ' + status)
 ```
 
-### Fetch Profile Picture
-- To get the display picture of some person, group and channel
+### Fetch Profile Picture (groups too)
+- To get the display picture of some person/group
 ```ts
 // for low res picture
 const ppUrl = await suki.profilePictureUrl(jid)
 console.log(ppUrl)
+
+// for high res picture
+const ppUrl = await suki.profilePictureUrl(jid, 'image')
 ```
 
 ### Fetch Bussines Profile (such as description or category)
@@ -2291,7 +2349,7 @@ await suki.updateProfileName('My name')
 - To change your display picture or a group's
 
 > [!NOTE]
-> Like media messages, you can pass `{ stream: Stream }` or `{ url: Url }` or `Buffer` directly, you can see more [here](https://baileys.whiskeysockets.io/types/WAMediaUpload.html)
+> Like media messages, you can pass `{ stream: Stream }` or `{ url: Url }` or `Buffer` directly, you can see more in the [WAMediaUpload type alias](https://baileys.wiki/docs/api/type-aliases/WAMediaUpload/)
 
 ```ts
 await suki.updateProfilePicture(jid, { url: './new-profile-picture.jpeg' })
@@ -2503,8 +2561,8 @@ await suki.sendMessage(
     }
 )
 ```
-- Message body can be a `extendedTextMessage` or `imageMessage` or `videoMessage` or `voiceMessage`, see [here](https://baileys.whiskeysockets.io/types/AnyRegularMessageContent.html)
-- You can add `backgroundColor` and other options in the message options, see [here](https://baileys.whiskeysockets.io/types/MiscMessageGenerationOptions.html)
+- Message body can be a `extendedTextMessage` or `imageMessage` or `videoMessage` or `voiceMessage`, see [here](https://baileys.wiki/docs/api/type-aliases/AnyRegularMessageContent/)
+- You can add `backgroundColor` and other options in the message options, see [here](https://baileys.wiki/docs/api/type-aliases/MiscMessageGenerationOptions/)
 - `broadcast: true` enables broadcast mode
 - `statusJidList`: a list of people that you can get which you need to provide, which are the people who will get this status message.
 
@@ -2587,5 +2645,26 @@ suki.ws.on('CB:edge_routing,id:abcd', (node: BinaryNode) => { })
 suki.ws.on('CB:edge_routing,id:abcd,routing_info', (node: BinaryNode) => { })
 ```
 
-> [!NOTE]
-> Also, this repo is now licenced under GPL 3 since it uses [libsignal-node](https://git.questbook.io/backend/service-coderunner/-/merge_requests/1)
+# License
+Copyright (c) 2026 Itsukichann
+
+Licensed under the MIT License:
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Thus, the maintainers of the project can't be held liable for any potential misuse of this project.

@@ -1,0 +1,57 @@
+[package]
+name = "baileys-native"
+version = "0.1.0"
+edition = "2021"
+description = "Native core for the Baileys TS+Rust hybrid (Task 1 skeleton: ConnectionCore lifecycle)"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+napi = { version = "2", default-features = false, features = ["napi8"] }
+napi-derive = "2"
+# R-2 (Noise): established crates for the primitives — no hand-rolled crypto.
+aes-gcm = "0.10"
+# R-5 (media): the AES block cipher for AES-256-CBC. CBC chaining +
+# PKCS7 are mode glue in media.rs (the `cbc` crate's padded-vec API is
+# one-shot only and its block-mode API buys nothing over the glue —
+# evaluated in the Phase 6 log entry). Pinned exactly like wacore.
+aes = "=0.8.4"
+sha2 = "0.10"
+hmac = "0.12"
+hkdf = "0.12"
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+curve25519-dalek = "4"
+# R-4 (Signal): wacore-libsignal is the design's adopted Signal path
+# (whatsapp-rust workspace, MIT; wire-interop with Baileys' JS libsignal
+# proven by spike before adoption — see IMPLEMENTATION_LOG.md Phase 5).
+# The official signalapp libsignal is rejected by the design (AGPL-3.0).
+# legacy-session-interop models the exact v1 SessionRecord layout that
+# Baileys' JS libsignal persists, which is what makes state import /
+# export batches possible without a format translation of our own.
+wacore-libsignal = { version = "=0.7.0", features = ["legacy-session-interop"] }
+futures = "0.3"
+async-trait = "0.1"
+rand = "0.10"
+# R-6 (history sync): streaming zlib inflate. flate2 (rust-lang,
+# MIT OR Apache-2.0, default miniz_oxide pure-Rust backend — no C
+# toolchain dependency) is the established Rust zlib binding; writing
+# an inflate by hand would be exactly the hand-rolled-primitive risk
+# the design forbids. Resolved version is pinned by Cargo.lock.
+flate2 = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+bytes = "1"
+
+[build-dependencies]
+napi-build = "2"
+
+# Design §10.5: LTO + codegen-units=1 adopted; panic stays "unwind" —
+# Task 1 depends on catching panics at every entry point, so
+# panic="abort" is forbidden here.
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "unwind"
