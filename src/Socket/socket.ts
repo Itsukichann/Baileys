@@ -236,6 +236,7 @@ export const makeSocket = (config: SocketConfig) => {
 							})
 					)
 				}
+
 				pendingCloseRejecters.add(onErr)
 
 				ws.on(`TAG:${msgId}`, onRecv)

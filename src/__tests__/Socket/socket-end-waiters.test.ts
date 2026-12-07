@@ -1,6 +1,5 @@
 import { jest } from '@jest/globals'
 import { AbstractSocketClient } from '../../Socket/Client/types'
-import type { BinaryNode } from '../../WABinary'
 
 /** Controllable fake: starts NOT open, so the waiter must actually wait. */
 class ControllableFake extends AbstractSocketClient {
@@ -48,7 +47,7 @@ jest.unstable_mockModule('../../Utils/noise-handler', () => ({
 		encrypt: (data: Uint8Array) => data,
 		processHandshake: async () => new Uint8Array(),
 		finishInit: async () => {},
-		decodeFrame: async (_data: Uint8Array, _onFrame: (frame: BinaryNode) => void) => {}
+		decodeFrame: async () => {}
 	})
 }))
 
