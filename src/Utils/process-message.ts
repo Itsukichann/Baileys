@@ -33,6 +33,7 @@ import {
 import { aesDecryptGCM, hmacSign } from './crypto'
 import { getKeyAuthor, toNumber } from './generics'
 import { downloadAndProcessHistorySyncNotification } from './history'
+import { decodeLIDMigrationMappingSyncPayload } from './lid-migration-payload'
 import { makeLockManager } from './lock-manager'
 import type { ILogger } from './logger'
 import { buildMergedTcTokenIndexWrite, resolveTcTokenJid } from './tc-token-utils'
@@ -756,8 +757,13 @@ const processMessage = async (
 					break
 				case proto.Message.ProtocolMessage.Type.LID_MIGRATION_MAPPING_SYNC:
 					const encodedPayload = protocolMsg.lidMigrationMappingSyncMessage?.encodedMappingPayload!
-					const { pnToLidMappings, chatDbMigrationTimestamp } =
-						proto.LIDMigrationMappingSyncPayload.decode(encodedPayload)
+					const decoded = decodeLIDMigrationMappingSyncPayload(encodedPayload)
+					if (!decoded) {
+						logger?.debug('ignoring undecodable lid migration mapping sync payload')
+						break
+					}
+
+					const { pnToLidMappings, chatDbMigrationTimestamp } = decoded
 					logger?.debug(
 						{ pnToLidMappings, chatDbMigrationTimestamp },
 						'got lid mappings and chat db migration timestamp'
