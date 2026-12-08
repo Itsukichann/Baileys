@@ -29,7 +29,7 @@ import makeWASocket, {
   Contact,
   proto,
   useMultiFileAuthState,
-} from '@whiskeysockets/baileys'
+} from '@itsukichan/baileys'
 
 const messages = new Map<string, WAMessage>()
 const chats = new Map<string, Chat>()
@@ -127,7 +127,7 @@ suki.ev.process(async (events) => {
 
 ```typescript
 import Database from 'better-sqlite3'
-import { WAMessageKey, proto } from '@whiskeysockets/baileys'
+import { WAMessageKey, proto } from '@itsukichan/baileys'
 
 const db = new Database('./baileys.db')
 
@@ -178,7 +178,7 @@ suki.ev.on('messages.upsert', ({ messages }) => {
 
 ```typescript
 import { createClient } from 'redis'
-import { WAMessageKey, proto } from '@whiskeysockets/baileys'
+import { WAMessageKey, proto } from '@itsukichan/baileys'
 
 const redis = createClient()
 await redis.connect()

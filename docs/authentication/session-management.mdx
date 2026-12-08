@@ -14,7 +14,7 @@ By default, Baileys holds your authentication credentials only in memory. When y
 `useMultiFileAuthState` is the built-in utility for file-based session persistence. It stores credentials and Signal session keys as JSON files inside a folder you specify. Calling the returned `saveCreds` function whenever credentials change keeps the files up to date.
 
 ```typescript
-import makeWASocket, { useMultiFileAuthState } from '@whiskeysockets/baileys'
+import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
@@ -62,7 +62,7 @@ In production, every message triggers Signal key lookups that hit disk. Wrapping
 import makeWASocket, {
   useMultiFileAuthState,
   makeCacheableSignalKeyStore,
-} from '@whiskeysockets/baileys'
+} from '@itsukichan/baileys'
 import P from 'pino'
 
 const logger = P({ level: 'silent' })
@@ -89,7 +89,7 @@ import makeWASocket, {
   DisconnectReason,
   useMultiFileAuthState,
   makeCacheableSignalKeyStore,
-} from '@whiskeysockets/baileys'
+} from '@itsukichan/baileys'
 import { Boom } from '@hapi/boom'
 import P from 'pino'
 
@@ -151,7 +151,7 @@ Before 7.2.0, stream errors without a `code` and without a `<conflict>` child we
 The `useMultiFileAuthState` implementation serializes credentials using `BufferJSON`, a Baileys utility that correctly handles `Buffer` and `Uint8Array` values during `JSON.stringify` / `JSON.parse`. If you build a custom store and serialize auth data to JSON yourself, use `BufferJSON.replacer` when stringifying and `BufferJSON.reviver` when parsing to avoid data corruption.
 
 ```typescript
-import { BufferJSON } from '@whiskeysockets/baileys'
+import { BufferJSON } from '@itsukichan/baileys'
 
 // Writing
 const serialized = JSON.stringify(creds, BufferJSON.replacer)

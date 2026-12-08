@@ -27,7 +27,7 @@ suki.ev.on('messaging-history.set', ({
 By default, Baileys connects with a Chrome browser profile, which limits how much history WhatsApp returns on the initial sync. To get full history, use the macOS desktop browser preset and set `syncFullHistory`:
 
 ```ts
-import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
+import makeWASocket, { Browsers } from '@itsukichan/baileys'
 
 const suki = makeWASocket({
   browser: Browsers.macOS('Desktop'),

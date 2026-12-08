@@ -15,7 +15,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
     The key is to check `DisconnectReason.loggedOut` before retrying. A `401` status code means the user actively logged out and reconnecting will not help — you need a fresh QR code. Any other error is safe to retry:
 
     ```typescript
-    import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeysockets/baileys'
+    import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@itsukichan/baileys'
     import { Boom } from '@hapi/boom'
 
     async function connectToWhatsApp () {
@@ -81,7 +81,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
 
     ```typescript
     import NodeCache from '@cacheable/node-cache'
-    import { CacheStore } from '@whiskeysockets/baileys'
+    import { CacheStore } from '@itsukichan/baileys'
 
     const msgRetryCounterCache = new NodeCache() as CacheStore
 
@@ -99,7 +99,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
     2. The `getAggregateVotesInPollMessage` utility
 
     ```typescript
-    import { getAggregateVotesInPollMessage } from '@whiskeysockets/baileys'
+    import { getAggregateVotesInPollMessage } from '@itsukichan/baileys'
 
     suki.ev.on('messages.update', async event => {
         for(const { key, update } of event) {
@@ -227,7 +227,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
 
     ```typescript
     import { createWriteStream } from 'fs'
-    import { downloadMediaMessage, getContentType } from '@whiskeysockets/baileys'
+    import { downloadMediaMessage, getContentType } from '@itsukichan/baileys'
 
     suki.ev.on('messages.upsert', async ({ messages }) => {
         for (const m of messages) {
@@ -261,7 +261,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
 When you cannot identify the root cause from the symptoms alone, enable `debug`-level logging to see every raw WebSocket frame that Baileys sends and receives:
 
 ```typescript
-import makeWASocket from '@whiskeysockets/baileys'
+import makeWASocket from '@itsukichan/baileys'
 import P from 'pino'
 
 const suki = makeWASocket({

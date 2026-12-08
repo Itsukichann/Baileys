@@ -14,7 +14,7 @@ This guide walks you through creating a minimal Baileys application that connect
 The steps below build up to this complete working script. You can use it as a starting point for your own project.
 
 ```typescript
-import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeysockets/baileys'
+import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@itsukichan/baileys'
 import { Boom } from '@hapi/boom'
 import qrcode from 'qrcode-terminal'
 
@@ -71,11 +71,11 @@ connectToWhatsApp()
     <CodeGroup>
 
     ```bash npm
-    npm install @whiskeysockets/baileys @hapi/boom
+    npm install @itsukichan/baileys @hapi/boom
     ```
 
     ```bash yarn
-    yarn add @whiskeysockets/baileys @hapi/boom
+    yarn add @itsukichan/baileys @hapi/boom
     ```
 
     </CodeGroup>
@@ -87,7 +87,7 @@ connectToWhatsApp()
     Baileys requires an auth state object to manage your session credentials and Signal Protocol keys. The built-in `useMultiFileAuthState` utility saves everything to a local folder.
 
     ```typescript
-    import makeWASocket, { useMultiFileAuthState } from '@whiskeysockets/baileys'
+    import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
 
     const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
     ```
@@ -123,7 +123,7 @@ connectToWhatsApp()
     Listen to `connection.update` to react when the connection opens, closes, or encounters an error. The reconnect logic below restarts the socket automatically — unless you were explicitly logged out.
 
     ```typescript
-    import { DisconnectReason } from '@whiskeysockets/baileys'
+    import { DisconnectReason } from '@itsukichan/baileys'
     import { Boom } from '@hapi/boom'
 
     suki.ev.on('connection.update', (update) => {

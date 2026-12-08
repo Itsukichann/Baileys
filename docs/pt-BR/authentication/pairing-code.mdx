@@ -16,7 +16,7 @@ A autenticação por código de pareamento permite vincular o Baileys ao WhatsAp
     Crie o socket sem renderizar QR code. Você pode simplesmente ignorar o campo `qr` em `connection.update` ao usar códigos de pareamento.
 
     ```typescript
-    import makeWASocket from '@whiskeysockets/baileys'
+    import makeWASocket from '@itsukichan/baileys'
 
     const suki = makeWASocket({})
     ```
@@ -76,7 +76,7 @@ const code = await suki.requestPairingCode('555-123-4567')
 O exemplo a seguir usa `readline` para pedir o número em tempo de execução:
 
 ```typescript
-import makeWASocket, { useMultiFileAuthState } from '@whiskeysockets/baileys'
+import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
 import readline from 'readline'
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
