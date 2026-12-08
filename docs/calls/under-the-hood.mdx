@@ -17,11 +17,11 @@ This page is for library authors and anyone debugging the package. You do not ne
 
 Nodes cross between TypeScript and WASM as WhatsApp binary-encoded bytes. Everything the engine reports back, such as rosters, waiting rooms and video frames, is a plain object with jids as strings.
 
-The host is internal; `createCallManager(sock)` builds it for you. The one piece you can replace is the relay dialer.
+The host is internal; `createCallManager(suki)` builds it for you. The one piece you can replace is the relay dialer.
 
 ## The call stanza hook
 
-Baileys 7.2 adds `sock.setCallStanzaHandler(handler)`. It lets a calling plugin see every `<call>` stanza and take over its ack.
+Baileys 7.2 adds `suki.setCallStanzaHandler(handler)`. It lets a calling plugin see every `<call>` stanza and take over its ack.
 
 Some call stanzas need a typed ack, or an ack sent early, before slow work such as a group call's key fan-out. Baileys' generic ack is wrong for those, so the engine sends its own.
 
@@ -33,8 +33,8 @@ const handler: CallStanzaHandler = async node => {
 	return { ack: ownsAck ? 'handled' : 'baileys' }
 }
 
-sock.setCallStanzaHandler(handler)
-// later: sock.setCallStanzaHandler(undefined)
+suki.setCallStanzaHandler(handler)
+// later: suki.setCallStanzaHandler(undefined)
 ```
 
 The contract:
@@ -58,10 +58,10 @@ The package has two dialers:
 import { createBrowserDatachannelDialer, createCallManager, createNodeDatachannelDialer } from 'baileys-voip'
 
 // Node, the default: node-datachannel (libdatachannel)
-createCallManager(sock, { dialRelay: createNodeDatachannelDialer({ timeoutMs: 10_000 }) })
+createCallManager(suki, { dialRelay: createNodeDatachannelDialer({ timeoutMs: 10_000 }) })
 
 // Browsers: the native RTCPeerConnection
-createCallManager(sock, { dialRelay: createBrowserDatachannelDialer() })
+createCallManager(suki, { dialRelay: createBrowserDatachannelDialer() })
 ```
 
 `timeoutMs` is how long the dialer waits for the channel to open; it defaults to 10 seconds. The Node dialer loads `node-datachannel` the first time a call needs a relay. If it is not installed, the dialer fails with an error that says to install it.

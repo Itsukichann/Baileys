@@ -13,7 +13,7 @@ The first step when building custom functionality is to see what WhatsApp is act
 import makeWASocket from '@whiskeysockets/baileys'
 import P from 'pino'
 
-const sock = makeWASocket({
+const suki = makeWASocket({
     logger: P({ level: 'debug' }),
 })
 ```
@@ -74,27 +74,27 @@ import type { BinaryNode } from '@whiskeysockets/baileys'
 
 ## Register WebSocket callbacks
 
-Once you have identified the frame you want to handle in the debug output, register a callback using `sock.ws.on`. The event name uses a `CB:` prefix followed by a filter expression that Baileys evaluates against each incoming node.
+Once you have identified the frame you want to handle in the debug output, register a callback using `suki.ws.on`. The event name uses a `CB:` prefix followed by a filter expression that Baileys evaluates against each incoming node.
 
 ### Match by tag
 
 ```typescript
 // for any message with tag 'edge_routing'
-sock.ws.on('CB:edge_routing', (node: BinaryNode) => { })
+suki.ws.on('CB:edge_routing', (node: BinaryNode) => { })
 ```
 
 ### Match by tag and attribute value
 
 ```typescript
 // for any message with tag 'edge_routing' and id attribute = abcd
-sock.ws.on('CB:edge_routing,id:abcd', (node: BinaryNode) => { })
+suki.ws.on('CB:edge_routing,id:abcd', (node: BinaryNode) => { })
 ```
 
 ### Match by tag, attribute value, and content node tag
 
 ```typescript
 // for any message with tag 'edge_routing', id attribute = abcd & first content node routing_info
-sock.ws.on('CB:edge_routing,id:abcd,routing_info', (node: BinaryNode) => { })
+suki.ws.on('CB:edge_routing,id:abcd,routing_info', (node: BinaryNode) => { })
 ```
 
 The filter syntax breaks down as:
@@ -111,11 +111,11 @@ All three callbacks receive the full `BinaryNode` object, so you can inspect `no
 import makeWASocket, { type BinaryNode } from '@whiskeysockets/baileys'
 import P from 'pino'
 
-const sock = makeWASocket({
+const suki = makeWASocket({
     logger: P({ level: 'debug' }),
 })
 
-sock.ws.on('CB:edge_routing', (node: BinaryNode) => {
+suki.ws.on('CB:edge_routing', (node: BinaryNode) => {
     // node.tag === 'edge_routing'
     // node.attrs contains key-value metadata
     // node.content is an array of child BinaryNodes or a Buffer
@@ -126,10 +126,10 @@ sock.ws.on('CB:edge_routing', (node: BinaryNode) => {
 ## Understanding the event flow
 
 <Tip>
-  Baileys routes incoming frames through internal handlers that convert raw binary nodes into typed `sock.ev` events like `messages.upsert` and `connection.update`. Your `CB:` callbacks run before those handlers, giving you access to protocol messages that Baileys does not yet surface as high-level events.
+  Baileys routes incoming frames through internal handlers that convert raw binary nodes into typed `suki.ev` events like `messages.upsert` and `connection.update`. Your `CB:` callbacks run before those handlers, giving you access to protocol messages that Baileys does not yet surface as high-level events.
 </Tip>
 
-When a frame arrives, Baileys decodes the binary payload, runs it through the registered `CB:` callbacks, and then — for frames it recognizes — emits the corresponding high-level event on `sock.ev`. Your custom callbacks run at the raw frame layer, before the high-level event is emitted, which means you can handle protocol messages that Baileys does not yet surface as events.
+When a frame arrives, Baileys decodes the binary payload, runs it through the registered `CB:` callbacks, and then — for frames it recognizes — emits the corresponding high-level event on `suki.ev`. Your custom callbacks run at the raw frame layer, before the high-level event is emitted, which means you can handle protocol messages that Baileys does not yet surface as events.
 
 ## Advanced protocol work
 

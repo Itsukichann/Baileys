@@ -47,12 +47,12 @@ const hash = createHash('sha256').update(media).digest('base64url')
 const directPath = '/media/example'
 
 describe('publishing newsletter messages', () => {
-	let sock: ReturnType<typeof makeMessagesRecvSocket>
+	let suki: ReturnType<typeof makeMessagesRecvSocket>
 	let fetchUpload: jest.SpiedFunction<typeof fetch>
 	let originalBunDescriptor: PropertyDescriptor | undefined
 
 	const acknowledge = (node: BinaryNode, attrs: BinaryNode['attrs'] = {}) => {
-		sock.ws.emit('CB:ack,class:message', {
+		suki.ws.emit('CB:ack,class:message', {
 			tag: 'ack',
 			attrs: { from: node.attrs.to!, id: node.attrs.id!, class: 'message', ...attrs }
 		})
@@ -67,7 +67,7 @@ describe('publishing newsletter messages', () => {
 			return Response.json({ direct_path: directPath, handle: 'upload-handle' })
 		})
 		sendNode.mockImplementation(async node => acknowledge(node))
-		sock = makeMessagesRecvSocket({ ...DEFAULT_CONNECTION_CONFIG, emitOwnEvents: false })
+		suki = makeMessagesRecvSocket({ ...DEFAULT_CONNECTION_CONFIG, emitOwnEvents: false })
 	})
 
 	afterEach(() => {
@@ -95,7 +95,7 @@ describe('publishing newsletter messages', () => {
 		['document', { document: media, mimetype: 'application/pdf' }, 'documentMessage'],
 		['sticker', { sticker: media }, 'stickerMessage']
 	])('publishes %s with the handle from its raw upload', async (type, content, key) => {
-		const sent = await sock.sendMessage(channel, content, { messageId: 'newsletter-id' })
+		const sent = await suki.sendMessage(channel, content, { messageId: 'newsletter-id' })
 		expect(sent?.message?.[key]).toMatchObject({ directPath })
 		expect(fetchUpload).toHaveBeenCalledTimes(1)
 		// WA Web uploads channel documents to the regular document path (WAWebMmsMediaTypes).
@@ -128,7 +128,7 @@ describe('publishing newsletter messages', () => {
 			{ tag: 'meta', attrs: { polltype: 'creation', contenttype: 'text' } }
 		]
 	])('publishes %s with the expected metadata', async (type, content, meta) => {
-		const sent = await sock.sendMessage(channel, content, { messageId: 'newsletter-id' })
+		const sent = await suki.sendMessage(channel, content, { messageId: 'newsletter-id' })
 		expect(fetchUpload).not.toHaveBeenCalled()
 		expect(sendNode.mock.calls).toEqual([
 			[
@@ -145,7 +145,7 @@ describe('publishing newsletter messages', () => {
 	})
 
 	it('marks a subscriber-only text post', async () => {
-		const sent = await sock.sendMessage(
+		const sent = await suki.sendMessage(
 			channel,
 			{ text: 'Subscriber update' },
 			{ messageId: 'newsletter-id', newsletterSubscriberOnly: true }
@@ -166,7 +166,7 @@ describe('publishing newsletter messages', () => {
 
 	it('edits a text post using the original client ID when the server ID is absent', async () => {
 		const edit = { remoteJid: channel, id: 'original-id', fromMe: true }
-		await sock.sendMessage(channel, { text: 'Edited channel update', edit }, { messageId: 'edit-id' })
+		await suki.sendMessage(channel, { text: 'Edited channel update', edit }, { messageId: 'edit-id' })
 
 		expect(fetchUpload).not.toHaveBeenCalled()
 		expect(sendNode.mock.calls).toEqual([
@@ -188,7 +188,7 @@ describe('publishing newsletter messages', () => {
 
 	it('edits an image post with media plaintext and no publish handle', async () => {
 		const edit = { remoteJid: channel, id: 'original-id', server_id: '123', fromMe: true }
-		const sent = await sock.sendMessage(
+		const sent = await suki.sendMessage(
 			channel,
 			{ image: media, caption: 'Edited caption', edit },
 			{ messageId: 'edit-id' }
@@ -215,7 +215,7 @@ describe('publishing newsletter messages', () => {
 	it('uses URL media plaintext and subscriber-only metadata for an edited link preview', async () => {
 		const url = 'https://example.test/update'
 		const edit = { remoteJid: channel, id: 'original-id', fromMe: true }
-		const sent = await sock.sendMessage(
+		const sent = await suki.sendMessage(
 			channel,
 			{ text: url, linkPreview: { 'canonical-url': url, 'matched-text': url, title: 'Edited update' }, edit },
 			{ newsletterSubscriberOnly: true }
@@ -239,11 +239,11 @@ describe('publishing newsletter messages', () => {
 		['text', { text: 'Channel update' }],
 		['media', { image: media }]
 	])('deletes a %s post using text type and empty plaintext', async (_type, content) => {
-		const original = await sock.sendMessage(channel, content, { messageId: 'original-id' })
+		const original = await suki.sendMessage(channel, content, { messageId: 'original-id' })
 		const target = { ...original!.key, server_id: '123' }
 		fetchUpload.mockClear()
 		sendNode.mockClear()
-		await sock.sendMessage(channel, { delete: target }, { messageId: 'delete-id' })
+		await suki.sendMessage(channel, { delete: target }, { messageId: 'delete-id' })
 
 		expect(fetchUpload).not.toHaveBeenCalled()
 		expect(sendNode.mock.calls).toEqual([
@@ -259,7 +259,7 @@ describe('publishing newsletter messages', () => {
 
 	it('preserves subscriber-only metadata on a revoke', async () => {
 		const target = { remoteJid: channel, id: 'original-id', server_id: '123', fromMe: true }
-		await sock.sendMessage(channel, { delete: target }, { newsletterSubscriberOnly: true })
+		await suki.sendMessage(channel, { delete: target }, { newsletterSubscriberOnly: true })
 
 		expect(sendNode).toHaveBeenCalledWith({
 			tag: 'message',
@@ -276,7 +276,7 @@ describe('publishing newsletter messages', () => {
 		target => ({ delete: target })
 	])('requires the client ID before uploading or sending a channel mutation', async makeContent => {
 		await expect(
-			sock.sendMessage(channel, makeContent({ remoteJid: channel, server_id: '123' }))
+			suki.sendMessage(channel, makeContent({ remoteJid: channel, server_id: '123' }))
 		).rejects.toMatchObject({
 			output: { statusCode: 400 }
 		})
@@ -292,18 +292,18 @@ describe('publishing newsletter messages', () => {
 		async (_op, makeContent) => {
 			const target = { id: 'original-id', server_id: '123' }
 			await expect(
-				sock.sendMessage(channel, makeContent({ ...target, remoteJid: '9876543210@newsletter' }))
+				suki.sendMessage(channel, makeContent({ ...target, remoteJid: '9876543210@newsletter' }))
 			).rejects.toMatchObject({ output: { statusCode: 400 } })
 			expect(fetchUpload).not.toHaveBeenCalled()
 			expect(sendNode).not.toHaveBeenCalled()
 
-			await expect(sock.sendMessage(channel, makeContent(target))).resolves.toBeDefined()
+			await expect(suki.sendMessage(channel, makeContent(target))).resolves.toBeDefined()
 		}
 	)
 
 	it.each([undefined, ''])('rejects a channel revoke with server_id %p before sending', async serverId => {
 		const target = { remoteJid: channel, id: 'original-id', server_id: serverId, fromMe: true }
-		await expect(sock.sendMessage(channel, { delete: target })).rejects.toMatchObject({
+		await expect(suki.sendMessage(channel, { delete: target })).rejects.toMatchObject({
 			message: expect.stringContaining('Wait for the ACK or use the key from messages.update.'),
 			output: { statusCode: 400 }
 		})
@@ -312,19 +312,19 @@ describe('publishing newsletter messages', () => {
 
 	it('uses the publish ACK to update the post and delete it with the original sent key', async () => {
 		const onUpdate = jest.fn()
-		sock.ev.on('messages.update', onUpdate)
+		suki.ev.on('messages.update', onUpdate)
 
 		sendNode.mockImplementationOnce(async () => {})
-		const sent = await sock.sendMessage(channel, { text: 'Channel update' }, { messageId: 'post-id' })
+		const sent = await suki.sendMessage(channel, { text: 'Channel update' }, { messageId: 'post-id' })
 		sendNode.mockClear()
 		const key = sent!.key
 		expect(key.server_id).toBeUndefined()
-		await expect(sock.sendMessage(channel, { delete: key })).rejects.toMatchObject({
+		await expect(suki.sendMessage(channel, { delete: key })).rejects.toMatchObject({
 			output: { statusCode: 400 }
 		})
 		expect(sendNode).not.toHaveBeenCalled()
 
-		sock.ws.emit('CB:ack,class:message', {
+		suki.ws.emit('CB:ack,class:message', {
 			tag: 'ack',
 			attrs: { from: channel, class: 'message', id: 'post-id', server_id: '123', t: '1700000000' }
 		})
@@ -333,10 +333,10 @@ describe('publishing newsletter messages', () => {
 		])
 		expect(key.server_id).toBeUndefined()
 
-		await expect(sock.sendMessage('9876543210@newsletter', { delete: key })).rejects.toMatchObject({
+		await expect(suki.sendMessage('9876543210@newsletter', { delete: key })).rejects.toMatchObject({
 			output: { statusCode: 400 }
 		})
-		await expect(sock.sendMessage(channel, { delete: key })).resolves.toBeDefined()
+		await expect(suki.sendMessage(channel, { delete: key })).resolves.toBeDefined()
 		expect(sendNode).toHaveBeenCalledWith({
 			tag: 'message',
 			attrs: { to: channel, id: 'post-id', type: 'text', edit: '8' },
@@ -346,14 +346,14 @@ describe('publishing newsletter messages', () => {
 
 	it('includes the server ID in the returned post when the ACK arrives during the send', async () => {
 		sendNode.mockImplementationOnce(async node => {
-			sock.ws.emit('CB:ack,class:message', {
+			suki.ws.emit('CB:ack,class:message', {
 				tag: 'ack',
 				attrs: { from: channel, class: 'message', id: node.attrs.id!, server_id: '123', t: '1700000000' }
 			})
 		})
 
 		await expect(
-			sock.sendMessage(channel, { text: 'Channel update' }, { messageId: 'post-id' })
+			suki.sendMessage(channel, { text: 'Channel update' }, { messageId: 'post-id' })
 		).resolves.toMatchObject({
 			key: { remoteJid: channel, id: 'post-id', fromMe: true, server_id: '123' },
 			status: WAMessageStatus.SERVER_ACK
@@ -363,14 +363,14 @@ describe('publishing newsletter messages', () => {
 	it('does not return an earlier publish ACK when reusing a client message ID', async () => {
 		const options = { messageId: 'post-id' }
 		sendNode.mockImplementationOnce(async node => acknowledge(node, { server_id: '123' }))
-		const first = await sock.sendMessage(channel, { text: 'First post' }, options)
+		const first = await suki.sendMessage(channel, { text: 'First post' }, options)
 		expect(first?.key.server_id).toBe('123')
 
 		sendNode.mockImplementationOnce(async () => {})
-		const second = await sock.sendMessage(channel, { text: 'Second post' }, options)
+		const second = await suki.sendMessage(channel, { text: 'Second post' }, options)
 		expect(second?.key.server_id).toBeUndefined()
 		expect(second?.status).toBe(WAMessageStatus.PENDING)
-		await expect(sock.sendMessage(channel, { delete: second!.key })).rejects.toMatchObject({
+		await expect(suki.sendMessage(channel, { delete: second!.key })).rejects.toMatchObject({
 			output: { statusCode: 400 }
 		})
 	})
@@ -380,7 +380,7 @@ describe('publishing newsletter messages', () => {
 		['revoke', '8', target => ({ delete: target })]
 	])('reports a rejected channel %s without failing the original post', async (_operation, edit, makeContent) => {
 		const onUpdate = jest.fn()
-		sock.ev.on('messages.update', onUpdate)
+		suki.ev.on('messages.update', onUpdate)
 		const target = { remoteJid: channel, id: 'original-id', server_id: '123', fromMe: true }
 		const attrs = { from: channel, class: 'message', id: target.id, error: '403' }
 		sendNode.mockImplementationOnce(async node => {
@@ -388,13 +388,13 @@ describe('publishing newsletter messages', () => {
 			acknowledge(node, { error: '403' })
 		})
 
-		await expect(sock.sendMessage(channel, makeContent(target))).rejects.toMatchObject({
+		await expect(suki.sendMessage(channel, makeContent(target))).rejects.toMatchObject({
 			output: { statusCode: 403 }
 		})
-		sock.ws.emit('CB:ack,class:message', { tag: 'ack', attrs: { ...attrs, edit } })
+		suki.ws.emit('CB:ack,class:message', { tag: 'ack', attrs: { ...attrs, edit } })
 		expect(onUpdate).not.toHaveBeenCalled()
 
-		sock.ws.emit('CB:ack,class:message', { tag: 'ack', attrs })
+		suki.ws.emit('CB:ack,class:message', { tag: 'ack', attrs })
 		expect(onUpdate).toHaveBeenCalledWith([
 			{
 				key: { remoteJid: channel, fromMe: true, id: target.id },
@@ -407,8 +407,8 @@ describe('publishing newsletter messages', () => {
 		const otherChannel = '9876543210@newsletter'
 		const id = 'shared-id'
 		sendNode.mockImplementation(async () => {})
-		const first = sock.sendMessage(channel, { text: 'First edit', edit: { remoteJid: channel, id } })
-		const second = sock.sendMessage(otherChannel, { text: 'Second edit', edit: { remoteJid: otherChannel, id } })
+		const first = suki.sendMessage(channel, { text: 'First edit', edit: { remoteJid: channel, id } })
+		const second = suki.sendMessage(otherChannel, { text: 'Second edit', edit: { remoteJid: otherChannel, id } })
 		const firstResult = expect(first).rejects.toMatchObject({ output: { statusCode: 403 } })
 		const secondResult = expect(second).resolves.toBeDefined()
 		await setImmediate()
@@ -424,10 +424,10 @@ describe('publishing newsletter messages', () => {
 
 	it('waits for the original publish ACK before sending an edit', async () => {
 		const onUpdate = jest.fn()
-		sock.ev.on('messages.update', onUpdate)
+		suki.ev.on('messages.update', onUpdate)
 		sendNode.mockImplementation(async () => {})
-		const sent = await sock.sendMessage(channel, { text: 'Channel update' }, { messageId: 'post-id' })
-		const edit = sock.sendMessage(channel, { text: 'Edited update', edit: sent!.key })
+		const sent = await suki.sendMessage(channel, { text: 'Channel update' }, { messageId: 'post-id' })
+		const edit = suki.sendMessage(channel, { text: 'Edited update', edit: sent!.key })
 		const result = expect(edit).rejects.toMatchObject({ output: { statusCode: 403 } })
 		await setImmediate()
 		expect(sendNode).toHaveBeenCalledTimes(1)
@@ -447,14 +447,14 @@ describe('publishing newsletter messages', () => {
 	it('times out an edit without sending it while the publish ACK is outstanding', async () => {
 		jest.useFakeTimers()
 		const timeoutMs = 1000
-		sock = makeMessagesRecvSocket({
+		suki = makeMessagesRecvSocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			defaultQueryTimeoutMs: timeoutMs,
 			emitOwnEvents: false
 		})
 		sendNode.mockImplementationOnce(async () => {})
-		const sent = await sock.sendMessage(channel, { text: 'Channel update' }, { messageId: 'post-id' })
-		const result = expect(sock.sendMessage(channel, { text: 'Edited update', edit: sent!.key })).rejects.toMatchObject({
+		const sent = await suki.sendMessage(channel, { text: 'Channel update' }, { messageId: 'post-id' })
+		const result = expect(suki.sendMessage(channel, { text: 'Edited update', edit: sent!.key })).rejects.toMatchObject({
 			output: { statusCode: 408 }
 		})
 		await setImmediate()
@@ -463,29 +463,29 @@ describe('publishing newsletter messages', () => {
 		expect(sendNode).toHaveBeenCalledTimes(1)
 
 		acknowledge(sendNode.mock.calls[0]![0], { server_id: '123' })
-		await expect(sock.sendMessage(channel, { text: 'Edited update', edit: sent!.key })).resolves.toBeDefined()
+		await expect(suki.sendMessage(channel, { text: 'Edited update', edit: sent!.key })).resolves.toBeDefined()
 		expect(sendNode).toHaveBeenCalledTimes(2)
 	})
 
 	it.each(['late ACK', 'expiry'])('holds a timed-out mutation until %s', async release => {
 		jest.useFakeTimers()
 		const timeoutMs = 1000
-		sock = makeMessagesRecvSocket({
+		suki = makeMessagesRecvSocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			defaultQueryTimeoutMs: timeoutMs,
 			emitOwnEvents: false
 		})
 		const onUpdate = jest.fn()
-		sock.ev.on('messages.update', onUpdate)
+		suki.ev.on('messages.update', onUpdate)
 		const edit = { remoteJid: channel, id: 'post-id' }
 		sendNode.mockImplementationOnce(async () => {})
-		const first = sock.sendMessage(channel, { text: 'First edit', edit })
+		const first = suki.sendMessage(channel, { text: 'First edit', edit })
 		const result = expect(first).rejects.toMatchObject({ output: { statusCode: 408 } })
 		await setImmediate()
 		await jest.advanceTimersByTimeAsync(timeoutMs)
 		await result
 
-		await expect(sock.sendMessage(channel, { text: 'Second edit', edit })).rejects.toMatchObject({
+		await expect(suki.sendMessage(channel, { text: 'Second edit', edit })).rejects.toMatchObject({
 			output: { statusCode: 409 }
 		})
 		expect(sendNode).toHaveBeenCalledTimes(1)
@@ -496,12 +496,12 @@ describe('publishing newsletter messages', () => {
 		}
 
 		expect(onUpdate).not.toHaveBeenCalled()
-		await expect(sock.sendMessage(channel, { text: 'Second edit', edit })).resolves.toBeDefined()
+		await expect(suki.sendMessage(channel, { text: 'Second edit', edit })).resolves.toBeDefined()
 		expect(sendNode).toHaveBeenCalledTimes(2)
 	})
 
 	it('marks subscriber-only media in a single meta node', async () => {
-		const sent = await sock.sendMessage(
+		const sent = await suki.sendMessage(
 			channel,
 			{ image: media },
 			{ messageId: 'newsletter-id', newsletterSubscriberOnly: true }
@@ -528,7 +528,7 @@ describe('publishing newsletter messages', () => {
 				]
 			}
 		}
-		await sock.relayMessage(channel, message, { messageId: 'relay-id', newsletterSubscriberOnly: true })
+		await suki.relayMessage(channel, message, { messageId: 'relay-id', newsletterSubscriberOnly: true })
 		expect(sendNode.mock.calls).toEqual([
 			[
 				{
@@ -545,7 +545,7 @@ describe('publishing newsletter messages', () => {
 
 	it.each([false, true])('publishes a poll result snapshot with newsletterSubscriberOnly=%s', async subscriberOnly => {
 		const message: proto.IMessage = { pollResultSnapshotMessage: { name: 'Poll results' } }
-		await sock.relayMessage(channel, message, { messageId: 'relay-id', newsletterSubscriberOnly: subscriberOnly })
+		await suki.relayMessage(channel, message, { messageId: 'relay-id', newsletterSubscriberOnly: subscriberOnly })
 		expect(sendNode.mock.calls).toEqual([
 			[
 				{
@@ -568,7 +568,7 @@ describe('publishing newsletter messages', () => {
 		['video', proto.MessageAssociation.AssociationType.HD_VIDEO_DUAL_UPLOAD, 'hd_video_dual_upload']
 	] as const)('publishes a channel %s HD child after the parent ACK', async (variant, associationType, wireType) => {
 		jest.useFakeTimers({ doNotFake: ['nextTick'] })
-		sock = makeMessagesRecvSocket({
+		suki = makeMessagesRecvSocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			defaultQueryTimeoutMs: undefined,
 			emitOwnEvents: false
@@ -584,7 +584,7 @@ describe('publishing newsletter messages', () => {
 		})
 		sendNode.mockResolvedValueOnce(undefined)
 		sendNode.mockImplementationOnce(async node => acknowledge(node, { server_id: '124' }))
-		const sent = await sock.sendMessage(channel, variant === 'image' ? { image: media } : { video: media }, {
+		const sent = await suki.sendMessage(channel, variant === 'image' ? { image: media } : { video: media }, {
 			messageId: 'parent'
 		})
 		const parent = sendNode.mock.calls[0]?.[0]
@@ -596,8 +596,8 @@ describe('publishing newsletter messages', () => {
 		const association = { type: 'HD', parent: sent!.key } as const
 		const sending =
 			variant === 'image'
-				? sock.sendMessage(channel, { image: hd, association })
-				: sock.sendMessage(channel, { video: hd, association })
+				? suki.sendMessage(channel, { image: hd, association })
+				: suki.sendMessage(channel, { video: hd, association })
 		await jest.advanceTimersByTimeAsync(121_000)
 		try {
 			expect(sendNode).toHaveBeenCalledTimes(1)
@@ -622,7 +622,7 @@ describe('publishing newsletter messages', () => {
 	})
 
 	it('publishes an image poll and an associated option image', async () => {
-		const poll = await sock.sendMessage(channel, {
+		const poll = await suki.sendMessage(channel, {
 			poll: { name: 'Color?', values: ['Red'], contentType: 'IMAGE', optionImageHashes: [new Uint8Array(32)] }
 		})
 		const [parent] = sendNode.mock.calls[0]!
@@ -632,7 +632,7 @@ describe('publishing newsletter messages', () => {
 			proto.Message.decode(getBinaryNodeChildBuffer(parent, 'plaintext')!).pollCreationMessageV3?.pollContentType
 		).toBe(proto.Message.PollContentType.IMAGE)
 
-		await sock.sendMessage(channel, {
+		await suki.sendMessage(channel, {
 			image: media,
 			caption: 'Red',
 			association: { type: 'MEDIA_POLL', parent: poll! }
@@ -656,13 +656,13 @@ describe('publishing newsletter messages', () => {
 		const patched: proto.IMessage = {
 			pollCreationMessageV3: { name: 'Image poll', pollContentType: proto.Message.PollContentType.IMAGE }
 		}
-		sock = makeMessagesRecvSocket({
+		suki = makeMessagesRecvSocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			emitOwnEvents: false,
 			patchMessageBeforeSending: () => patched
 		})
 
-		await sock.relayMessage(
+		await suki.relayMessage(
 			channel,
 			{ conversation: 'Original text' },
 			{ messageId: 'relay-id', newsletterSubscriberOnly: true }
@@ -680,13 +680,13 @@ describe('publishing newsletter messages', () => {
 
 	it('uses the media type and bytes from the patch hook', async () => {
 		const replacement: proto.IMessage = { videoMessage: { directPath: '/media/replacement' } }
-		sock = makeMessagesRecvSocket({
+		suki = makeMessagesRecvSocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			emitOwnEvents: false,
 			patchMessageBeforeSending: () => replacement
 		})
 
-		await sock.sendMessage(channel, { image: media }, { messageId: 'patched-id' })
+		await suki.sendMessage(channel, { image: media }, { messageId: 'patched-id' })
 
 		expect(sendNode).toHaveBeenCalledWith({
 			tag: 'message',
@@ -705,7 +705,7 @@ describe('publishing newsletter messages', () => {
 		['/media/example', 'upload-handle'],
 		['/media/replacement', undefined]
 	])('checks the upload path before retaining the handle for a patched image at %s', async (path, handle) => {
-		sock = makeMessagesRecvSocket({
+		suki = makeMessagesRecvSocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			emitOwnEvents: false,
 			patchMessageBeforeSending: message => ({
@@ -713,16 +713,16 @@ describe('publishing newsletter messages', () => {
 			})
 		})
 
-		await sock.sendMessage(channel, { image: media })
+		await suki.sendMessage(channel, { image: media })
 
 		expect(sendNode.mock.calls[0]?.[0].attrs.media_id).toBe(handle)
 	})
 
 	it('keeps dropping the handle on a retry after the hook replaced the upload in place', async () => {
-		const sent = await sock.sendMessage(channel, { image: media })
+		const sent = await suki.sendMessage(channel, { image: media })
 		expect(sendNode.mock.calls[0]?.[0].attrs.media_id).toBe('upload-handle')
 
-		sock = makeMessagesRecvSocket({
+		suki = makeMessagesRecvSocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			emitOwnEvents: false,
 			patchMessageBeforeSending: message => {
@@ -730,15 +730,15 @@ describe('publishing newsletter messages', () => {
 				return message
 			}
 		})
-		await sock.relayMessage(channel, sent!.message!, {})
-		await sock.relayMessage(channel, sent!.message!, {})
+		await suki.relayMessage(channel, sent!.message!, {})
+		await suki.relayMessage(channel, sent!.message!, {})
 
 		expect(sendNode.mock.calls[1]?.[0].attrs.media_id).toBeUndefined()
 		expect(sendNode.mock.calls[2]?.[0].attrs.media_id).toBeUndefined()
 	})
 
 	it('drops the handle when the hook adds a URL the upload did not return', async () => {
-		sock = makeMessagesRecvSocket({
+		suki = makeMessagesRecvSocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			emitOwnEvents: false,
 			patchMessageBeforeSending: message => ({
@@ -746,20 +746,20 @@ describe('publishing newsletter messages', () => {
 			})
 		})
 
-		await sock.sendMessage(channel, { image: media })
+		await suki.sendMessage(channel, { image: media })
 
 		expect(sendNode.mock.calls[0]?.[0].attrs.media_id).toBeUndefined()
 	})
 
 	it('relays media without media_id when there is no upload handle', async () => {
-		await sock.relayMessage(channel, { imageMessage: { directPath } }, { messageId: 'relay-id' })
+		await suki.relayMessage(channel, { imageMessage: { directPath } }, { messageId: 'relay-id' })
 		expect(sendNode.mock.calls[0]?.[0].attrs).toEqual({ to: channel, id: 'relay-id', type: 'media' })
 	})
 
 	it('lets relayMessage callers override the upload handle and add stanza attributes', async () => {
-		const sent = await sock.sendMessage(channel, { image: media })
+		const sent = await suki.sendMessage(channel, { image: media })
 		expect(sendNode.mock.calls[0]?.[0].attrs.media_id).toBe('upload-handle')
-		await sock.relayMessage(channel, sent?.message ?? {}, {
+		await suki.relayMessage(channel, sent?.message ?? {}, {
 			additionalAttributes: { media_id: 'relay-override', custom: 'value' }
 		})
 		expect(sendNode.mock.calls[1]?.[0].attrs).toMatchObject({ media_id: 'relay-override', custom: 'value' })

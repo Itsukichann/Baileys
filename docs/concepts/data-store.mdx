@@ -15,7 +15,7 @@ Several Baileys features depend on your application being able to look up past m
 
 - **Message retries** — when a message fails to decrypt, WhatsApp asks the sender to resend it. Baileys calls the `getMessage` callback in your `SocketConfig` to retrieve the plaintext so it can re-encrypt and deliver it. Without this, retries silently fail and recipients see "This message took a while."
 - **Poll vote decryption** — poll votes arrive as encrypted `messages.update` events. To aggregate votes you need the original poll creation message.
-- **History queries** — `sock.fetchMessageHistory` loads older messages from the phone, delivering them via `messaging-history.set`. Your store needs to accept and persist these batches.
+- **History queries** — `suki.fetchMessageHistory` loads older messages from the phone, delivering them via `messaging-history.set`. Your store needs to accept and persist these batches.
 
 ---
 
@@ -48,7 +48,7 @@ function messageKey(key: WAMessageKey): string {
 
 const { state, saveCreds } = await useMultiFileAuthState('baileys_auth_info')
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   // Required for retries and poll decryption
   getMessage: async (key) => {
@@ -56,7 +56,7 @@ const sock = makeWASocket({
   },
 })
 
-sock.ev.process(async (events) => {
+suki.ev.process(async (events) => {
   if (events['creds.update']) {
     await saveCreds()
   }
@@ -180,12 +180,12 @@ export async function getMessage(
 Then wire it into your socket config:
 
 ```typescript
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   getMessage,
 })
 
-sock.ev.on('messages.upsert', ({ messages }) => {
+suki.ev.on('messages.upsert', ({ messages }) => {
   for (const msg of messages) {
     saveMessage(msg)
   }

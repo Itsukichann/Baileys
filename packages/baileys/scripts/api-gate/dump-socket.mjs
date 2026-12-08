@@ -1,5 +1,5 @@
 // Child process: build a socket with makeWASocket() from an installed baileys package and
-// record the member names (and `typeof`) of the returned object, plus `sock.ev` and `sock.ws`.
+// record the member names (and `typeof`) of the returned object, plus `suki.ev` and `suki.ws`.
 //
 // No network: the socket is pointed at a local TCP listener on 127.0.0.1 that accepts the
 // connection and never answers the WebSocket upgrade, so the handshake never progresses.
@@ -71,7 +71,7 @@ const run = async () => {
 		set: async () => {}
 	}
 
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		auth: { creds, keys },
 		logger: noopLogger,
 		waWebSocketUrl: `ws://127.0.0.1:${port}/ws/chat`,
@@ -83,14 +83,14 @@ const run = async () => {
 
 	const result = {
 		ok: true,
-		socket: memberMap(sock),
-		ev: memberMap(sock.ev),
-		ws: memberMap(sock.ws)
+		socket: memberMap(suki),
+		ev: memberMap(suki.ev),
+		ws: memberMap(suki.ws)
 	}
 
 	out(result)
 	try {
-		await Promise.race([sock.end(undefined), new Promise(resolve => setTimeout(resolve, 500))])
+		await Promise.race([suki.end(undefined), new Promise(resolve => setTimeout(resolve, 500))])
 	} catch {
 		// teardown errors are irrelevant to the surface
 	}

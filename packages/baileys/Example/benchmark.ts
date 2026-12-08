@@ -266,18 +266,18 @@ async function startBenchmark(auth?: { state: any; saveCreds: () => Promise<void
 	const { state, saveCreds, close: dbClose } = auth
 
 
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		logger,
 		auth: state,
 		waWebSocketUrl: SOCKET_URL,
 		pushName: `baileys-bench-${randomUUID()}`
 	})
 
-	sock.ev.on('creds.update', saveCreds)
+	suki.ev.on('creds.update', saveCreds)
 
 	let qrScanned = false
 
-	sock.ev.process(async events => {
+	suki.ev.process(async events => {
 		if (events['connection.update']) {
 			const { connection, lastDisconnect, qr } = events['connection.update']
 
@@ -339,7 +339,7 @@ async function startBenchmark(auth?: { state: any; saveCreds: () => Promise<void
 			for (const msg of messages) {
 				const text = msg.message?.conversation || msg.message?.extendedTextMessage?.text
 				if (text === 'ping') {
-					await sock.sendMessage(msg.key.remoteJid!, { text: `pong ${msg.key.id}` })
+					await suki.sendMessage(msg.key.remoteJid!, { text: `pong ${msg.key.id}` })
 				}
 			}
 		}

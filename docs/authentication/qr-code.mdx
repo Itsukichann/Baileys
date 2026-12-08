@@ -26,9 +26,9 @@ QR code authentication is the default way to link Baileys to your WhatsApp accou
     import makeWASocket from '@whiskeysockets/baileys'
     import qrcode from 'qrcode-terminal'
     
-    const sock = makeWASocket({})
+    const suki = makeWASocket({})
     
-    sock.ev.on('connection.update', ({ connection, qr }) => {
+    suki.ev.on('connection.update', ({ connection, qr }) => {
       if (qr) {
         // Render the QR code yourself — printQRInTerminal is deprecated.
         qrcode.generate(qr, { small: true })
@@ -63,9 +63,9 @@ import { Boom } from '@hapi/boom'
 import qrcode from 'qrcode-terminal'
 
 function connect() {
-  const sock = makeWASocket({})
+  const suki = makeWASocket({})
 
-  sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
+  suki.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
     if (qr) {
       qrcode.generate(qr, { small: true })
     }

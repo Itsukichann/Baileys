@@ -20,7 +20,7 @@ The `printQRInTerminal` socket option is **deprecated**. Listen for the `qr` fie
 ```ts
 import qrcode from 'qrcode-terminal'
 
-sock.ev.on('connection.update', ({ qr }) => {
+suki.ev.on('connection.update', ({ qr }) => {
   if (qr) qrcode.generate(qr, { small: true })
 })
 ```
@@ -40,7 +40,7 @@ Set `syncFullHistory: true` and use a desktop browser preset. Both options are p
 ```ts
 import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   browser: Browsers.macOS('Desktop'),
   syncFullHistory: true,
 })
@@ -59,7 +59,7 @@ Every `sendMessage` call to a group fetches the group participant list to encryp
 ```ts
 const groupCache = new NodeCache(/* ... */)
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   cachedGroupMetadata: async (jid) => groupCache.get(jid),
 })
 ```
@@ -70,7 +70,7 @@ No. Avoid calling `fetchLatestWaWebVersion` on every connect — newer versions 
 
 ## How do I stop notifications from disappearing on my phone?
 
-Baileys marks your presence as online on connect by default, which suppresses phone notifications. Set `markOnlineOnConnect: false` in the socket config. You can also send `sock.sendPresenceUpdate('unavailable')` periodically to keep mobile notifications flowing.
+Baileys marks your presence as online on connect by default, which suppresses phone notifications. Set `markOnlineOnConnect: false` in the socket config. You can also send `suki.sendPresenceUpdate('unavailable')` periodically to keep mobile notifications flowing.
 
 ## Is the Mobile API supported?
 

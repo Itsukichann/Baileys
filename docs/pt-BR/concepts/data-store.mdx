@@ -11,7 +11,7 @@ O Baileys é um cliente WebSocket sem estado. Ele processa e emite eventos, mas 
 
 - **Reentrega de mensagens** — quando uma mensagem falha ao decifrar, o WhatsApp pede que o remetente reenvie. O Baileys chama `getMessage` para recuperar o texto plano.
 - **Decifrar votos de enquete** — votos chegam como eventos `messages.update` cifrados. Para agregar, você precisa da mensagem original da enquete.
-- **Consultas de histórico** — `sock.fetchMessageHistory` carrega mensagens antigas, entregues via `messaging-history.set`.
+- **Consultas de histórico** — `suki.fetchMessageHistory` carrega mensagens antigas, entregues via `messaging-history.set`.
 
 ---
 
@@ -41,14 +41,14 @@ function messageKey(key: WAMessageKey): string {
 
 const { state, saveCreds } = await useMultiFileAuthState('baileys_auth_info')
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   getMessage: async (key) => {
     return messages.get(messageKey(key))?.message ?? undefined
   },
 })
 
-sock.ev.process(async (events) => {
+suki.ev.process(async (events) => {
   if (events['creds.update']) {
     await saveCreds()
   }
@@ -162,12 +162,12 @@ export async function getMessage(
 ```
 
 ```typescript
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   getMessage,
 })
 
-sock.ev.on('messages.upsert', ({ messages }) => {
+suki.ev.on('messages.upsert', ({ messages }) => {
   for (const msg of messages) {
     saveMessage(msg)
   }

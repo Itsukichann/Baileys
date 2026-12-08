@@ -15,7 +15,7 @@ export enum SyncState {
 export type WAConnectionState = 'open' | 'connecting' | 'close'
 
 /**
- * Where the socket is in its life, as returned by `sock.status`.
+ * Where the socket is in its life, as returned by `suki.status`.
  * - `idle`: created with `autoConnect: false` and not connected yet
  * - `connecting`: a connection attempt is running
  * - `open`: logged in and connected

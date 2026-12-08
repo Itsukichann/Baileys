@@ -86,8 +86,8 @@ const looksLikeBatchRequest = (data: Uint8Array) => encodedBatchRequest.equals(B
 
 const setup = async () => {
 	const { state, clear } = await makeSession()
-	const sock = makeSocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state })
-	const ws = sock.ws as unknown as FakeSocketClient
+	const suki = makeSocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state })
+	const ws = suki.ws as unknown as FakeSocketClient
 	const receive = async (frames: BinaryNode[], wait?: number) => {
 		nextFrames = frames
 		ws.emit('message', Buffer.alloc(0))
@@ -111,7 +111,7 @@ const setup = async () => {
 		receive,
 		batchRequests,
 		teardown: async () => {
-			await sock.end(undefined)
+			await suki.end(undefined)
 			await clear()
 		}
 	}

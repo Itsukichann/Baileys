@@ -20,10 +20,10 @@ Most Baileys problems fall into a small set of categories: connection handling, 
 
     async function connectToWhatsApp () {
         const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
-        const sock = makeWASocket({
+        const suki = makeWASocket({
             auth: state
         })
-        sock.ev.on('connection.update', (update) => {
+        suki.ev.on('connection.update', (update) => {
             const { connection, lastDisconnect } = update
             if(connection === 'close') {
                 const shouldReconnect = (lastDisconnect.error as Boom)?.output?.statusCode !== DisconnectReason.loggedOut
@@ -37,7 +37,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
             }
         })
 
-        sock.ev.on('creds.update', saveCreds)
+        suki.ev.on('creds.update', saveCreds)
     }
 
     connectToWhatsApp()
@@ -54,7 +54,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
     If you expect a QR but the socket connects immediately, add a log in `connection.update` to inspect the full update object:
 
     ```typescript
-    sock.ev.on('connection.update', (update) => {
+    suki.ev.on('connection.update', (update) => {
         console.log('connection update:', update)
     })
     ```
@@ -70,7 +70,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
     Implement `getMessage` in your `SocketConfig` to fetch a message from your store by its key:
 
     ```typescript
-    const sock = makeWASocket({
+    const suki = makeWASocket({
         getMessage: async (key) => await getMessageFromStore(key)
     })
     ```
@@ -85,7 +85,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
 
     const msgRetryCounterCache = new NodeCache() as CacheStore
 
-    const sock = makeWASocket({
+    const suki = makeWASocket({
         msgRetryCounterCache,
         getMessage: async (key) => await getMessageFromStore(key),
     })
@@ -101,7 +101,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
     ```typescript
     import { getAggregateVotesInPollMessage } from '@whiskeysockets/baileys'
 
-    sock.ev.on('messages.update', async event => {
+    suki.ev.on('messages.update', async event => {
         for(const { key, update } of event) {
             if(update.pollUpdates) {
                 const pollCreation = await getMessage(key)
@@ -139,7 +139,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
     Then send the converted file:
 
     ```typescript
-    await sock.sendMessage(jid, {
+    await suki.sendMessage(jid, {
         audio: { url: './output.ogg' },
         mimetype: 'audio/ogg; codecs=opus'
     })
@@ -156,17 +156,17 @@ Most Baileys problems fall into a small set of categories: connection handling, 
 
     const groupCache = new NodeCache({ stdTTL: 5 * 60, useClones: false })
 
-    const sock = makeWASocket({
+    const suki = makeWASocket({
         cachedGroupMetadata: async (jid) => groupCache.get(jid)
     })
 
-    sock.ev.on('groups.update', async ([event]) => {
-        const metadata = await sock.groupMetadata(event.id)
+    suki.ev.on('groups.update', async ([event]) => {
+        const metadata = await suki.groupMetadata(event.id)
         groupCache.set(event.id, metadata)
     })
 
-    sock.ev.on('group-participants.update', async (event) => {
-        const metadata = await sock.groupMetadata(event.id)
+    suki.ev.on('group-participants.update', async (event) => {
+        const metadata = await suki.groupMetadata(event.id)
         groupCache.set(event.id, metadata)
     })
     ```
@@ -181,10 +181,10 @@ Most Baileys problems fall into a small set of categories: connection handling, 
 
     ```typescript
     // safe — correct lastMessages data
-    await sock.chatModify({ archive: true, lastMessages: [lastMsgInChat] }, jid)
+    await suki.chatModify({ archive: true, lastMessages: [lastMsgInChat] }, jid)
 
     // dangerous — passing incorrect or missing fields
-    await sock.chatModify({ archive: true, lastMessages: [] }, jid) // may trigger logout
+    await suki.chatModify({ archive: true, lastMessages: [] }, jid) // may trigger logout
     ```
 
     <Warning>
@@ -208,7 +208,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
       <Step title="Verify you save creds on every update">
         Make sure you are listening to `creds.update` and persisting credentials every time it fires — not just on first connection. Failing to save updated credentials is the most common cause of unexpected session expiry.
         ```typescript
-        sock.ev.on('creds.update', saveCreds)
+        suki.ev.on('creds.update', saveCreds)
         ```
       </Step>
     </Steps>
@@ -220,7 +220,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
     To recover expired media, request a re-upload from another linked device that still has the file:
 
     ```typescript
-    await sock.updateMediaMessage(msg)
+    await suki.updateMediaMessage(msg)
     ```
 
     When downloading media with `downloadMediaMessage`, pass `reuploadRequest` so Baileys can automatically handle the re-upload if the original URL has expired:
@@ -229,7 +229,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
     import { createWriteStream } from 'fs'
     import { downloadMediaMessage, getContentType } from '@whiskeysockets/baileys'
 
-    sock.ev.on('messages.upsert', async ({ messages }) => {
+    suki.ev.on('messages.upsert', async ({ messages }) => {
         for (const m of messages) {
             if (!m.message) continue
             const messageType = getContentType(m.message)
@@ -243,7 +243,7 @@ Most Baileys problems fall into a small set of categories: connection handling, 
                         logger,
                         // pass this so that baileys can request a reupload of media
                         // that has been deleted
-                        reuploadRequest: sock.updateMediaMessage
+                        reuploadRequest: suki.updateMediaMessage
                     }
                 )
                 const writeStream = createWriteStream('./my-download.jpeg')
@@ -264,7 +264,7 @@ When you cannot identify the root cause from the symptoms alone, enable `debug`-
 import makeWASocket from '@whiskeysockets/baileys'
 import P from 'pino'
 
-const sock = makeWASocket({
+const suki = makeWASocket({
     logger: P({ level: 'debug' }),
 })
 ```

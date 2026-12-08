@@ -53,7 +53,7 @@ export const makeKeyedMutex = (): KeyedMutex => {
 		if (!warnedUnkeyed) {
 			warnedUnkeyed = true
 			process.emitWarning(
-				'Calling a keyed mutex (sock.messageMutex, receiptMutex, appStatePatchMutex) without a key is deprecated. It now locks every key at once; pass a key, e.g. mutex(jid, task).',
+				'Calling a keyed mutex (suki.messageMutex, receiptMutex, appStatePatchMutex) without a key is deprecated. It now locks every key at once; pass a key, e.g. mutex(jid, task).',
 				{ type: 'DeprecationWarning', code: 'BAILEYS_UNKEYED_MUTEX' }
 			)
 		}

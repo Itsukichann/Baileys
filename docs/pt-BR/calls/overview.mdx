@@ -60,10 +60,10 @@ import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
 import { CallStatus, createAudioPlayer, createAudioResource, createCallManager, entersState } from 'baileys-voip'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth')
-const sock = makeWASocket({ auth: state })
-sock.ev.on('creds.update', saveCreds)
+const suki = makeWASocket({ auth: state })
+suki.ev.on('creds.update', saveCreds)
 
-const calls = createCallManager(sock)
+const calls = createCallManager(suki)
 
 calls.on('incoming', async offer => {
 	const call = await offer.accept()
@@ -93,7 +93,7 @@ A API segue o [`@discordjs/voice`](https://discord.js.org/docs/packages/voice/ma
 | `createAudioResource`, `StreamType` | Os mesmos nomes, mais `createVideoResource` e `VideoStreamType`. Aqui, `StreamType.Raw` significa s16le, mono, 16 kHz |
 | `VoiceReceiver` | `call.receiver.subscribe(jid)`, `call.receiver.video(jid)` e `call.receiver.speaking` |
 | `entersState` | O mesmo, para chamadas e para os dois players |
-| Adapter creator | `createCallManager(sock)` |
+| Adapter creator | `createCallManager(suki)` |
 
 ## Próximos passos
 

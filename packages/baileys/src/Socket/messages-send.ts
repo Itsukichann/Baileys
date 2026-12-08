@@ -246,7 +246,7 @@ export const makeMessagesSocket = (
 		recentMessageCache,
 		maxMsgRetryCount
 	} = config
-	const sock = makeNewsletterSocket(config)
+	const suki = makeNewsletterSocket(config)
 	const {
 		ev,
 		authState,
@@ -263,7 +263,7 @@ export const makeMessagesSocket = (
 		refreshMediaConn,
 		getMediaHost,
 		messageSecretStore
-	} = sock
+	} = suki
 
 	const getLIDForPN = signalRepository.lidMapping.getLIDForPN.bind(signalRepository.lidMapping)
 
@@ -289,7 +289,7 @@ export const makeMessagesSocket = (
 	// socket in Stage 11 so chats.ts (which is BELOW this layer in the
 	// socket layering) can also route its app-state / history-sync
 	// downloads through the correct CDN shard. We just pull the helpers
-	// out of `sock`.
+	// out of `suki`.
 
 	/**
 	 * generic send receipt function
@@ -478,7 +478,7 @@ export const makeMessagesSocket = (
 			query.withUser(new USyncUser().withId(jid)) // todo: investigate - the idea here is that <user> should have an inline lid field with the lid being the pn equivalent
 		}
 
-		const result = await sock.executeUSyncQuery(query)
+		const result = await suki.executeUSyncQuery(query)
 
 		if (result) {
 			// TODO: LID MAP this stuff (lid protocol will now return lid with devices)
@@ -1519,7 +1519,7 @@ export const makeMessagesSocket = (
 				}
 			}
 
-			if (tcTokenBuffer?.length && sock.serverProps.privacyTokenOn1to1) {
+			if (tcTokenBuffer?.length && suki.serverProps.privacyTokenOn1to1) {
 				;(stanza.content as BinaryNode[]).push({
 					tag: 'tctoken',
 					attrs: {},
@@ -1814,7 +1814,7 @@ export const makeMessagesSocket = (
 		return result
 	}
 
-	const tcTokenSocket = { authState, signalRepository, serverProps: sock.serverProps, issuePrivacyTokens }
+	const tcTokenSocket = { authState, signalRepository, serverProps: suki.serverProps, issuePrivacyTokens }
 
 	const waUploadToServer = getWAUploadToServer(config, refreshMediaConn)
 
@@ -2132,7 +2132,7 @@ export const makeMessagesSocket = (
 		downloadContentFromMessage(message, type, { host: getMediaHost(), ...opts })
 
 	return {
-		...sock,
+		...suki,
 		userDevicesCache,
 		devicesMutex,
 		issuePrivacyTokens,
@@ -2145,7 +2145,7 @@ export const makeMessagesSocket = (
 		readMessages,
 		refreshMediaConn,
 		// `getMediaHost` is already re-exported from the base socket via
-		// the `...sock` spread above. Keeping the explicit re-export here
+		// the `...suki` spread above. Keeping the explicit re-export here
 		// so the typed return shape from this layer is unchanged.
 		getMediaHost,
 		/** Build a media URL using the socket's current `media_conn` host. */
@@ -2351,12 +2351,12 @@ export const makeMessagesSocket = (
 							uploadImage: generateHighQualityLinkPreview ? waUploadToServer : undefined
 						}),
 					//TODO: CACHE
-					getProfilePicUrl: sock.profilePictureUrl,
-					getCallLink: sock.createCallLink,
+					getProfilePicUrl: suki.profilePictureUrl,
+					getCallLink: suki.createCallLink,
 					upload: waUploadToServer,
 					mediaCache: config.mediaCache,
 					options: config.options,
-					messageId: generateMessageIDV2(sock.user?.id),
+					messageId: generateMessageIDV2(suki.user?.id),
 					...options
 				}
 				// Album children have always been sent without waiting for the album's acknowledgement.

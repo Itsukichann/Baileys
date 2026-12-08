@@ -14,7 +14,7 @@ O WhatsApp finalizou o rollout de LID em 2024. Um **LIDJID** (Linked Identity Ja
 Pontos-chave:
 
 - **Um LID é um JID.** Único por usuário, não por grupo.
-- **A resolução pela rede é unidirecional: PN → LID.** Use `onWhatsApp()` ou o USyncProtocol para descobrir o LID a partir de um número; o caminho inverso não é exposto pelo WhatsApp. O Baileys mantém um mapeamento local em `sock.signalRepository.lidMapping` com `storeLIDPNMapping`, `getLIDForPN`, `getLIDsForPNs` e `getPNForLID`. O `getPNForLID` só retorna pares que o Baileys já tenha visto em tráfego anterior — ele não consulta um PN para um LID desconhecido.
+- **A resolução pela rede é unidirecional: PN → LID.** Use `onWhatsApp()` ou o USyncProtocol para descobrir o LID a partir de um número; o caminho inverso não é exposto pelo WhatsApp. O Baileys mantém um mapeamento local em `suki.signalRepository.lidMapping` com `storeLIDPNMapping`, `getLIDForPN`, `getLIDsForPNs` e `getPNForLID`. O `getPNForLID` só retorna pares que o Baileys já tenha visto em tráfego anterior — ele não consulta um PN para um LID desconhecido.
 - **`onWhatsApp` não retorna mais LIDs.** Use `getLIDForPN` / `getLIDsForPNs`.
 - **`isJidUser` foi removido** em favor de `isPnUser`.
 

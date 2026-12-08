@@ -37,7 +37,7 @@ export type CallStanzaDecision = { ack: CallStanzaAck }
 
 /**
  * Sees every `<call>` stanza Baileys processes, before Baileys parses it, and may take over its ack.
- * Register one with `sock.setCallStanzaHandler(handler)`.
+ * Register one with `suki.setCallStanzaHandler(handler)`.
  *
  * The handler is called synchronously, in the order stanzas arrive (live and offline), before Baileys
  * starts its own processing. Baileys does not wait for it: it still parses the stanza and emits its

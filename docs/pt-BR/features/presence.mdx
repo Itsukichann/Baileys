@@ -16,19 +16,19 @@ description: "Veja quem está online, digitando ou gravando — e transmita a su
 ## Inscrever-se em atualizações
 
 ```typescript
-sock.ev.on('presence.update', console.log)
+suki.ev.on('presence.update', console.log)
 
-await sock.presenceSubscribe(jid)
+await suki.presenceSubscribe(jid)
 ```
 
 ## Padrão completo
 
-Assumindo que `sock` já foi criado em outro lugar via `makeWASocket(...)`:
+Assumindo que `suki` já foi criado em outro lugar via `makeWASocket(...)`:
 
 ```typescript
-await sock.presenceSubscribe(jid)
+await suki.presenceSubscribe(jid)
 
-sock.ev.on('presence.update', ({ id, presences }) => {
+suki.ev.on('presence.update', ({ id, presences }) => {
     for (const [participant, data] of Object.entries(presences)) {
         console.log(
             `${participant} in ${id}:`,
@@ -60,7 +60,7 @@ Formato do payload:
 ## Transmitir sua própria presença
 
 ```typescript
-await sock.sendPresenceUpdate('available', jid)
+await suki.sendPresenceUpdate('available', jid)
 ```
 
 | Valor | Quando usar |
@@ -78,7 +78,7 @@ await sock.sendPresenceUpdate('available', jid)
 ## Notificações no celular
 
 ```typescript
-const sock = makeWASocket({
+const suki = makeWASocket({
     markOnlineOnConnect: false
 })
 ```
@@ -86,5 +86,5 @@ const sock = makeWASocket({
 Ou:
 
 ```typescript
-await sock.sendPresenceUpdate('unavailable')
+await suki.sendPresenceUpdate('unavailable')
 ```

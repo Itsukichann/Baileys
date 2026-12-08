@@ -20,7 +20,7 @@ A opção `printQRInTerminal` está **obsoleta**. Escute o campo `qr` em `connec
 ```ts
 import qrcode from 'qrcode-terminal'
 
-sock.ev.on('connection.update', ({ qr }) => {
+suki.ev.on('connection.update', ({ qr }) => {
   if (qr) qrcode.generate(qr, { small: true })
 })
 ```
@@ -40,7 +40,7 @@ Defina `syncFullHistory: true` e use um preset de navegador desktop. Ambas as op
 ```ts
 import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   browser: Browsers.macOS('Desktop'),
   syncFullHistory: true,
 })
@@ -59,7 +59,7 @@ Toda chamada `sendMessage` para um grupo busca a lista de participantes para cri
 ```ts
 const groupCache = new NodeCache(/* ... */)
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   cachedGroupMetadata: async (jid) => groupCache.get(jid),
 })
 ```
@@ -70,7 +70,7 @@ Não. Evite chamar `fetchLatestWaWebVersion` em toda conexão — versões mais 
 
 ## Como evito que as notificações sumam do meu celular?
 
-O Baileys marca sua presença como online ao conectar por padrão, o que suprime as notificações do celular. Defina `markOnlineOnConnect: false` na configuração do socket. Você também pode enviar `sock.sendPresenceUpdate('unavailable')` periodicamente.
+O Baileys marca sua presença como online ao conectar por padrão, o que suprime as notificações do celular. Defina `markOnlineOnConnect: false` na configuração do socket. Você também pode enviar `suki.sendPresenceUpdate('unavailable')` periodicamente.
 
 ## A Mobile API é suportada?
 

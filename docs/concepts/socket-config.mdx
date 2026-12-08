@@ -18,7 +18,7 @@ import P from 'pino'
 const logger = P({ level: 'silent' })
 const { state, saveCreds } = await useMultiFileAuthState('baileys_auth_info')
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: {
     creds: state.creds,
     // wrapping the key store in makeCacheableSignalKeyStore
@@ -27,7 +27,7 @@ const sock = makeWASocket({
   },
 })
 
-sock.ev.on('creds.update', saveCreds)
+suki.ev.on('creds.update', saveCreds)
 ```
 
 <Warning>
@@ -45,7 +45,7 @@ Controls how Baileys identifies itself to WhatsApp. The type is `WABrowserDescri
 ```typescript
 import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   // Emulate macOS Chrome — the default
   browser: Browsers.macOS('Chrome'),
@@ -74,7 +74,7 @@ By default, Baileys connects with a Chrome browser profile, which limits how muc
 ```typescript
 import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   browser: Browsers.macOS('Desktop'),
   syncFullHistory: true,
@@ -117,7 +117,7 @@ When `true`, Baileys marks itself as an online/active client the moment the sock
 Set this to `false` if you want the phone to continue receiving notifications while your bot or integration runs in the background.
 
 ```typescript
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   markOnlineOnConnect: false,
 })
@@ -130,7 +130,7 @@ const sock = makeWASocket({
 Requests the phone to deliver the full chat history on first connection. This is delivered asynchronously via the `messaging-history.set` event. Full history syncs can be large; if you only need recent messages, set this to `false`.
 
 ```typescript
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   browser: Browsers.macOS('Desktop'), // desktop browser receives more history
   syncFullHistory: true,
@@ -163,13 +163,13 @@ import type { proto, WAMessageKey } from '@whiskeysockets/baileys'
 const messageStore = new Map<string, proto.IMessage>()
 const storeKey = (key: WAMessageKey) => `${key.remoteJid}:${key.id}:${key.fromMe ? 'me' : 'them'}`
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   getMessage: async (key) => messageStore.get(storeKey(key)),
 })
 
 // Populate the store when messages arrive
-sock.ev.on('messages.upsert', ({ messages }) => {
+suki.ev.on('messages.upsert', ({ messages }) => {
   for (const msg of messages) {
     if (msg.key.id && msg.message) {
       messageStore.set(storeKey(msg.key), msg.message)
@@ -190,7 +190,7 @@ Sizes the in-memory cache of sent messages that Baileys uses to answer retry rec
 | `ttlMs` | none | How long a message stays in the cache, in milliseconds. Leave it unset, or pass `0` or `Infinity`, to keep messages until newer ones push them out. |
 
 ```typescript
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   recentMessageCache: { maxMessages: 1024, ttlMs: 24 * 60 * 60 * 1000 },
 })
@@ -227,7 +227,7 @@ import { CacheStore } from '@whiskeysockets/baileys'
 
 const msgRetryCounterCache = new NodeCache() as CacheStore
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   msgRetryCounterCache,
 })
@@ -254,19 +254,19 @@ import NodeCache from '@cacheable/node-cache'
 
 const groupCache = new NodeCache({ stdTTL: 5 * 60, useClones: false })
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   cachedGroupMetadata: async (jid) => groupCache.get(jid),
 })
 
 // Keep the cache warm when group state changes
-sock.ev.on('groups.update', async ([event]) => {
-  const metadata = await sock.groupMetadata(event.id)
+suki.ev.on('groups.update', async ([event]) => {
+  const metadata = await suki.groupMetadata(event.id)
   groupCache.set(event.id, metadata)
 })
 
-sock.ev.on('group-participants.update', async (event) => {
-  const metadata = await sock.groupMetadata(event.id)
+suki.ev.on('group-participants.update', async (event) => {
+  const metadata = await suki.groupMetadata(event.id)
   groupCache.set(event.id, metadata)
 })
 ```
@@ -286,7 +286,7 @@ A predicate that receives a JID string and returns `true` to suppress all events
 ```typescript
 import { isJidBroadcast, isJidNewsletter } from '@whiskeysockets/baileys'
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   shouldIgnoreJid: (jid) => isJidBroadcast(jid) || isJidNewsletter(jid),
 })
@@ -314,7 +314,7 @@ const sock = makeWASocket({
 When `true`, Baileys uploads the link preview thumbnail to WhatsApp's media servers so recipients see a high-resolution image. This requires `link-preview-js` to be installed.
 
 ```typescript
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   generateHighQualityLinkPreview: true,
 })
@@ -351,7 +351,7 @@ async function startSock() {
   const { state, saveCreds } = await useMultiFileAuthState('baileys_auth_info')
   const { version } = await fetchLatestBaileysVersion()
 
-  const sock = makeWASocket({
+  const suki = makeWASocket({
     version,
     logger,
     auth: {
@@ -372,9 +372,9 @@ async function startSock() {
     cachedGroupMetadata: async (jid) => groupCache.get(jid),
   })
 
-  sock.ev.on('creds.update', saveCreds)
+  suki.ev.on('creds.update', saveCreds)
 
-  sock.ev.on('messages.upsert', ({ messages }) => {
+  suki.ev.on('messages.upsert', ({ messages }) => {
     for (const msg of messages) {
       if (msg.key.id && msg.message) {
         messageStore.set(storeKey(msg.key), msg.message)
@@ -382,14 +382,14 @@ async function startSock() {
     }
   })
 
-  sock.ev.on('groups.update', async ([event]) => {
-    groupCache.set(event.id, await sock.groupMetadata(event.id))
+  suki.ev.on('groups.update', async ([event]) => {
+    groupCache.set(event.id, await suki.groupMetadata(event.id))
   })
 
-  sock.ev.on('group-participants.update', async (event) => {
-    groupCache.set(event.id, await sock.groupMetadata(event.id))
+  suki.ev.on('group-participants.update', async (event) => {
+    groupCache.set(event.id, await suki.groupMetadata(event.id))
   })
 
-  return sock
+  return suki
 }
 ```
