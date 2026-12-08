@@ -1,0 +1,37 @@
+name: Branch Check
+
+on:
+  push:
+    branches:
+      - update/upstream
+
+permissions:
+  contents: read
+
+jobs:
+  branch-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Build project
+        run: pnpm build
+
+      - name: Run tests
+        run: pnpm test
+
+      - name: Run protococktail tests
+        run: pnpm --filter protococktail test
+
+      - name: Run libsignal tests
+        run: pnpm --filter libsignal test
+
+      - name: Check linting
+        run: pnpm lint
