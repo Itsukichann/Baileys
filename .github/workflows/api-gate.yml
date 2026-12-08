@@ -12,7 +12,6 @@ on:
   push:
     branches:
       - main
-      - update/upstream
       - develop
   workflow_dispatch:
     inputs:
