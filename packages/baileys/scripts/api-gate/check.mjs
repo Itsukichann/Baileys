@@ -6,7 +6,7 @@
 
 import { execFile, execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { cpus } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -157,6 +157,23 @@ const installTarball = (tgz, projectDir, localDeps = []) => {
 		],
 		{ cwd: projectDir }
 	)
+	// A tarball whose manifest name is not `baileys` (the fork package) lands
+	// under its own scope in node_modules, so `from 'baileys'` would not
+	// resolve. Normalise the installed copy to the `baileys` name the entry
+	// point imports, mirroring the baseline rename in prepareBaseline.
+	const installedName = tarReadJson(tgz, 'package.json').name
+	if (installedName !== 'baileys') {
+		const installedDir = join(projectDir, 'node_modules', ...installedName.split('/'))
+		const baileysDir = join(projectDir, 'node_modules', 'baileys')
+		renameSync(installedDir, baileysDir)
+		if (installedName.includes('/')) {
+			rmSync(join(projectDir, 'node_modules', installedName.split('/')[0]), { recursive: true, force: true })
+		}
+		const manifestPath = join(baileysDir, 'package.json')
+		const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+		manifest.name = 'baileys'
+		writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
+	}
 	// ESM entry that resolves `baileys` exactly like a consumer's `import ... from 'baileys'`
 	writeFileSync(join(projectDir, 'root-entry.mjs'), "export * from 'baileys'\nexport { default } from 'baileys'\n")
 	return join(projectDir, 'node_modules', 'baileys')
