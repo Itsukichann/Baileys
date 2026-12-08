@@ -23,8 +23,8 @@ permissions:
 
 jobs:
   gate:
-    # A dispatch publishes only from master or the update PR branch.
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/update-proto/stable'
+    # A dispatch publishes only from main or the update PR branch.
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update-proto/stable'
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
