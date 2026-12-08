@@ -52,7 +52,7 @@ jobs:
           echo "Publishing with dist-tag: $tag"
 
       - name: Build baileys
-        run: pnpm --filter baileys build
+        run: pnpm --filter @itsukichan/baileys build
 
       # npm publish does NOT rewrite the `workspace:` protocol (only pnpm/yarn do) and the
       # root has no `workspaces` field, so the published manifest would keep `workspace:^`
@@ -96,22 +96,17 @@ jobs:
           tarball="$(ls "$RUNNER_TEMP"/api-gate/candidate/pack/*.tgz)"
           node scripts/api-gate/check.mjs --work-dir "$RUNNER_TEMP/api-gate" --baseline baileys@latest --candidate "$tarball"
 
-      - name: Publish in NPM (as `baileys`)
+      - name: Publish in NPM (as `@itsukichan/baileys`)
         working-directory: packages/baileys
         run: npm publish --access public --provenance --tag ${{ steps.dist_tag.outputs.tag }}
 
-      - name: Publish in NPM (whiskeysockets scope)
-        working-directory: packages/baileys
-        run: |
-          npx json -I -f package.json -e "this.name='@whiskeysockets/baileys'"
-          npm publish --access public --provenance --tag ${{ steps.dist_tag.outputs.tag }}
-          npx json -I -f package.json -e "this.name='baileys'"
 
       - name: Generate Changelog
         id: generate_changelog
         working-directory: packages/baileys
         run: |
-          changelog=$(npm run changelog:last --silent)
+          changelog=$(npm run changelog:last --silent || true)
+          if [ -z "$changelog" ]; then changelog="Release ${{ github.ref_name }}. See the commit history for changes."; fi
           echo "changelog<<EOF" >> $GITHUB_OUTPUT
           echo "${changelog}" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
