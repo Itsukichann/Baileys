@@ -82,7 +82,7 @@ await sock.sendMessage(
 Para ler um aviso recebido, use `getStatusMention`:
 
 ```typescript
-import { getStatusMention } from 'baileys'
+import { getStatusMention } from '@itsukichan/baileys'
 
 sock.ev.on('messages.upsert', ({ messages }) => {
     for (const msg of messages) {
@@ -117,7 +117,7 @@ const post = await sock.sendMessage(
 Os status de grupo recebidos chegam em `messages.upsert` com `key.remoteJid` igual ao grupo, `key.participant` igual ao autor e `isGroupStatus: true`. O conteúdo fica dentro de `groupStatusMessageV2`, então leia com `normalizeMessageContent`.
 
 ```typescript
-import { isGroupStatusMessage, normalizeMessageContent } from 'baileys'
+import { isGroupStatusMessage, normalizeMessageContent } from '@itsukichan/baileys'
 
 sock.ev.on('messages.upsert', ({ messages }) => {
     for (const msg of messages) {

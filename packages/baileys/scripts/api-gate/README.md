@@ -8,7 +8,7 @@ The gate checks the **tarball** (what `pnpm pack` produces, which is what users 
 the source tree. Additions are always allowed. Removals and narrowing are not.
 
 ```bash
-# from packages/baileys (or: pnpm --filter baileys api-gate)
+# from packages/baileys (or: pnpm --filter @itsukichan/baileys api-gate)
 node scripts/api-gate/check.mjs                    # clean build + pack, then check
 node scripts/api-gate/check.mjs --candidate x.tgz  # check an existing tarball
 node scripts/api-gate/check.mjs --baseline baileys@latest

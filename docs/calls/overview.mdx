@@ -56,7 +56,7 @@ This answers every call, plays a file into it and saves what the caller says as 
 
 ```typescript
 import { createWriteStream } from 'node:fs'
-import makeWASocket, { useMultiFileAuthState } from 'baileys'
+import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
 import { CallStatus, createAudioPlayer, createAudioResource, createCallManager, entersState } from 'baileys-voip'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth')
