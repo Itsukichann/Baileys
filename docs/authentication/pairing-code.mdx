@@ -16,7 +16,7 @@ Pairing code authentication lets you link Baileys to WhatsApp using an 8-digit c
     Create the socket without rendering a QR code. You can simply ignore the `qr` field on `connection.update` while using pairing codes.
 
     ```typescript
-    import makeWASocket from '@whiskeysockets/baileys'
+    import makeWASocket from '@itsukichan/baileys'
 
     const suki = makeWASocket({})
     ```
@@ -78,7 +78,7 @@ const code = await suki.requestPairingCode('555-123-4567')      // will fail
 The following example uses `readline` to prompt for the phone number at runtime, matching the pattern used in the official example script.
 
 ```typescript
-import makeWASocket, { useMultiFileAuthState } from '@whiskeysockets/baileys'
+import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
 import readline from 'readline'
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
