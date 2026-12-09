@@ -39,7 +39,7 @@ jobs:
       matrix:
         # `config` = the pinned baseline from config.json; `latest` catches regressions against
         # releases made after it.
-        baseline: [config, 'baileys@latest']
+        baseline: [config, 'baileys@latest', '@itsukichan/baileys@latest']
 
     steps:
       - uses: actions/checkout@v4
