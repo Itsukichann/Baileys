@@ -10,8 +10,11 @@ name: Publish protococktail
 #   1. the tag, package.json version (<major>.<revision>.<patch>), metadata.json, the proto header and
 #      the generated index.js all name the same revision;
 #   2. `buf breaking` against the last published protococktail is reported, not enforced;
-#   3. the protococktail tests, the Baileys type check, build and full test suite, and the Baileys API
-#      gate all pass with this proto (packages/proto/scripts/gate.sh). This is what decides.
+#   3. the protococktail tests, the Baileys type check, build and full test suite
+#      all pass with this proto (packages/proto/scripts/gate.sh). This is what decides.
+#      The Baileys API gate is intentionally excluded from gate.sh: Baileys re-exports
+#      proto, so every new revision changes that surface, and a new revision is not a
+#      major on its own.
 # A version that is already on npm is skipped, not republished.
 
 on:
