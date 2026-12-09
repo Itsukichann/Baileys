@@ -655,6 +655,129 @@
             "tab": "Protocol Browser",
             "icon": "arrow-up-right-from-square",
             "href": "https://sentinel.polymorfa.com/protocol/explorer?kind=proto-message"
+          },
+          {
+            "tab": "VoIP Reference",
+            "groups": [
+              {
+                "group": "About",
+                "pages": [
+                  "voip-reference/overview"
+                ]
+              },
+              {
+                "group": "Functions",
+                "pages": [
+                  "voip-reference/functions/createAudioPlayer",
+                  "voip-reference/functions/createAudioResource",
+                  "voip-reference/functions/createBrowserDatachannelDialer",
+                  "voip-reference/functions/createCallManager",
+                  "voip-reference/functions/createNodeDatachannelDialer",
+                  "voip-reference/functions/createVideoFileWriter",
+                  "voip-reference/functions/createVideoPlayer",
+                  "voip-reference/functions/createVideoResource",
+                  "voip-reference/functions/entersState",
+                  "voip-reference/functions/joinNalUnits",
+                  "voip-reference/functions/nalType",
+                  "voip-reference/functions/splitAccessUnits",
+                  "voip-reference/functions/splitNalUnits",
+                  "voip-reference/functions/spsCodec"
+                ]
+              },
+              {
+                "group": "Type aliases",
+                "pages": [
+                  "voip-reference/type-aliases/AudioPlayerState",
+                  "voip-reference/type-aliases/CallEndReason",
+                  "voip-reference/type-aliases/CallEngineEvent",
+                  "voip-reference/type-aliases/CallKind",
+                  "voip-reference/type-aliases/CallMedia",
+                  "voip-reference/type-aliases/EndBehavior",
+                  "voip-reference/type-aliases/MissedCallReason",
+                  "voip-reference/type-aliases/RelayDialer",
+                  "voip-reference/type-aliases/ScreenShareState",
+                  "voip-reference/type-aliases/VideoFileWriter",
+                  "voip-reference/type-aliases/VideoPlayerState",
+                  "voip-reference/type-aliases/VideoState"
+                ]
+              },
+              {
+                "group": "Interfaces",
+                "pages": [
+                  "voip-reference/interfaces/AccessUnit",
+                  "voip-reference/interfaces/AnnexBSplitterOptions",
+                  "voip-reference/interfaces/CallLink",
+                  "voip-reference/interfaces/CallLinkPreview",
+                  "voip-reference/interfaces/CallManagerOptions",
+                  "voip-reference/interfaces/CallMediaOptions",
+                  "voip-reference/interfaces/CallReaction",
+                  "voip-reference/interfaces/CallState",
+                  "voip-reference/interfaces/CallStats",
+                  "voip-reference/interfaces/CreateAudioPlayerOptions",
+                  "voip-reference/interfaces/CreateAudioResourceOptions",
+                  "voip-reference/interfaces/CreateVideoPlayerOptions",
+                  "voip-reference/interfaces/CreateVideoResourceOptions",
+                  "voip-reference/interfaces/GroupCallDevice",
+                  "voip-reference/interfaces/GroupCallNotice",
+                  "voip-reference/interfaces/GroupCallOptions",
+                  "voip-reference/interfaces/GroupCallParticipant",
+                  "voip-reference/interfaces/GroupCallRoster",
+                  "voip-reference/interfaces/GroupCallState",
+                  "voip-reference/interfaces/JoinCallLinkOptions",
+                  "voip-reference/interfaces/MissedCallInfo",
+                  "voip-reference/interfaces/ReceivedVideoFrame",
+                  "voip-reference/interfaces/RelayChannel",
+                  "voip-reference/interfaces/RelayDialerOptions",
+                  "voip-reference/interfaces/RelayEndpoint",
+                  "voip-reference/interfaces/RelayEvents",
+                  "voip-reference/interfaces/RelaySendStats",
+                  "voip-reference/interfaces/VideoFileWriterOptions",
+                  "voip-reference/interfaces/VideoFrame",
+                  "voip-reference/interfaces/VideoOptions",
+                  "voip-reference/interfaces/VideoReceiverOptions",
+                  "voip-reference/interfaces/VideoSubscribeOptions",
+                  "voip-reference/interfaces/WaitingRoom",
+                  "voip-reference/interfaces/WaitingRoomUser"
+                ]
+              },
+              {
+                "group": "Classes",
+                "pages": [
+                  "voip-reference/classes/AnnexBSplitter",
+                  "voip-reference/classes/AudioPlayer",
+                  "voip-reference/classes/AudioResource",
+                  "voip-reference/classes/Call",
+                  "voip-reference/classes/CallManager",
+                  "voip-reference/classes/CallReceiver",
+                  "voip-reference/classes/IncomingCall",
+                  "voip-reference/classes/SpeakingMap",
+                  "voip-reference/classes/VideoPlayer",
+                  "voip-reference/classes/VideoReceiver",
+                  "voip-reference/classes/VideoResource"
+                ]
+              },
+              {
+                "group": "Enumerations",
+                "pages": [
+                  "voip-reference/enumerations/AudioPlayerStatus",
+                  "voip-reference/enumerations/CallStatus",
+                  "voip-reference/enumerations/NalUnitType",
+                  "voip-reference/enumerations/StreamType",
+                  "voip-reference/enumerations/VideoPlayerStatus",
+                  "voip-reference/enumerations/VideoStreamType"
+                ]
+              },
+              {
+                "group": "Variables",
+                "pages": [
+                  "voip-reference/variables/FRAME_MS",
+                  "voip-reference/variables/FRAME_SAMPLES",
+                  "voip-reference/variables/SAMPLE_RATE",
+                  "voip-reference/variables/VIDEO_CLOCK_RATE",
+                  "voip-reference/variables/VIDEO_CODEC"
+                ]
+              }
+            ]
           }
         ]
       },
@@ -770,6 +893,12 @@
             "tab": "Navegador de protocolos",
             "icon": "arrow-up-right-from-square",
             "href": "https://sentinel.polymorfa.com/protocol/explorer?kind=proto-message"
+          },
+          {
+            "tab": "Referência de VoIP",
+            "pages": [
+              "pt-BR/voip-reference/overview"
+            ]
           }
         ]
       }
