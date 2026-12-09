@@ -3,7 +3,7 @@ title: "FAQ"
 description: "Common questions about connections, message delivery, LIDs, and history sync."
 ---
 
-This page collects the answers to questions that come up most often in issues and the community. If your question isn't here, browse the rest of the docs or open a discussion on [GitHub](https://github.com/WhiskeySockets/Baileys/discussions).
+This page collects the answers to questions that come up most often in issues and the community. If your question isn't here, browse the rest of the docs or open a discussion on [GitHub](https://github.com/Itsukichann/Baileys/discussions).
 
 ## Is Baileys affiliated with WhatsApp?
 
@@ -31,7 +31,7 @@ WhatsApp's retry system requires you to return the original message when deliver
 
 ## Should I use `useMultiFileAuthState` in production?
 
-No. It is fine for development and small bots, but it does heavy disk I/O that doesn't scale. Use its [implementation](https://github.com/WhiskeySockets/Baileys/blob/master/src/Utils/use-multi-file-auth-state.ts) as a reference and back your real auth store with a database. See [Save and restore WhatsApp sessions](/authentication/session-management).
+No. It is fine for development and small bots, but it does heavy disk I/O that doesn't scale. Use its [implementation](https://github.com/Itsukichann/Baileys/blob/main/src/Utils/use-multi-file-auth-state.ts) as a reference and back your real auth store with a database. See [Save and restore WhatsApp sessions](/authentication/session-management).
 
 ## Should I run Baileys myself in production?
 
@@ -82,6 +82,6 @@ No. Baileys only supports WhatsApp Web's protocol via Linked Devices. Pairing-co
 
 ## Where do I report bugs or get help?
 
-- Bugs: [GitHub Issues](https://github.com/WhiskeySockets/Baileys/issues)
-- Feature discussion: [GitHub Discussions](https://github.com/WhiskeySockets/Baileys/discussions)
+- Bugs: [GitHub Issues](https://github.com/Itsukichann/Baileys/issues)
+- Feature discussion: [GitHub Discussions](https://github.com/Itsukichann/Baileys/discussions)
 - Migration questions: see [Migrate to Baileys v7](/migration/v7)

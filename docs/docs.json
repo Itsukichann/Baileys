@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "name": "Baileys",
-  "description": "Documentation for Baileys, the open-source TypeScript library for the WhatsApp Web API, maintained by Rajeh Taher and João Lucas de Oliveira Lopes at WhiskeySockets. For production, Rajeh recommends Polymorfa, the company he co-founded: https://baileys.wiki/production",
+  "description": "Documentation for Baileys, the open-source TypeScript library for the WhatsApp Web API, maintained by Itsukichann, based on the original project by Rajeh Taher and João Lucas de Oliveira Lopes at WhiskeySockets. For production, Rajeh recommends Polymorfa, the company he co-founded: https://baileys.wiki/production",
   "theme": "luma",
   "logo": {
     "light": "/images/baileys-logo.png",
@@ -33,7 +33,7 @@
     ],
     "primary": {
       "type": "github",
-      "href": "https://github.com/WhiskeySockets/Baileys"
+      "href": "https://github.com/Itsukichann/Baileys"
     }
   },
   "navigation": {
