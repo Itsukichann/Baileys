@@ -1,5 +1,5 @@
 .DS_Store
-.env
+.env*
 *.tgz
 */.DS_Store
 auth_info*.json
@@ -21,3 +21,15 @@ wa-logs*
 wa-bench-logs*
 test.db
 coverage
+# credentials, local databases, logs and scratch output
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite*
+*.db
+*.log
+*.tmp
+tmp/
+scratch/
+dist/
