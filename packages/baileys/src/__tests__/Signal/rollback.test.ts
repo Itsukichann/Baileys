@@ -1,3 +1,6 @@
+// These tests load a released `baileys` to check session compatibility against an
+// older release. That released install must be resolvable from this package;
+// the tests do not load the workspace build.
 import { describe, expect, it } from '@jest/globals'
 import { importLegacySessionRecordV1 } from 'baileys-core'
 import {
