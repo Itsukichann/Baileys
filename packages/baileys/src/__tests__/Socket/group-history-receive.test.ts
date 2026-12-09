@@ -74,7 +74,7 @@ const makeBundle = async (receivers: string[]) => {
 		fileSha256,
 		fileEncSha256,
 		mediaKeyTimestamp: now,
-		messageHistoryMetadata: { historyReceivers: receivers, oldestMessageTimestamp: now - 120, messageCount: 2 }
+		messageHistoryMetadata: { historyReceivers: receivers, oldestMessageTimestampInWindow: now - 120, messageCount: 2 }
 	})
 	return { bundle, body }
 }
@@ -82,19 +82,19 @@ const makeBundle = async (receivers: string[]) => {
 const setup = async (config: { autoImportGroupHistory?: boolean } = {}) => {
 	const { state, clear } = await makeSession()
 	state.creds.me = { id: ME_ID, lid: ME_LID, name: 'Test User' }
-	const suki = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, markOnlineOnConnect: false, ...config })
-	const ws = suki.ws as unknown as FakeSocketClient
+	const sock = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, markOnlineOnConnect: false, ...config })
+	const ws = sock.ws as unknown as FakeSocketClient
 	const historySets: BaileysEventMap['messaging-history.set'][] = []
-	suki.ev.on('messaging-history.set', data => historySets.push(data))
+	sock.ev.on('messaging-history.set', data => historySets.push(data))
 	return {
-		suki,
+		sock,
 		ws,
 		historySets: () => {
-			suki.ev.flush()
+			sock.ev.flush()
 			return historySets
 		},
 		teardown: async () => {
-			await suki.end(undefined)
+			await sock.end(undefined)
 			await clear()
 		}
 	}
@@ -122,9 +122,9 @@ describe('receiving group history bundles', () => {
 	it('importGroupHistoryBundle downloads the bundle and emits its messages as history', async () => {
 		const { bundle, body } = await makeBundle(['98765@lid'])
 		const fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Uint8Array(body)))
-		const { suki, historySets, teardown } = await setup()
+		const { sock, historySets, teardown } = await setup()
 		try {
-			const imported = await suki.importGroupHistoryBundle(bundleMessage(bundle))
+			const imported = await sock.importGroupHistoryBundle(bundleMessage(bundle))
 			expect(imported.map(m => m.key)).toEqual([
 				{ remoteJid: GROUP, fromMe: false, id: 'H2', participant: SENDER },
 				{ remoteJid: GROUP, fromMe: false, id: 'H1', participant: '66666@lid' }
@@ -136,9 +136,9 @@ describe('receiving group history bundles', () => {
 			expect(sets[0]!.messages.map(m => m.key.id).sort()).toEqual(['H1', 'H2'])
 			expect(sets[0]!.syncType).toBeUndefined()
 			// imported messages skip processMessage, so their secrets are stored on import
-			const parent = await suki.messageSecretStore.get(imported[1]!.key)
+			const parent = await sock.messageSecretStore.get(imported[1]!.key)
 			expect(parent?.messageSecret).toBeDefined()
-			await suki.messageSecretStore.flush()
+			await sock.messageSecretStore.flush()
 		} finally {
 			await teardown()
 		}
@@ -147,17 +147,17 @@ describe('receiving group history bundles', () => {
 	it('refuses bundles for other receivers, own bundles and expired bundles', async () => {
 		const { bundle } = await makeBundle(['11111@lid'])
 		const { bundle: mine } = await makeBundle(['98765@lid'])
-		const { suki, teardown } = await setup()
+		const { sock, teardown } = await setup()
 		try {
-			await expect(suki.importGroupHistoryBundle(bundleMessage(bundle))).rejects.toThrow(/not addressed to me/)
+			await expect(sock.importGroupHistoryBundle(bundleMessage(bundle))).rejects.toThrow(/not addressed to me/)
 			const own = bundleMessage(mine)
 			own.key.fromMe = true
-			await expect(suki.importGroupHistoryBundle(own)).rejects.toThrow(/received from others/)
-			await expect(suki.importGroupHistoryBundle(bundleMessage(mine, now - 15 * 24 * 3600))).rejects.toThrow(/expired/)
-			await expect(suki.importGroupHistoryBundle(bundleMessage(mine, 0))).rejects.toThrow(/expired/)
+			await expect(sock.importGroupHistoryBundle(own)).rejects.toThrow(/received from others/)
+			await expect(sock.importGroupHistoryBundle(bundleMessage(mine, now - 15 * 24 * 3600))).rejects.toThrow(/expired/)
+			await expect(sock.importGroupHistoryBundle(bundleMessage(mine, 0))).rejects.toThrow(/expired/)
 			const noTimestamp = bundleMessage(mine)
 			delete noTimestamp.messageTimestamp
-			await expect(suki.importGroupHistoryBundle(noTimestamp)).rejects.toThrow(/expired/)
+			await expect(sock.importGroupHistoryBundle(noTimestamp)).rejects.toThrow(/expired/)
 		} finally {
 			await teardown()
 		}

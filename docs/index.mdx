@@ -45,28 +45,28 @@ Baileys communicates with WhatsApp using the same binary WebSocket protocol as W
   <Step title="Install the library">
     Add Baileys to your Node.js project using your package manager of choice. Install `qrcode-terminal` too if you want to render the pairing QR in your terminal.
     ```bash
-    npm install @itsukichan/baileys qrcode-terminal
+    npm install @whiskeysockets/baileys qrcode-terminal
     ```
   </Step>
   <Step title="Authenticate">
     Create a socket and scan the QR code with your WhatsApp app to link your account.
     ```typescript
-    import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
+    import makeWASocket, { useMultiFileAuthState } from '@whiskeysockets/baileys'
 
     import qrcode from 'qrcode-terminal'
 
     const { state, saveCreds } = await useMultiFileAuthState('auth_info')
-    const suki = makeWASocket({ auth: state })
-    suki.ev.on('creds.update', saveCreds)
-    suki.ev.on('connection.update', ({ qr }) => qr && qrcode.generate(qr, { small: true }))
+    const sock = makeWASocket({ auth: state })
+    sock.ev.on('creds.update', saveCreds)
+    sock.ev.on('connection.update', ({ qr }) => qr && qrcode.generate(qr, { small: true }))
     ```
   </Step>
   <Step title="Send your first message">
     Once connected, send a message to any WhatsApp number.
     ```typescript
-    suki.ev.on('connection.update', ({ connection }) => {
+    sock.ev.on('connection.update', ({ connection }) => {
       if (connection === 'open') {
-        suki.sendMessage('1234567890@s.whatsapp.net', { text: 'Hello from Baileys!' })
+        sock.sendMessage('1234567890@s.whatsapp.net', { text: 'Hello from Baileys!' })
       }
     })
     ```

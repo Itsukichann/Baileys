@@ -78,7 +78,7 @@ export type SocketConfig = {
 	 * behavior of every release so far.
 	 *
 	 * Set it to `false` to create the socket without connecting and call
-	 * `await suki.connect()` yourself. Such a socket also manages its own
+	 * `await sock.connect()` yourself. Such a socket also manages its own
 	 * connection: after a disconnect it stays usable, `connect()` can be called
 	 * again, and it reconnects by itself according to `reconnect`. With `true`, a
 	 * closed socket is destroyed and a new one must be created, as before.
@@ -116,7 +116,7 @@ export type SocketConfig = {
 	/**
 	 * download group message history bundles sent to this account (when it joins a group)
 	 * and emit their messages with `messaging-history.set`. Off by default;
-	 * `suki.importGroupHistoryBundle(msg)` does the same on demand.
+	 * `sock.importGroupHistoryBundle(msg)` does the same on demand.
 	 */
 	autoImportGroupHistory?: boolean
 	/** custom upload hosts to upload media to */

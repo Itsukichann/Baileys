@@ -270,7 +270,7 @@ export type ButtonReplyInfo = {
  *
  * @example
  * ```ts
- * await suki.sendMessage(jid, {
+ * await sock.sendMessage(jid, {
  * 	replyButtons: {
  * 		body: 'Continue?',
  * 		buttons: [
@@ -428,7 +428,7 @@ export type MessageRelayOptions = MinimalRelayOptions & {
 	groupStatus?: boolean
 }
 
-/** options for `suki.sendGroupHistory` */
+/** options for `sock.sendGroupHistory` */
 export type SendGroupHistoryOptions = {
 	/**
 	 * send the MessageHistoryNotice to the whole group after the bundle is acknowledged,
@@ -461,7 +461,7 @@ export type SendGroupHistoryOptions = {
 	pollAddOptionMessages?: WAMessage[]
 }
 
-/** result of `suki.sendGroupHistory` */
+/** result of `sock.sendGroupHistory` */
 export type SendGroupHistoryResult = {
 	/** the MessageHistoryBundle message, sent only to the receivers and my other devices */
 	bundle: WAMessage

@@ -32,7 +32,7 @@ jobs:
 
       - name: Update WhatsApp Web Version
         id: update_version
-        run: pnpm --filter @itsukichan/baileys update:version
+        run: pnpm --filter baileys update:version
 
       - name: Check for changes
         id: check_changes
@@ -75,5 +75,5 @@ jobs:
           - \`packages/baileys/src/Defaults/index.ts\`
           - \`packages/baileys/src/Utils/generics.ts\`
           - \`src/Defaults/baileys-version.json\` and \`src/Defaults/index.ts\` (read by older releases)" \
-            --base main \
+            --base master \
             --head "$BRANCH_NAME" || echo "PR already exists or could not be created"

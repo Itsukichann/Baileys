@@ -66,9 +66,9 @@ const makeSocket = (keys: SignalKeyStoreWithRecordTransaction, lidForPn: Record<
 describe('readTcToken', () => {
 	it('returns an unexpired token stored under the peer LID', async () => {
 		const { keys } = makeKeys({ [PEER_LID]: { token: Buffer.from(TOKEN), timestamp: String(nowSeconds()) } })
-		const suki = makeSocket(keys, { [PEER_PN]: PEER_LID })
+		const sock = makeSocket(keys, { [PEER_PN]: PEER_LID })
 
-		await expect(readTcToken(suki, PEER_PN)).resolves.toEqual(Buffer.from(TOKEN))
+		await expect(readTcToken(sock, PEER_PN)).resolves.toEqual(Buffer.from(TOKEN))
 	})
 
 	it('returns nothing for an expired or empty token', async () => {
@@ -76,11 +76,11 @@ describe('readTcToken', () => {
 			'expired@lid': { token: Buffer.from(TOKEN), timestamp: EXPIRED_TS },
 			'empty@lid': { token: Buffer.alloc(0), timestamp: String(nowSeconds()) }
 		})
-		const suki = makeSocket(keys)
+		const sock = makeSocket(keys)
 
-		await expect(readTcToken(suki, 'expired@lid')).resolves.toBeUndefined()
-		await expect(readTcToken(suki, 'empty@lid')).resolves.toBeUndefined()
-		await expect(readTcToken(suki, 'missing@lid')).resolves.toBeUndefined()
+		await expect(readTcToken(sock, 'expired@lid')).resolves.toBeUndefined()
+		await expect(readTcToken(sock, 'empty@lid')).resolves.toBeUndefined()
+		await expect(readTcToken(sock, 'missing@lid')).resolves.toBeUndefined()
 	})
 
 	it('returns nothing and logs when the store fails', async () => {
@@ -96,55 +96,55 @@ describe('readTcToken', () => {
 describe('issueTcTokenIfNeeded', () => {
 	it('issues a token to a regular user and records when it was sent', async () => {
 		const { keys, store } = makeKeys()
-		const suki = makeSocket(keys, { [PEER_PN]: PEER_LID })
+		const sock = makeSocket(keys, { [PEER_PN]: PEER_LID })
 
-		await issueTcTokenIfNeeded(suki, PEER_PN)
+		await issueTcTokenIfNeeded(sock, PEER_PN)
 
-		expect(suki.issuePrivacyTokens).toHaveBeenCalledWith([PEER_LID], expect.any(Number))
-		expect(store.get(PEER_LID)?.senderTimestamp).toBe(suki.issuePrivacyTokens.mock.calls[0]![1])
+		expect(sock.issuePrivacyTokens).toHaveBeenCalledWith([PEER_LID], expect.any(Number))
+		expect(store.get(PEER_LID)?.senderTimestamp).toBe(sock.issuePrivacyTokens.mock.calls[0]![1])
 		expect(store.has(TC_TOKEN_INDEX_KEY)).toBe(true)
 	})
 
 	it('skips PSA, bots and tokens already sent in the current bucket', async () => {
 		const { keys } = makeKeys({ [PEER_LID]: { token: Buffer.alloc(0), senderTimestamp: nowSeconds() } })
-		const suki = makeSocket(keys)
+		const sock = makeSocket(keys)
 
-		await issueTcTokenIfNeeded(suki, '0@s.whatsapp.net')
-		await issueTcTokenIfNeeded(suki, '13135550001@s.whatsapp.net')
-		await issueTcTokenIfNeeded(suki, PEER_LID)
+		await issueTcTokenIfNeeded(sock, '0@s.whatsapp.net')
+		await issueTcTokenIfNeeded(sock, '13135550001@s.whatsapp.net')
+		await issueTcTokenIfNeeded(sock, PEER_LID)
 
-		expect(suki.issuePrivacyTokens).not.toHaveBeenCalled()
+		expect(sock.issuePrivacyTokens).not.toHaveBeenCalled()
 	})
 
 	it('sends one request for concurrent calls on the same peer', async () => {
 		const { keys } = makeKeys()
-		const suki = makeSocket(keys)
+		const sock = makeSocket(keys)
 		let release!: () => void
-		suki.issuePrivacyTokens.mockImplementationOnce(
+		sock.issuePrivacyTokens.mockImplementationOnce(
 			() => new Promise(resolve => (release = () => resolve({ tag: 'iq', attrs: {} })))
 		)
 
-		const first = issueTcTokenIfNeeded(suki, PEER_LID)
+		const first = issueTcTokenIfNeeded(sock, PEER_LID)
 		await new Promise(resolve => setImmediate(resolve))
-		await issueTcTokenIfNeeded(suki, PEER_LID)
+		await issueTcTokenIfNeeded(sock, PEER_LID)
 		release()
 		await first
 
-		expect(suki.issuePrivacyTokens).toHaveBeenCalledTimes(1)
+		expect(sock.issuePrivacyTokens).toHaveBeenCalledTimes(1)
 	})
 
 	it('logs a failed request and retries on the next send', async () => {
 		const { keys, store } = makeKeys()
-		const suki = makeSocket(keys)
-		suki.issuePrivacyTokens.mockRejectedValueOnce(new Error('iq failed'))
+		const sock = makeSocket(keys)
+		sock.issuePrivacyTokens.mockRejectedValueOnce(new Error('iq failed'))
 		const { logger, debug } = makeLogger()
 
-		await issueTcTokenIfNeeded(suki, PEER_LID, logger)
+		await issueTcTokenIfNeeded(sock, PEER_LID, logger)
 		expect(debug).toHaveBeenCalledWith(expect.anything(), 'tctoken issuance failed')
 		expect(store.get(PEER_LID)?.senderTimestamp).toBeUndefined()
 
-		await issueTcTokenIfNeeded(suki, PEER_LID, logger)
-		expect(suki.issuePrivacyTokens).toHaveBeenCalledTimes(2)
+		await issueTcTokenIfNeeded(sock, PEER_LID, logger)
+		expect(sock.issuePrivacyTokens).toHaveBeenCalledTimes(2)
 		expect(store.get(PEER_LID)?.senderTimestamp).toBeDefined()
 	})
 })

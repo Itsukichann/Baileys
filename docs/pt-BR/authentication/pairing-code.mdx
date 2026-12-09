@@ -16,9 +16,9 @@ A autenticação por código de pareamento permite vincular o Baileys ao WhatsAp
     Crie o socket sem renderizar QR code. Você pode simplesmente ignorar o campo `qr` em `connection.update` ao usar códigos de pareamento.
 
     ```typescript
-    import makeWASocket from '@itsukichan/baileys'
+    import makeWASocket from '@whiskeysockets/baileys'
 
-    const suki = makeWASocket({})
+    const sock = makeWASocket({})
     ```
 
     <Note>
@@ -27,12 +27,12 @@ A autenticação por código de pareamento permite vincular o Baileys ao WhatsAp
   </Step>
 
   <Step title="Solicite um código de pareamento">
-    Verifique `suki.authState.creds.registered` antes de pedir um código. Se o socket já estiver registrado, não precisa solicitar um novo.
+    Verifique `sock.authState.creds.registered` antes de pedir um código. Se o socket já estiver registrado, não precisa solicitar um novo.
 
     ```typescript
-    if (!suki.authState.creds.registered) {
+    if (!sock.authState.creds.registered) {
       const number = '15551234567'
-      const code = await suki.requestPairingCode(number)
+      const code = await sock.requestPairingCode(number)
       console.log(`Pairing code: ${code}`)
     }
     ```
@@ -60,13 +60,13 @@ O número que você passa para `requestPairingCode` deve seguir estas regras:
 <CodeGroup>
 
 ```typescript Correto
-const code = await suki.requestPairingCode('15551234567')
-const code = await suki.requestPairingCode('5511999999999')
+const code = await sock.requestPairingCode('15551234567')
+const code = await sock.requestPairingCode('5511999999999')
 ```
 
 ```typescript Incorreto
-const code = await suki.requestPairingCode('+1 (555) 123-4567')
-const code = await suki.requestPairingCode('555-123-4567')
+const code = await sock.requestPairingCode('+1 (555) 123-4567')
+const code = await sock.requestPairingCode('555-123-4567')
 ```
 
 </CodeGroup>
@@ -76,7 +76,7 @@ const code = await suki.requestPairingCode('555-123-4567')
 O exemplo a seguir usa `readline` para pedir o número em tempo de execução:
 
 ```typescript
-import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
+import makeWASocket, { useMultiFileAuthState } from '@whiskeysockets/baileys'
 import readline from 'readline'
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
@@ -85,15 +85,15 @@ const question = (text: string) => new Promise<string>((resolve) => rl.question(
 async function connect() {
   const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-  const suki = makeWASocket({
+  const sock = makeWASocket({
     auth: state,
   })
 
-  suki.ev.on('connection.update', async ({ connection, qr }) => {
-    if (qr && !suki.authState.creds.registered) {
+  sock.ev.on('connection.update', async ({ connection, qr }) => {
+    if (qr && !sock.authState.creds.registered) {
       const number = await question('Enter your phone number (digits only, with country code):\n')
       try {
-        const code = await suki.requestPairingCode(number)
+        const code = await sock.requestPairingCode(number)
         console.log(`Pairing code: ${code}`)
       } catch (error) {
         // WhatsApp refused the request, for example with bad-request or rate-overlimit
@@ -107,7 +107,7 @@ async function connect() {
     }
   })
 
-  suki.ev.on('creds.update', saveCreds)
+  sock.ev.on('creds.update', saveCreds)
 }
 
 connect()

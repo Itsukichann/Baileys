@@ -1,12 +1,12 @@
 ---
 title: "Enviar mensagens"
-description: "Texto, links, contatos, localização, reações, enquetes e pins via `suki.sendMessage`."
+description: "Texto, links, contatos, localização, reações, enquetes e pins via `sock.sendMessage`."
 ---
 
-Toda mensagem no Baileys passa por um único método: `suki.sendMessage(jid, content, options?)`.
+Toda mensagem no Baileys passa por um único método: `sock.sendMessage(jid, content, options?)`.
 
 ```typescript
-suki.sendMessage(jid, content, options)
+sock.sendMessage(jid, content, options)
 ```
 
 <Info>
@@ -18,19 +18,19 @@ suki.sendMessage(jid, content, options)
 ### Mensagem de texto
 
 ```typescript
-await suki.sendMessage(jid, { text: 'hello world' })
+await sock.sendMessage(jid, { text: 'hello world' })
 ```
 
 ### Citação / resposta
 
 ```typescript
-await suki.sendMessage(jid, { text: 'hello world' }, { quoted: message })
+await sock.sendMessage(jid, { text: 'hello world' }, { quoted: message })
 ```
 
 ### Mencionar um usuário
 
 ```typescript
-await suki.sendMessage(
+await sock.sendMessage(
     jid,
     {
         text: '@12345678901',
@@ -43,13 +43,13 @@ await suki.sendMessage(
 
 ```typescript
 const msg = getMessageFromStore()
-await suki.sendMessage(jid, { forward: msg })
+await sock.sendMessage(jid, { forward: msg })
 ```
 
 ### Localização
 
 ```typescript
-await suki.sendMessage(
+await sock.sendMessage(
     jid,
     {
         location: {
@@ -70,7 +70,7 @@ const vcard = 'BEGIN:VCARD\n'
             + 'TEL;type=CELL;type=VOICE;waid=911234567890:+91 12345 67890\n'
             + 'END:VCARD'
 
-await suki.sendMessage(
+await sock.sendMessage(
     jid,
     {
         contacts: {
@@ -84,7 +84,7 @@ await suki.sendMessage(
 ### Reação
 
 ```typescript
-await suki.sendMessage(
+await sock.sendMessage(
     jid,
     {
         react: {
@@ -104,7 +104,7 @@ await suki.sendMessage(
 | 30 dias | `2592000` |
 
 ```typescript
-await suki.sendMessage(
+await sock.sendMessage(
     jid,
     {
         pin: {
@@ -119,7 +119,7 @@ await suki.sendMessage(
 ### Enquete
 
 ```typescript
-await suki.sendMessage(
+await sock.sendMessage(
     jid,
     {
         poll: {
@@ -145,7 +145,7 @@ yarn add link-preview-js
 ```
 
 ```typescript
-await suki.sendMessage(
+await sock.sendMessage(
     jid,
     {
         text: 'Hi, this was sent using https://github.com/whiskeysockets/baileys'
@@ -165,7 +165,7 @@ await suki.sendMessage(
 <Steps>
   <Step title="Habilitar mensagens que desaparecem na conversa">
     ```typescript
-    await suki.sendMessage(
+    await sock.sendMessage(
         jid,
         { disappearingMessagesInChat: WA_DEFAULT_EPHEMERAL }
     )
@@ -173,12 +173,12 @@ await suki.sendMessage(
   </Step>
   <Step title="Enviar uma única mensagem efêmera">
     ```typescript
-    await suki.sendMessage(jid, { text: 'hello' }, { ephemeralExpiration: WA_DEFAULT_EPHEMERAL })
+    await sock.sendMessage(jid, { text: 'hello' }, { ephemeralExpiration: WA_DEFAULT_EPHEMERAL })
     ```
   </Step>
   <Step title="Desabilitar mensagens que desaparecem na conversa">
     ```typescript
-    await suki.sendMessage(
+    await sock.sendMessage(
         jid,
         { disappearingMessagesInChat: false }
     )

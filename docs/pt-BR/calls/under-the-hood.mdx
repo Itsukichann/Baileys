@@ -17,24 +17,24 @@ O `baileys-voip` nunca abre a própria conexão com o WhatsApp. O engine WASM ro
 
 Os nodes passam entre TypeScript e WASM como bytes no formato binário do WhatsApp. Tudo que o engine devolve, como rosters, salas de espera e quadros de vídeo, é um objeto simples com os JIDs como strings.
 
-O host é interno; `createCallManager(suki)` cria o host para você. A única peça que você pode substituir é o discador de relay.
+O host é interno; `createCallManager(sock)` cria o host para você. A única peça que você pode substituir é o discador de relay.
 
 ## O hook de stanzas de chamada
 
-A Baileys 7.2 adiciona `suki.setCallStanzaHandler(handler)`. Ele permite que um plugin de chamadas veja cada stanza `<call>` e assuma o ack dele.
+A Baileys 7.2 adiciona `sock.setCallStanzaHandler(handler)`. Ele permite que um plugin de chamadas veja cada stanza `<call>` e assuma o ack dele.
 
 Alguns stanzas de chamada precisam de um ack tipado, ou de um ack enviado cedo, antes de um trabalho demorado como a distribuição de chaves de uma chamada em grupo. O ack genérico da Baileys está errado para esses casos, então o engine envia o próprio ack.
 
 ```typescript
-import type { CallStanzaHandler } from '@itsukichan/baileys'
+import type { CallStanzaHandler } from 'baileys'
 
 const handler: CallStanzaHandler = async node => {
 	const ownsAck = await myEngine.ingest(node)
 	return { ack: ownsAck ? 'handled' : 'baileys' }
 }
 
-suki.setCallStanzaHandler(handler)
-// later: suki.setCallStanzaHandler(undefined)
+sock.setCallStanzaHandler(handler)
+// later: sock.setCallStanzaHandler(undefined)
 ```
 
 O contrato:
@@ -58,10 +58,10 @@ O pacote tem dois discadores:
 import { createBrowserDatachannelDialer, createCallManager, createNodeDatachannelDialer } from 'baileys-voip'
 
 // Node, the default: node-datachannel (libdatachannel)
-createCallManager(suki, { dialRelay: createNodeDatachannelDialer({ timeoutMs: 10_000 }) })
+createCallManager(sock, { dialRelay: createNodeDatachannelDialer({ timeoutMs: 10_000 }) })
 
 // Browsers: the native RTCPeerConnection
-createCallManager(suki, { dialRelay: createBrowserDatachannelDialer() })
+createCallManager(sock, { dialRelay: createBrowserDatachannelDialer() })
 ```
 
 `timeoutMs` é quanto tempo o discador espera o canal abrir; o padrão é 10 segundos. O discador do Node carrega o `node-datachannel` na primeira vez que uma chamada precisa de um relay. Se ele não estiver instalado, o discador falha com um erro que pede para instalá-lo.
@@ -91,7 +91,7 @@ Trate `icePwd` como segredo e não o coloque em logs.
 
 ## O módulo WASM
 
-O engine é um módulo WebAssembly separado, para que o `@whiskeysockets/baileys-core` não cresça. Ele carrega uma vez, quando você cria o primeiro gerenciador de chamadas. O Node lê o arquivo do pacote, e navegadores e bundlers baixam o arquivo.
+O engine é um módulo WebAssembly separado, para que o `baileys-core` não cresça. Ele carrega uma vez, quando você cria o primeiro gerenciador de chamadas. O Node lê o arquivo do pacote, e navegadores e bundlers baixam o arquivo.
 
 O engine é sans-IO. Ele roda no event loop do JavaScript com timers, e os players marcam o ritmo dos quadros com timers que corrigem o desvio.
 

@@ -108,17 +108,17 @@ const waitForFirstSend = async () => {
 	}
 }
 
-const seedDevices = async (suki: Pick<ReturnType<typeof makeMessagesRecvSocket>, 'userDevicesCache'>) => {
-	await suki.userDevicesCache.set('92222', [{ user: '92222', server: 'lid', device: 0 }])
-	await suki.userDevicesCache.set('93333', [{ user: '93333', server: 'lid', device: 0 }])
-	await suki.userDevicesCache.set('91111', [
+const seedDevices = async (sock: Pick<ReturnType<typeof makeMessagesRecvSocket>, 'userDevicesCache'>) => {
+	await sock.userDevicesCache.set('92222', [{ user: '92222', server: 'lid', device: 0 }])
+	await sock.userDevicesCache.set('93333', [{ user: '93333', server: 'lid', device: 0 }])
+	await sock.userDevicesCache.set('91111', [
 		{ user: '91111', server: 'lid', device: 0 },
 		{ user: '91111', server: 'lid', device: 1 }
 	])
 }
 
-const ackBundle = (suki: { ws: EventEmitter }, node: BinaryNode) =>
-	suki.ws.emit('CB:ack,class:message', { tag: 'ack', attrs: { from: GROUP, id: node.attrs.id!, class: 'message' } })
+const ackBundle = (sock: { ws: EventEmitter }, node: BinaryNode) =>
+	sock.ws.emit('CB:ack,class:message', { tag: 'ack', attrs: { from: GROUP, id: node.attrs.id!, class: 'message' } })
 
 const waitFor = async (check: () => boolean) => {
 	for (let waited = 0; !check() && waited < 5_000; waited += 10) {
@@ -129,7 +129,7 @@ const waitFor = async (check: () => boolean) => {
 const decodeEnc = (enc: BinaryNode | undefined) => proto.Message.decode(unpadRandomMax16(enc!.content as Uint8Array))
 
 describe('sendGroupHistory', () => {
-	let suki: ReturnType<typeof makeMessagesRecvSocket>
+	let sock: ReturnType<typeof makeMessagesRecvSocket>
 	let fetchUpload: jest.SpiedFunction<typeof fetch>
 	let originalBunDescriptor: PropertyDescriptor | undefined
 
@@ -143,13 +143,13 @@ describe('sendGroupHistory', () => {
 			uploads.push(await readUpload(init?.body))
 			return Response.json({ direct_path: '/group-history-path', url: 'https://x' })
 		})
-		suki = makeMessagesRecvSocket({
+		sock = makeMessagesRecvSocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			emitOwnEvents: false,
 			logger: P({ level: 'silent' }),
 			getMessage: async key => stored.get(key.id!)
 		})
-		await seedDevices(suki)
+		await seedDevices(sock)
 	})
 
 	afterEach(() => {
@@ -166,13 +166,13 @@ describe('sendGroupHistory', () => {
 	})
 
 	it('sends the bundle only to the receivers and my other devices, then the notice to the group', async () => {
-		const sending = suki.sendGroupHistory(GROUP, ['22222@s.whatsapp.net'], history)
+		const sending = sock.sendGroupHistory(GROUP, ['22222@s.whatsapp.net'], history)
 		await waitForFirstSend()
 		const bundleNode = sendNode.mock.calls[0]![0]
 		// the notice waits for the bundle's ack
 		await new Promise(resolve => setTimeout(resolve, 50))
 		expect(sendNode).toHaveBeenCalledTimes(1)
-		suki.ws.emit('CB:ack,class:message', {
+		sock.ws.emit('CB:ack,class:message', {
 			tag: 'ack',
 			attrs: { from: GROUP, id: bundleNode.attrs.id!, class: 'message' }
 		})
@@ -216,7 +216,9 @@ describe('sendGroupHistory', () => {
 		})
 		expect(Number(toReceiver.messageHistoryBundle?.messageHistoryMetadata?.messageCount)).toBe(2)
 		expect(toReceiver.messageHistoryBundle?.mediaKey).toHaveLength(32)
-		expect(Number(toReceiver.messageHistoryBundle?.messageHistoryMetadata?.oldestMessageTimestamp)).toBe(now - 600)
+		expect(Number(toReceiver.messageHistoryBundle?.messageHistoryMetadata?.oldestMessageTimestampInWindow)).toBe(
+			now - 600
+		)
 		expect(toReceiver.messageContextInfo?.messageSecret).toHaveLength(32)
 		const toMyDevice = decodeEnc(
 			getBinaryNodeChild(
@@ -259,7 +261,7 @@ describe('sendGroupHistory', () => {
 			commentMetadata: { commentParentKey: { id: 'NOT_SHARED' } }
 		}
 		const theme: WAMessage = { key: { remoteJid: GROUP, fromMe: true, id: 'THEME' }, messageTimestamp: now - 900 }
-		const sending = suki.sendGroupHistory(GROUP, [NEW_MEMBER], history, {
+		const sending = sock.sendGroupHistory(GROUP, [NEW_MEMBER], history, {
 			sendNotice: false,
 			pinnedMessages: [pinned],
 			commentMessages: [comment, orphanComment],
@@ -267,7 +269,7 @@ describe('sendGroupHistory', () => {
 		})
 		await waitForFirstSend()
 		const bundleNode = sendNode.mock.calls[0]![0]
-		suki.ws.emit('CB:ack,class:message', {
+		sock.ws.emit('CB:ack,class:message', {
 			tag: 'ack',
 			attrs: { from: GROUP, id: bundleNode.attrs.id!, class: 'message' }
 		})
@@ -307,14 +309,14 @@ describe('sendGroupHistory', () => {
 			key: { ...history[0]!.key, id: 'OLD31' },
 			messageTimestamp: now - 31 * 24 * 3600
 		}
-		const sending = suki.sendGroupHistory(GROUP, [NEW_MEMBER], [...history, tooOld], {
+		const sending = sock.sendGroupHistory(GROUP, [NEW_MEMBER], [...history, tooOld], {
 			sendNotice: false,
 			timeLimitSeconds: 60 * 24 * 3600,
 			pinnedMessages: [pinned],
 			commentMessages: [onPin]
 		})
 		await waitForFirstSend()
-		ackBundle(suki, sendNode.mock.calls[0]![0])
+		ackBundle(sock, sendNode.mock.calls[0]![0])
 		const { bundle, sharedMessageKeys } = await sending
 
 		expect(sharedMessageKeys.map(k => k.id)).toEqual(['OLD2', 'OLD1'])
@@ -355,7 +357,7 @@ describe('sendGroupHistory', () => {
 			participants: fullRoster.participants.filter(p => p.id !== NEW_MEMBER)
 		}))
 		await expect(
-			suki.sendGroupHistory(GROUP, [NEW_MEMBER, OLD_MEMBER], history, { sendNotice: false })
+			sock.sendGroupHistory(GROUP, [NEW_MEMBER, OLD_MEMBER], history, { sendNotice: false })
 		).rejects.toThrow(/no longer participants/)
 		expect(sendNode).not.toHaveBeenCalled()
 	})
@@ -402,12 +404,12 @@ describe('sendGroupHistory', () => {
 			commentMetadata: { commentParentKey: { id: 'OLD1' } },
 			...extra
 		})
-		const sending = suki.sendGroupHistory(GROUP, [NEW_MEMBER], history, {
+		const sending = sock.sendGroupHistory(GROUP, [NEW_MEMBER], history, {
 			sendNotice: false,
 			commentMessages: [comment('EXPIRED', { ephemeralDuration: 24 * 3600 }), comment('KEPT', {})]
 		})
 		await waitForFirstSend()
-		ackBundle(suki, sendNode.mock.calls[0]![0])
+		ackBundle(sock, sendNode.mock.calls[0]![0])
 		const { bundle } = await sending
 		const bundled = await decryptBundle(uploads[0]!, bundle.message!.messageHistoryBundle!.mediaKey!)
 		expect(bundled.commentMessages?.map(m => m.key?.id)).toEqual(['KEPT'])
@@ -425,12 +427,12 @@ describe('sendGroupHistory', () => {
 				}
 			}
 		})
-		const sending = suki.sendGroupHistory(GROUP, [NEW_MEMBER], history, {
+		const sending = sock.sendGroupHistory(GROUP, [NEW_MEMBER], history, {
 			sendNotice: false,
 			commentMessages: [comment('ID_ONLY'), comment('RIGHT', OLD_MEMBER), comment('WRONG', '99999@lid')]
 		})
 		await waitForFirstSend()
-		ackBundle(suki, sendNode.mock.calls[0]![0])
+		ackBundle(sock, sendNode.mock.calls[0]![0])
 		const { bundle } = await sending
 		const bundled = await decryptBundle(uploads[0]!, bundle.message!.messageHistoryBundle!.mediaKey!)
 		expect(bundled.commentMessages?.map(m => m.key?.id)).toEqual(['ID_ONLY', 'RIGHT'])
@@ -446,7 +448,7 @@ describe('sendGroupHistory', () => {
 			})
 		)
 		await expect(
-			suki.sendGroupHistory(GROUP, [NEW_MEMBER], history, { sendNotice: false, commentMessages: comments })
+			sock.sendGroupHistory(GROUP, [NEW_MEMBER], history, { sendNotice: false, commentMessages: comments })
 		).rejects.toThrow(/too many records/)
 		expect(fetchUpload).not.toHaveBeenCalled()
 	})
@@ -456,36 +458,36 @@ describe('sendGroupHistory', () => {
 			uploads.push(await readUpload(init?.body))
 			return Response.json({ url: 'https://x' })
 		})
-		await expect(suki.sendGroupHistory(GROUP, [NEW_MEMBER], history, { sendNotice: false })).rejects.toThrow(
+		await expect(sock.sendGroupHistory(GROUP, [NEW_MEMBER], history, { sendNotice: false })).rejects.toThrow(
 			/no direct path/
 		)
 		expect(sendNode).not.toHaveBeenCalled()
 	})
 
 	it('rejects a timeLimitSeconds that is not a positive number', async () => {
-		await expect(suki.sendGroupHistory(GROUP, [NEW_MEMBER], history, { timeLimitSeconds: NaN })).rejects.toThrow(
+		await expect(sock.sendGroupHistory(GROUP, [NEW_MEMBER], history, { timeLimitSeconds: NaN })).rejects.toThrow(
 			/timeLimitSeconds/
 		)
 		expect(fetchUpload).not.toHaveBeenCalled()
 	})
 
 	it('leaves out a theme message from another chat', async () => {
-		const sending = suki.sendGroupHistory(GROUP, [NEW_MEMBER], history, {
+		const sending = sock.sendGroupHistory(GROUP, [NEW_MEMBER], history, {
 			sendNotice: false,
 			themeMessage: { key: { remoteJid: '999@g.us', fromMe: true, id: 'THEME' }, messageTimestamp: now - 900 }
 		})
 		await waitForFirstSend()
-		ackBundle(suki, sendNode.mock.calls[0]![0])
+		ackBundle(sock, sendNode.mock.calls[0]![0])
 		const { bundle } = await sending
 		const bundled = await decryptBundle(uploads[0]!, bundle.message!.messageHistoryBundle!.mediaKey!)
 		expect(bundled.themeMessage).toBeUndefined()
 	})
 
 	it('does not send the notice when the server rejects the bundle', async () => {
-		const sending = suki.sendGroupHistory(GROUP, [NEW_MEMBER], history)
+		const sending = sock.sendGroupHistory(GROUP, [NEW_MEMBER], history)
 		await waitForFirstSend()
 		const bundleNode = sendNode.mock.calls[0]![0]
-		suki.ws.emit('CB:ack,class:message', {
+		sock.ws.emit('CB:ack,class:message', {
 			tag: 'ack',
 			attrs: { from: GROUP, id: bundleNode.attrs.id!, class: 'message', error: '479' }
 		})
@@ -495,9 +497,9 @@ describe('sendGroupHistory', () => {
 
 	it('returns the delivered bundle with noticeError when the notice fails', async () => {
 		sendNode.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('socket closed'))
-		const sending = suki.sendGroupHistory(GROUP, [NEW_MEMBER], history)
+		const sending = sock.sendGroupHistory(GROUP, [NEW_MEMBER], history)
 		await waitForFirstSend()
-		ackBundle(suki, sendNode.mock.calls[0]![0])
+		ackBundle(sock, sendNode.mock.calls[0]![0])
 		const result = await sending
 		expect(result.bundle.key.id).toBe(sendNode.mock.calls[0]![0].attrs.id)
 		expect(result.sharedMessageKeys.map(k => k.id)).toEqual(['OLD2', 'OLD1'])
@@ -506,18 +508,18 @@ describe('sendGroupHistory', () => {
 	})
 
 	it('fails when a receiver has no device to deliver to', async () => {
-		await suki.userDevicesCache.set('92222', [])
-		await expect(suki.sendGroupHistory(GROUP, [NEW_MEMBER], history, { sendNotice: false })).rejects.toThrow(
+		await sock.userDevicesCache.set('92222', [])
+		await expect(sock.sendGroupHistory(GROUP, [NEW_MEMBER], history, { sendNotice: false })).rejects.toThrow(
 			/every receiver/
 		)
 		expect(sendNode).not.toHaveBeenCalled()
 	})
 
 	it('resends a bundle on retry only pairwise to a receiver, never to the group', async () => {
-		const sending = suki.sendGroupHistory(GROUP, [NEW_MEMBER], history, { sendNotice: false })
+		const sending = sock.sendGroupHistory(GROUP, [NEW_MEMBER], history, { sendNotice: false })
 		await waitForFirstSend()
 		const bundleNode = sendNode.mock.calls[0]![0]
-		ackBundle(suki, bundleNode)
+		ackBundle(sock, bundleNode)
 		const { bundle } = await sending
 		stored.set(bundle.key.id!, bundle.message!)
 		sendNode.mockClear()
@@ -525,7 +527,7 @@ describe('sendGroupHistory', () => {
 
 		// a retry with a key bundle, so the resend does not fetch sessions from the server
 		const retry = (from: string) =>
-			suki.ws.emit('CB:receipt', {
+			sock.ws.emit('CB:receipt', {
 				tag: 'receipt',
 				attrs: { from: GROUP, participant: from, id: bundle.key.id!, type: 'retry' },
 				content: [
@@ -568,14 +570,14 @@ describe('sendGroupHistory', () => {
 	})
 
 	it('rejects receivers that are not in the group', async () => {
-		await expect(suki.sendGroupHistory(GROUP, ['77777@lid'], history, { sendNotice: false })).rejects.toThrow(
+		await expect(sock.sendGroupHistory(GROUP, ['77777@lid'], history, { sendNotice: false })).rejects.toThrow(
 			/none of the receivers is a participant/
 		)
 	})
 
 	it('rejects when nothing can be shared', async () => {
 		await expect(
-			suki.sendGroupHistory(GROUP, [NEW_MEMBER], [{ ...history[0]!, messageTimestamp: now - 40 * 24 * 3600 }])
+			sock.sendGroupHistory(GROUP, [NEW_MEMBER], [{ ...history[0]!, messageTimestamp: now - 40 * 24 * 3600 }])
 		).rejects.toThrow(/none of the messages/)
 		expect(fetchUpload).not.toHaveBeenCalled()
 	})

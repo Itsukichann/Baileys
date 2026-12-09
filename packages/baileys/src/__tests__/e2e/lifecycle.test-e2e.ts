@@ -20,10 +20,10 @@ const NOISE_ROOT_PUBLIC_KEY =
 	process.env.NOISE_ROOT_PUBLIC_KEY ?? '705e3c5b8de052e7b646ffd569fe6f7984d3f24b45ed4b3a21ff715d303ecf73'
 
 describe('socket lifecycle (autoConnect: false) against the mock server', () => {
-	let suki: ReturnType<typeof makeWASocket> | undefined
+	let sock: ReturnType<typeof makeWASocket> | undefined
 
 	afterAll(async () => {
-		await suki?.destroy()
+		await sock?.destroy()
 	})
 
 	test('one connect() pairs, survives the 515 restart, and the same socket reconnects after disconnect()', async () => {
@@ -51,7 +51,7 @@ describe('socket lifecycle (autoConnect: false) against the mock server', () => 
 		const state = { creds: { ...initAuthCreds(), advSecretKey: ADV_SECRET_KEY }, keys }
 		const agent = new Agent({ rejectUnauthorized: false })
 
-		suki = makeWASocket({
+		sock = makeWASocket({
 			auth: state,
 			autoConnect: false,
 			waWebSocketUrl: SOCKET_URL,
@@ -64,7 +64,7 @@ describe('socket lifecycle (autoConnect: false) against the mock server', () => 
 
 		const updates: Partial<ConnectionState>[] = []
 		let scanned = false
-		suki.ev.on('connection.update', update => {
+		sock.ev.on('connection.update', update => {
 			updates.push(update)
 			if (update.qr && !scanned) {
 				scanned = true
@@ -72,13 +72,13 @@ describe('socket lifecycle (autoConnect: false) against the mock server', () => 
 			}
 		})
 
-		expect(suki.status).toBe('idle')
-		expect(suki.user).toBeUndefined()
+		expect(sock.status).toBe('idle')
+		expect(sock.user).toBeUndefined()
 
 		// QR, pairing, the server's restart request (515) and the login on the new connection
-		await suki.connect()
-		expect(suki.status).toBe('open')
-		expect(suki.user?.id).toBeTruthy()
+		await sock.connect()
+		expect(sock.status).toBe('open')
+		expect(sock.user?.id).toBeTruthy()
 		const restarted = updates.find(
 			u =>
 				u.connection === 'close' &&
@@ -86,29 +86,29 @@ describe('socket lifecycle (autoConnect: false) against the mock server', () => 
 		)
 		expect(restarted?.lastDisconnect?.initiatedBy).toBe('server')
 
-		await suki.disconnect()
-		expect(suki.status).toBe('closed')
+		await sock.disconnect()
+		expect(sock.status).toBe('closed')
 		expect(updates.at(-1)?.lastDisconnect?.initiatedBy).toBe('local')
 
 		// same socket, same listeners, saved creds: logs straight back in
-		await suki.connect()
-		expect(suki.status).toBe('open')
+		await sock.connect()
+		expect(sock.status).toBe('open')
 
 		const echo = `lifecycle ${Date.now()}`
-		const sent = await suki.sendMessage(suki.user!.id, { text: echo })
+		const sent = await sock.sendMessage(sock.user!.id, { text: echo })
 		expect(sent?.key.id).toBeTruthy()
 
 		if (!state.creds.myAppStateKeyId) {
-			await bindWaitForEvent(suki.ev, 'creds.update')(async update => !!update.myAppStateKeyId, 15_000)
+			await bindWaitForEvent(sock.ev, 'creds.update')(async update => !!update.myAppStateKeyId, 15_000)
 		}
 
-		await suki.updateProfileName('Rust app-state round trip')
+		await sock.updateProfileName('Rust app-state round trip')
 		const { critical_block: appState } = await state.keys.get('app-state-sync-version', ['critical_block'])
 		expect(appState?.version).toBeGreaterThan(1)
 		expect(appState?.hash).toHaveLength(128)
 
-		await suki.destroy()
-		expect(suki.status).toBe('destroyed')
-		await expect(suki.connect()).rejects.toThrow('destroyed')
+		await sock.destroy()
+		expect(sock.status).toBe('destroyed')
+		await expect(sock.connect()).rejects.toThrow('destroyed')
 	})
 })

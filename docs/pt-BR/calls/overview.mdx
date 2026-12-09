@@ -8,7 +8,7 @@ O `baileys-voip` adiciona chamadas de voz e vídeo à Baileys. Ele se conecta a 
 A pilha de chamadas é a do [whatsapp-rust](https://github.com/oxidezap/whatsapp-rust), compilada para WebAssembly. A sinalização da chamada, a máquina de estados da chamada, os rosters e a rotação de chaves de grupo, SRTP, RTP e RTCP, STUN, os codecs MLow e Opus, o mixer de grupo e a paquetização H.264 rodam todos em Rust. O lado TypeScript te dá players, recursos e um receptor para colocar mídia na chamada e tirar mídia dela.
 
 <Warning>
-O `baileys-voip` é um rascunho que sai junto com a Baileys 7.2.0. Ele foi testado com testes unitários contra um engine falso e com o engine WASM real contra um host falso. Ainda não foi testado contra os relays reais do WhatsApp, então espere problemas em chamadas reais.
+O `baileys-voip` é novo. As chamadas foram testadas contra o WhatsApp no iPhone, Mac, Android e Web: voz e vídeo 1:1, chamadas em grupo e links de chamada. Espere arestas e reporte o que encontrar no [GitHub](https://github.com/WhiskeySockets/Baileys/issues).
 </Warning>
 
 ## O que ele suporta
@@ -56,14 +56,14 @@ Este exemplo atende todas as chamadas, toca um arquivo nelas e salva o que quem 
 
 ```typescript
 import { createWriteStream } from 'node:fs'
-import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
+import makeWASocket, { useMultiFileAuthState } from 'baileys'
 import { CallStatus, createAudioPlayer, createAudioResource, createCallManager, entersState } from 'baileys-voip'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth')
-const suki = makeWASocket({ auth: state })
-suki.ev.on('creds.update', saveCreds)
+const sock = makeWASocket({ auth: state })
+sock.ev.on('creds.update', saveCreds)
 
-const calls = createCallManager(suki)
+const calls = createCallManager(sock)
 
 calls.on('incoming', async offer => {
 	const call = await offer.accept()
@@ -93,7 +93,21 @@ A API segue o [`@discordjs/voice`](https://discord.js.org/docs/packages/voice/ma
 | `createAudioResource`, `StreamType` | Os mesmos nomes, mais `createVideoResource` e `VideoStreamType`. Aqui, `StreamType.Raw` significa s16le, mono, 16 kHz |
 | `VoiceReceiver` | `call.receiver.subscribe(jid)`, `call.receiver.video(jid)` e `call.receiver.speaking` |
 | `entersState` | O mesmo, para chamadas e para os dois players |
-| Adapter creator | `createCallManager(suki)` |
+| Adapter creator | `createCallManager(sock)` |
+
+## Teste com celulares reais
+
+O pacote inclui um testador de chamadas: uma página local com os controles da chamada e um checklist para cada dispositivo que você testa. Rode o testador, abra http://127.0.0.1:7480 e vincule uma conta do WhatsApp pelo QR code ou por um código de pareamento. Ele precisa do `node-datachannel` e de um Chrome ou Edge recente.
+
+```bash
+npx -p baileys-voip -p node-datachannel baileys-voip-tester --port 7480 --data ~/.baileys-voip-tester
+```
+
+Os resultados ficam salvos em `results.json`, na pasta de dados. Algumas coisas que o testador mostra sobre o comportamento do WhatsApp:
+
+- O compartilhamento de tela só tem um sinal próprio em chamadas de vídeo em grupo. Numa chamada 1:1, o testador envia a tela como vídeo comum.
+- Não existe um sinal separado para "mudar para voz". Uma chamada continua sendo de vídeo enquanto o vídeo de qualquer um dos lados estiver ligado.
+- O motor nunca marca uma chamada em grupo ou por link como conectada. A `Call` informa `CallStatus.Active` assim que o roster mostra outro participante conectado, e a mídia pode chegar antes disso. O checklist de grupo do testador verifica o roster.
 
 ## Próximos passos
 

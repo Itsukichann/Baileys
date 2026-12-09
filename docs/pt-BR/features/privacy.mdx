@@ -6,27 +6,27 @@ description: "Bloqueie usuários, controle visto por último, recibos e modo ef�
 ## Bloquear / desbloquear
 
 ```typescript
-await suki.updateBlockStatus(jid, 'block')
-await suki.updateBlockStatus(jid, 'unblock')
+await sock.updateBlockStatus(jid, 'block')
+await sock.updateBlockStatus(jid, 'unblock')
 ```
 
 ## Buscar todas as configurações
 
 ```typescript
-const privacySettings = await suki.fetchPrivacySettings(true)
+const privacySettings = await sock.fetchPrivacySettings(true)
 ```
 
 ## Buscar lista de bloqueados
 
 ```typescript
-const response = await suki.fetchBlocklist()
+const response = await sock.fetchBlocklist()
 ```
 
 ## Privacidade do visto por último
 
 ```typescript
 const value = 'all' // 'contacts' | 'contact_blacklist' | 'none'
-await suki.updateLastSeenPrivacy(value)
+await sock.updateLastSeenPrivacy(value)
 ```
 
 | Valor | Quem vê seu visto por último |
@@ -40,7 +40,7 @@ await suki.updateLastSeenPrivacy(value)
 
 ```typescript
 const value = 'all' // 'match_last_seen'
-await suki.updateOnlinePrivacy(value)
+await sock.updateOnlinePrivacy(value)
 ```
 
 | Valor | Quem vê seu status online |
@@ -52,21 +52,21 @@ await suki.updateOnlinePrivacy(value)
 
 ```typescript
 const value = 'all' // 'contacts' | 'contact_blacklist' | 'none'
-await suki.updateProfilePicturePrivacy(value)
+await sock.updateProfilePicturePrivacy(value)
 ```
 
 ## Privacidade do status
 
 ```typescript
 const value = 'all' // 'contacts' | 'contact_blacklist' | 'none'
-await suki.updateStatusPrivacy(value)
+await sock.updateStatusPrivacy(value)
 ```
 
 ## Recibos de leitura
 
 ```typescript
 const value = 'all' // 'none'
-await suki.updateReadReceiptsPrivacy(value)
+await sock.updateReadReceiptsPrivacy(value)
 ```
 
 | Valor | Comportamento |
@@ -82,14 +82,14 @@ await suki.updateReadReceiptsPrivacy(value)
 
 ```typescript
 const value = 'all' // 'contacts' | 'contact_blacklist'
-await suki.updateGroupsAddPrivacy(value)
+await sock.updateGroupsAddPrivacy(value)
 ```
 
 ## Modo padrão de mensagens que desaparecem
 
 ```typescript
 const ephemeral = 86400
-await suki.updateDefaultDisappearingMode(ephemeral)
+await sock.updateDefaultDisappearingMode(ephemeral)
 ```
 
 | Duração | Segundos |

@@ -60,27 +60,27 @@ const ME = { id: '1234567890:1@s.whatsapp.net', name: 'Me' }
 const setup = async (config: Partial<Parameters<typeof makeWASocket>[0]> = {}, loggedIn = true) => {
 	const { state, clear } = await makeSession()
 	if (loggedIn) state.creds.me = { ...ME }
-	const suki = makeWASocket({
+	const sock = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		auth: state,
 		markOnlineOnConnect: false,
 		defaultQueryTimeoutMs: 200,
 		...config
 	})
-	const ws = suki.ws as unknown as FakeSocketClient
+	const ws = sock.ws as unknown as FakeSocketClient
 	const updates: Partial<ConnectionState>[] = []
-	suki.ev.on('connection.update', update => updates.push(update))
+	sock.ev.on('connection.update', update => updates.push(update))
 	const connections = () => updates.filter(u => u.connection).map(u => u.connection)
 	/** the server accepts the login */
 	const loginSucceeds = () => ws.emit('CB:success', { tag: 'success', attrs: {} })
 	return {
-		suki,
+		sock,
 		ws,
 		updates,
 		connections,
 		loginSucceeds,
 		teardown: async () => {
-			await suki.destroy()
+			await sock.destroy()
 			await clear()
 		}
 	}
@@ -88,10 +88,10 @@ const setup = async (config: Partial<Parameters<typeof makeWASocket>[0]> = {}, l
 
 describe('default lifecycle (autoConnect omitted)', () => {
 	it('connects on creation and destroys the socket when the connection ends, as before', async () => {
-		const { suki, ws, updates, connections, teardown } = await setup()
+		const { sock, ws, updates, connections, teardown } = await setup()
 		try {
 			expect(ws.connects).toBe(1)
-			expect(suki.status).toBe('connecting')
+			expect(sock.status).toBe('connecting')
 			await tick()
 			expect(connections()).toEqual(['connecting'])
 
@@ -100,21 +100,21 @@ describe('default lifecycle (autoConnect omitted)', () => {
 
 			expect(connections()).toEqual(['connecting', 'close'])
 			expect(updates.at(-1)?.lastDisconnect?.initiatedBy).toBeUndefined()
-			expect(suki.status).toBe('destroyed')
+			expect(sock.status).toBe('destroyed')
 			expect(ws.connects).toBe(1)
-			await expect(suki.connect()).rejects.toThrow('destroyed')
+			await expect(sock.connect()).rejects.toThrow('destroyed')
 		} finally {
 			await teardown()
 		}
 	})
 
 	it('connect() resolves once the connection opens', async () => {
-		const { suki, loginSucceeds, teardown } = await setup()
+		const { sock, loginSucceeds, teardown } = await setup()
 		try {
-			const opened = suki.connect()
+			const opened = sock.connect()
 			loginSucceeds()
 			await expect(opened).resolves.toBeUndefined()
-			expect(suki.status).toBe('open')
+			expect(sock.status).toBe('open')
 		} finally {
 			await teardown()
 		}
@@ -122,12 +122,12 @@ describe('default lifecycle (autoConnect omitted)', () => {
 
 	it('ignores the reconnect option', async () => {
 		const retry = jest.fn(() => 0)
-		const { suki, ws, teardown } = await setup({ reconnect: retry })
+		const { sock, ws, teardown } = await setup({ reconnect: retry })
 		try {
 			ws.drop()
 			await tick()
 			expect(retry).not.toHaveBeenCalled()
-			expect(suki.status).toBe('destroyed')
+			expect(sock.status).toBe('destroyed')
 		} finally {
 			await teardown()
 		}
@@ -136,17 +136,17 @@ describe('default lifecycle (autoConnect omitted)', () => {
 
 describe('autoConnect: false', () => {
 	it('does not connect until connect() is called', async () => {
-		const { suki, ws, connections, loginSucceeds, teardown } = await setup({ autoConnect: false })
+		const { sock, ws, connections, loginSucceeds, teardown } = await setup({ autoConnect: false })
 		try {
 			await tick()
 			expect(ws.connects).toBe(0)
-			expect(suki.status).toBe('idle')
+			expect(sock.status).toBe('idle')
 			expect(connections()).toEqual([])
 
-			const opened = suki.connect()
-			expect(suki.status).toBe('connecting')
+			const opened = sock.connect()
+			expect(sock.status).toBe('connecting')
 			// a second call while connecting shares the attempt
-			const again = suki.connect()
+			const again = sock.connect()
 			await tick()
 			expect(ws.connects).toBe(1)
 			expect(connections()).toEqual(['connecting'])
@@ -154,7 +154,7 @@ describe('autoConnect: false', () => {
 			loginSucceeds()
 			await expect(opened).resolves.toBeUndefined()
 			await expect(again).resolves.toBeUndefined()
-			expect(suki.status).toBe('open')
+			expect(sock.status).toBe('open')
 			expect(connections()).toEqual(['connecting', 'open'])
 		} finally {
 			await teardown()
@@ -162,25 +162,25 @@ describe('autoConnect: false', () => {
 	})
 
 	it('disconnect() keeps the socket, and connect() opens it again with the same listeners', async () => {
-		const { suki, ws, updates, connections, loginSucceeds, teardown } = await setup({ autoConnect: false })
+		const { sock, ws, updates, connections, loginSucceeds, teardown } = await setup({ autoConnect: false })
 		try {
-			const opened = suki.connect()
+			const opened = sock.connect()
 			await tick()
 			loginSucceeds()
 			await opened
 
-			await suki.disconnect()
-			expect(suki.status).toBe('closed')
+			await sock.disconnect()
+			expect(sock.status).toBe('closed')
 			expect(updates.at(-1)?.lastDisconnect?.initiatedBy).toBe('local')
 			await tick()
 			expect(ws.connects).toBe(1)
 
-			const reopened = suki.connect()
+			const reopened = sock.connect()
 			await tick()
 			loginSucceeds()
 			await reopened
 			expect(ws.connects).toBe(2)
-			expect(suki.status).toBe('open')
+			expect(sock.status).toBe('open')
 			expect(connections()).toEqual(['connecting', 'open', 'close', 'connecting', 'open'])
 		} finally {
 			await teardown()
@@ -188,15 +188,15 @@ describe('autoConnect: false', () => {
 	})
 
 	it('reconnects by itself after the restart WhatsApp requests once pairing succeeds', async () => {
-		const { suki, ws, loginSucceeds, teardown } = await setup({ autoConnect: false }, false)
+		const { sock, ws, loginSucceeds, teardown } = await setup({ autoConnect: false }, false)
 		try {
-			const opened = suki.connect()
+			const opened = sock.connect()
 			await tick()
 			ws.emit('CB:stream:error', { tag: 'stream:error', attrs: { code: '515' } })
 			await tick()
 
 			expect(ws.connects).toBe(2)
-			expect(suki.status).toBe('connecting')
+			expect(sock.status).toBe('connecting')
 			loginSucceeds()
 			await expect(opened).resolves.toBeUndefined()
 		} finally {
@@ -206,7 +206,7 @@ describe('autoConnect: false', () => {
 
 	it('asks the reconnect policy after a dropped connection and reconnects with its delay', async () => {
 		const seen: ReconnectContext[] = []
-		const { suki, ws, loginSucceeds, teardown } = await setup({
+		const { sock, ws, loginSucceeds, teardown } = await setup({
 			autoConnect: false,
 			reconnect: context => {
 				seen.push(context)
@@ -214,13 +214,13 @@ describe('autoConnect: false', () => {
 			}
 		})
 		try {
-			const opened = suki.connect()
+			const opened = sock.connect()
 			loginSucceeds()
 			await opened
 
 			ws.drop()
 			await tick(5)
-			expect(suki.status).toBe('reconnecting')
+			expect(sock.status).toBe('reconnecting')
 			expect(seen).toHaveLength(1)
 			expect(seen[0]).toMatchObject({
 				statusCode: DisconnectReason.connectionClosed,
@@ -238,7 +238,7 @@ describe('autoConnect: false', () => {
 			await tick(60)
 			loginSucceeds()
 			await tick()
-			expect(suki.status).toBe('open')
+			expect(sock.status).toBe('open')
 			ws.drop()
 			await tick(5)
 			// the count starts again after a connection opens
@@ -249,65 +249,65 @@ describe('autoConnect: false', () => {
 	})
 
 	it('stays closed after a fatal disconnect and rejects connect()', async () => {
-		const { suki, ws, teardown } = await setup({ autoConnect: false })
+		const { sock, ws, teardown } = await setup({ autoConnect: false })
 		try {
-			const opened = suki.connect()
+			const opened = sock.connect()
 			ws.emit('CB:failure', { tag: 'failure', attrs: { reason: '401' } })
 			await expect(opened).rejects.toMatchObject({ output: { statusCode: DisconnectReason.loggedOut } })
 			await tick(50)
 			expect(ws.connects).toBe(1)
-			expect(suki.status).toBe('closed')
+			expect(sock.status).toBe('closed')
 		} finally {
 			await teardown()
 		}
 	})
 
 	it('does not reconnect with reconnect: false', async () => {
-		const { suki, ws, loginSucceeds, teardown } = await setup({ autoConnect: false, reconnect: false })
+		const { sock, ws, loginSucceeds, teardown } = await setup({ autoConnect: false, reconnect: false })
 		try {
-			const opened = suki.connect()
+			const opened = sock.connect()
 			loginSucceeds()
 			await opened
 			ws.drop()
 			await tick(50)
 			expect(ws.connects).toBe(1)
-			expect(suki.status).toBe('closed')
+			expect(sock.status).toBe('closed')
 		} finally {
 			await teardown()
 		}
 	})
 
 	it('disconnect() cancels a scheduled reconnect', async () => {
-		const { suki, ws, loginSucceeds, teardown } = await setup({ autoConnect: false, reconnect: () => 40 })
+		const { sock, ws, loginSucceeds, teardown } = await setup({ autoConnect: false, reconnect: () => 40 })
 		try {
-			const opened = suki.connect()
+			const opened = sock.connect()
 			loginSucceeds()
 			await opened
 			ws.drop()
 			await tick(5)
-			expect(suki.status).toBe('reconnecting')
-			await suki.disconnect()
+			expect(sock.status).toBe('reconnecting')
+			await sock.disconnect()
 			await tick(80)
 			expect(ws.connects).toBe(1)
-			expect(suki.status).toBe('closed')
+			expect(sock.status).toBe('closed')
 		} finally {
 			await teardown()
 		}
 	})
 
 	it('destroy() releases the socket for good', async () => {
-		const { suki, ws, updates, loginSucceeds, teardown } = await setup({ autoConnect: false })
+		const { sock, ws, updates, loginSucceeds, teardown } = await setup({ autoConnect: false })
 		try {
-			const opened = suki.connect()
+			const opened = sock.connect()
 			loginSucceeds()
 			await opened
-			await suki.destroy()
-			expect(suki.status).toBe('destroyed')
+			await sock.destroy()
+			expect(sock.status).toBe('destroyed')
 			// the event emitter is gone: earlier listeners no longer fire
 			const seen = updates.length
-			suki.ev.emit('connection.update', { isOnline: true })
+			sock.ev.emit('connection.update', { isOnline: true })
 			expect(updates).toHaveLength(seen)
-			await expect(suki.connect()).rejects.toThrow('destroyed')
+			await expect(sock.connect()).rejects.toThrow('destroyed')
 			expect(ws.connects).toBe(1)
 		} finally {
 			await teardown()
@@ -315,33 +315,33 @@ describe('autoConnect: false', () => {
 	})
 
 	it('end() still destroys a socket created with autoConnect: false', async () => {
-		const { suki, teardown } = await setup({ autoConnect: false })
+		const { sock, teardown } = await setup({ autoConnect: false })
 		try {
-			await suki.end(undefined)
-			expect(suki.status).toBe('destroyed')
+			await sock.end(undefined)
+			expect(sock.status).toBe('destroyed')
 		} finally {
 			await teardown()
 		}
 	})
 
 	it('does not leak listeners or timers across many reconnects', async () => {
-		const { suki, ws, loginSucceeds, teardown } = await setup({ autoConnect: false })
+		const { sock, ws, loginSucceeds, teardown } = await setup({ autoConnect: false })
 		const timers = () => process.getActiveResourcesInfo().filter(r => r === 'Timeout').length
 		const listeners = () => ws.eventNames().reduce((n, name) => n + ws.listenerCount(name), 0)
 		try {
-			let opened = suki.connect()
+			let opened = sock.connect()
 			loginSucceeds()
 			await opened
-			await suki.disconnect()
+			await sock.disconnect()
 			await tick(50)
 			const baseListeners = listeners()
 			const baseTimers = timers()
 
 			for (let i = 0; i < 25; i++) {
-				opened = suki.connect()
+				opened = sock.connect()
 				loginSucceeds()
 				await opened
-				await suki.disconnect()
+				await sock.disconnect()
 			}
 
 			await tick(50)
@@ -354,14 +354,14 @@ describe('autoConnect: false', () => {
 	})
 })
 
-describe('suki.user', () => {
+describe('sock.user', () => {
 	it('follows creds.me after the socket was created (it used to stay at its first value)', async () => {
-		const { suki, teardown } = await setup({ autoConnect: false }, false)
+		const { sock, teardown } = await setup({ autoConnect: false }, false)
 		try {
-			expect(suki.user).toBeUndefined()
-			suki.ev.emit('creds.update', { me: { ...ME } })
+			expect(sock.user).toBeUndefined()
+			sock.ev.emit('creds.update', { me: { ...ME } })
 			await tick()
-			expect(suki.user?.id).toBe(ME.id)
+			expect(sock.user?.id).toBe(ME.id)
 		} finally {
 			await teardown()
 		}

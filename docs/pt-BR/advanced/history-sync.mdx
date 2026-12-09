@@ -8,7 +8,7 @@ Após conectar, o socket baixa e processa seus chats, contatos e mensagens exist
 ## Tratando o payload
 
 ```ts
-suki.ev.on('messaging-history.set', ({
+sock.ev.on('messaging-history.set', ({
   chats: newChats,
   contacts: newContacts,
   messages: newMessages,
@@ -21,9 +21,9 @@ suki.ev.on('messaging-history.set', ({
 ## Pedir histórico completo
 
 ```ts
-import makeWASocket, { Browsers } from '@itsukichan/baileys'
+import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   browser: Browsers.macOS('Desktop'),
   syncFullHistory: true,
 })
@@ -36,7 +36,7 @@ const suki = makeWASocket({
 ## Desabilitar sincronização
 
 ```ts
-const suki = makeWASocket({
+const sock = makeWASocket({
   shouldSyncHistoryMessage: () => false,
 })
 ```
@@ -44,5 +44,5 @@ const suki = makeWASocket({
 ## Sincronização sob demanda
 
 ```ts
-await suki.fetchMessageHistory(/* count, oldestMsgKey, oldestMsgTimestamp */)
+await sock.fetchMessageHistory(/* count, oldestMsgKey, oldestMsgTimestamp */)
 ```

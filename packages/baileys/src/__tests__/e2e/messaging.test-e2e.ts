@@ -20,7 +20,7 @@ describe('Messaging (DM)', () => {
 		const text = `Hello Bob ${Date.now()}`
 		const received = bob.waitForText(text)
 
-		await alice.suki.sendMessage(bob.meJid, { text })
+		await alice.sock.sendMessage(bob.meJid, { text })
 		const msg = await received
 
 		expect(msg.key?.fromMe).toBe(false)
@@ -30,12 +30,12 @@ describe('Messaging (DM)', () => {
 	test('alice and bob exchange messages bidirectionally', async () => {
 		const fromAlice = `Hello Bob, this is Alice ${Date.now()}`
 		const aliceToBob = bob.waitForText(fromAlice)
-		await alice.suki.sendMessage(bob.meJid, { text: fromAlice })
+		await alice.sock.sendMessage(bob.meJid, { text: fromAlice })
 		await aliceToBob
 
 		const fromBob = `Hello Alice, this is Bob ${Date.now()}`
 		const bobToAlice = alice.waitForText(fromBob)
-		await bob.suki.sendMessage(alice.meJid, { text: fromBob })
+		await bob.sock.sendMessage(alice.meJid, { text: fromBob })
 		await bobToAlice
 	})
 
@@ -43,13 +43,13 @@ describe('Messaging (DM)', () => {
 		const text = `This will be revoked ${Date.now()}`
 		const received = bob.waitForText(text)
 
-		const sent = await alice.suki.sendMessage(bob.meJid, { text })
+		const sent = await alice.sock.sendMessage(bob.meJid, { text })
 		await received
 
 		const revokeReceived = bob.waitForMessage(
 			m => m.message?.protocolMessage?.type === proto.Message.ProtocolMessage.Type.REVOKE
 		)
-		await alice.suki.sendMessage(bob.meJid, { delete: sent!.key })
+		await alice.sock.sendMessage(bob.meJid, { delete: sent!.key })
 
 		const revoke = await revokeReceived
 		expect(revoke.message?.protocolMessage?.key?.id).toBe(sent!.key.id)
@@ -59,7 +59,7 @@ describe('Messaging (DM)', () => {
 		const text = `Hello with push name ${Date.now()}`
 		const received = bob.waitForText(text)
 
-		await alice.suki.sendMessage(bob.meJid, { text })
+		await alice.sock.sendMessage(bob.meJid, { text })
 		const msg = await received
 
 		expect(msg.pushName).toBe(alice.pushName)

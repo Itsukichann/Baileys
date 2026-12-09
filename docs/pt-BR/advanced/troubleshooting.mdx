@@ -11,15 +11,15 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
     O Baileys não reconecta automaticamente — é proposital. Cheque `DisconnectReason.loggedOut` antes de retry. `401` = deslogado ativamente, não adianta retry.
 
     ```typescript
-    import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@itsukichan/baileys'
+    import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeysockets/baileys'
     import { Boom } from '@hapi/boom'
 
     async function connectToWhatsApp () {
         const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
-        const suki = makeWASocket({
+        const sock = makeWASocket({
             auth: state
         })
-        suki.ev.on('connection.update', (update) => {
+        sock.ev.on('connection.update', (update) => {
             const { connection, lastDisconnect } = update
             if(connection === 'close') {
                 const shouldReconnect = (lastDisconnect.error as Boom)?.output?.statusCode !== DisconnectReason.loggedOut
@@ -31,7 +31,7 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
             }
         })
 
-        suki.ev.on('creds.update', saveCreds)
+        sock.ev.on('creds.update', saveCreds)
     }
 
     connectToWhatsApp()
@@ -42,7 +42,7 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
     Se o QR nunca aparece, geralmente já existem credenciais válidas. Para forçar um QR novo, apague a pasta `auth_info_baileys/` e reinicie.
 
     ```typescript
-    suki.ev.on('connection.update', (update) => {
+    sock.ev.on('connection.update', (update) => {
         console.log('connection update:', update)
     })
     ```
@@ -56,7 +56,7 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
     Implemente `getMessage` em `SocketConfig`:
 
     ```typescript
-    const suki = makeWASocket({
+    const sock = makeWASocket({
         getMessage: async (key) => await getMessageFromStore(key)
     })
     ```
@@ -65,11 +65,11 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
 
     ```typescript
     import NodeCache from '@cacheable/node-cache'
-    import { CacheStore } from '@itsukichan/baileys'
+    import { CacheStore } from '@whiskeysockets/baileys'
 
     const msgRetryCounterCache = new NodeCache() as CacheStore
 
-    const suki = makeWASocket({
+    const sock = makeWASocket({
         msgRetryCounterCache,
         getMessage: async (key) => await getMessageFromStore(key),
     })
@@ -80,9 +80,9 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
     Você precisa de `getMessage` em `SocketConfig` e `getAggregateVotesInPollMessage`.
 
     ```typescript
-    import { getAggregateVotesInPollMessage } from '@itsukichan/baileys'
+    import { getAggregateVotesInPollMessage } from '@whiskeysockets/baileys'
 
-    suki.ev.on('messages.update', async event => {
+    sock.ev.on('messages.update', async event => {
         for(const { key, update } of event) {
             if(update.pollUpdates) {
                 const pollCreation = await getMessage(key)
@@ -109,7 +109,7 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
     ```
 
     ```typescript
-    await suki.sendMessage(jid, {
+    await sock.sendMessage(jid, {
         audio: { url: './output.ogg' },
         mimetype: 'audio/ogg; codecs=opus'
     })
@@ -124,17 +124,17 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
 
     const groupCache = new NodeCache({ stdTTL: 5 * 60, useClones: false })
 
-    const suki = makeWASocket({
+    const sock = makeWASocket({
         cachedGroupMetadata: async (jid) => groupCache.get(jid)
     })
 
-    suki.ev.on('groups.update', async ([event]) => {
-        const metadata = await suki.groupMetadata(event.id)
+    sock.ev.on('groups.update', async ([event]) => {
+        const metadata = await sock.groupMetadata(event.id)
         groupCache.set(event.id, metadata)
     })
 
-    suki.ev.on('group-participants.update', async (event) => {
-        const metadata = await suki.groupMetadata(event.id)
+    sock.ev.on('group-participants.update', async (event) => {
+        const metadata = await sock.groupMetadata(event.id)
         groupCache.set(event.id, metadata)
     })
     ```
@@ -145,10 +145,10 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
 
     ```typescript
     // ok
-    await suki.chatModify({ archive: true, lastMessages: [lastMsgInChat] }, jid)
+    await sock.chatModify({ archive: true, lastMessages: [lastMsgInChat] }, jid)
 
     // perigoso
-    await suki.chatModify({ archive: true, lastMessages: [] }, jid)
+    await sock.chatModify({ archive: true, lastMessages: [] }, jid)
     ```
 
     <Warning>
@@ -167,7 +167,7 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
       </Step>
       <Step title="Verifique que salva creds em todo update">
         ```typescript
-        suki.ev.on('creds.update', saveCreds)
+        sock.ev.on('creds.update', saveCreds)
         ```
       </Step>
     </Steps>
@@ -175,16 +175,16 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
 
   <Accordion title="Mídia não baixa (404)">
     ```typescript
-    await suki.updateMediaMessage(msg)
+    await sock.updateMediaMessage(msg)
     ```
 
     Em `downloadMediaMessage`:
 
     ```typescript
     import { createWriteStream } from 'fs'
-    import { downloadMediaMessage, getContentType } from '@itsukichan/baileys'
+    import { downloadMediaMessage, getContentType } from '@whiskeysockets/baileys'
 
-    suki.ev.on('messages.upsert', async ({ messages }) => {
+    sock.ev.on('messages.upsert', async ({ messages }) => {
         for (const m of messages) {
             if (!m.message) continue
             const messageType = getContentType(m.message)
@@ -196,7 +196,7 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
                     { },
                     {
                         logger,
-                        reuploadRequest: suki.updateMediaMessage
+                        reuploadRequest: sock.updateMediaMessage
                     }
                 )
                 const writeStream = createWriteStream('./my-download.jpeg')
@@ -212,10 +212,10 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
 ## Debug logging completo
 
 ```typescript
-import makeWASocket from '@itsukichan/baileys'
+import makeWASocket from '@whiskeysockets/baileys'
 import P from 'pino'
 
-const suki = makeWASocket({
+const sock = makeWASocket({
     logger: P({ level: 'debug' }),
 })
 ```

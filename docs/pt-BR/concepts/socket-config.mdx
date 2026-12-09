@@ -12,20 +12,20 @@ Toda conexão Baileys começa chamando `makeWASocket` com um objeto `SocketConfi
 O único campo verdadeiramente obrigatório. Você deve passar um objeto `AuthenticationState`.
 
 ```typescript
-import makeWASocket, { useMultiFileAuthState, makeCacheableSignalKeyStore } from '@itsukichan/baileys'
+import makeWASocket, { useMultiFileAuthState, makeCacheableSignalKeyStore } from '@whiskeysockets/baileys'
 import P from 'pino'
 
 const logger = P({ level: 'silent' })
 const { state, saveCreds } = await useMultiFileAuthState('baileys_auth_info')
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: {
     creds: state.creds,
     keys: makeCacheableSignalKeyStore(state.keys, logger),
   },
 })
 
-suki.ev.on('creds.update', saveCreds)
+sock.ev.on('creds.update', saveCreds)
 ```
 
 <Warning>
@@ -41,9 +41,9 @@ suki.ev.on('creds.update', saveCreds)
 Controla como o Baileys se identifica para o WhatsApp. Use a constante `Browsers` em vez de escrever a tupla manualmente — é também o nome que aparece em **Aparelhos conectados**.
 
 ```typescript
-import makeWASocket, { Browsers } from '@itsukichan/baileys'
+import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
   browser: Browsers.macOS('Chrome'),
 
@@ -67,9 +67,9 @@ O navegador escolhido também afeta quanto histórico o WhatsApp envia na primei
 Por padrão, o Baileys conecta com um perfil Chrome, o que limita quanto histórico o WhatsApp entrega. `syncFullHistory` já é `true` por padrão — o passo decisivo é trocar o preset de navegador para `Browsers.macOS('Desktop')`, que o WhatsApp trata como cliente desktop elegível para histórico estendido.
 
 ```typescript
-import makeWASocket, { Browsers } from '@itsukichan/baileys'
+import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
   browser: Browsers.macOS('Desktop'),
   syncFullHistory: true,
@@ -125,19 +125,19 @@ Callback que recebe um `WAMessageKey` e retorna a `proto.IMessage` correspondent
 Retorne a mensagem salva só quando o `fromMe` dela bater com o da chave recebida. Não descarte chaves com `fromMe: false`: votos em enquetes que você não criou, enviadas antes da 7.2.0, deixariam de ser descriptografados. Incluir o `fromMe` na chave do seu store resolve as duas coisas:
 
 ```typescript
-import type { proto, WAMessageKey } from '@itsukichan/baileys'
+import type { proto, WAMessageKey } from '@whiskeysockets/baileys'
 
 // Implementação mínima com um Map (troque pelo seu banco de dados)
 const messageStore = new Map<string, proto.IMessage>()
 const storeKey = (key: WAMessageKey) => `${key.remoteJid}:${key.id}:${key.fromMe ? 'me' : 'them'}`
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
   getMessage: async (key) => messageStore.get(storeKey(key)),
 })
 
 // Preencha o store quando as mensagens chegarem
-suki.ev.on('messages.upsert', ({ messages }) => {
+sock.ev.on('messages.upsert', ({ messages }) => {
   for (const msg of messages) {
     if (msg.key.id && msg.message) {
       messageStore.set(storeKey(msg.key), msg.message)
@@ -158,7 +158,7 @@ Define o tamanho do cache em memória de mensagens enviadas que a Baileys usa pa
 | `ttlMs` | nenhum | Por quanto tempo uma mensagem fica no cache, em milissegundos. Deixe sem definir, ou passe `0` ou `Infinity`, para manter as mensagens até que mensagens mais novas as empurrem para fora. |
 
 ```typescript
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
   recentMessageCache: { maxMessages: 1024, ttlMs: 24 * 60 * 60 * 1000 },
 })
@@ -191,11 +191,11 @@ Cache que conta quantas vezes o Baileys tentou reenviar.
 
 ```typescript
 import NodeCache from '@cacheable/node-cache'
-import { CacheStore } from '@itsukichan/baileys'
+import { CacheStore } from '@whiskeysockets/baileys'
 
 const msgRetryCounterCache = new NodeCache() as CacheStore
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
   msgRetryCounterCache,
 })
@@ -216,18 +216,18 @@ import NodeCache from '@cacheable/node-cache'
 
 const groupCache = new NodeCache({ stdTTL: 5 * 60, useClones: false })
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
   cachedGroupMetadata: async (jid) => groupCache.get(jid),
 })
 
-suki.ev.on('groups.update', async ([event]) => {
-  const metadata = await suki.groupMetadata(event.id)
+sock.ev.on('groups.update', async ([event]) => {
+  const metadata = await sock.groupMetadata(event.id)
   groupCache.set(event.id, metadata)
 })
 
-suki.ev.on('group-participants.update', async (event) => {
-  const metadata = await suki.groupMetadata(event.id)
+sock.ev.on('group-participants.update', async (event) => {
+  const metadata = await sock.groupMetadata(event.id)
   groupCache.set(event.id, metadata)
 })
 ```
@@ -239,9 +239,9 @@ suki.ev.on('group-participants.update', async (event) => {
 ### `shouldIgnoreJid`
 
 ```typescript
-import { isJidBroadcast, isJidNewsletter } from '@itsukichan/baileys'
+import { isJidBroadcast, isJidNewsletter } from '@whiskeysockets/baileys'
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
   shouldIgnoreJid: (jid) => isJidBroadcast(jid) || isJidNewsletter(jid),
 })
@@ -267,7 +267,7 @@ const suki = makeWASocket({
 **Padrão:** `false`. Quando `true`, o Baileys faz upload da miniatura para os servidores de mídia. Requer `link-preview-js`.
 
 ```typescript
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
   generateHighQualityLinkPreview: true,
 })
@@ -287,7 +287,7 @@ import makeWASocket, {
   fetchLatestBaileysVersion,
   proto,
   type WAMessageKey,
-} from '@itsukichan/baileys'
+} from '@whiskeysockets/baileys'
 import NodeCache from '@cacheable/node-cache'
 import P from 'pino'
 
@@ -302,7 +302,7 @@ async function startSock() {
   const { state, saveCreds } = await useMultiFileAuthState('baileys_auth_info')
   const { version } = await fetchLatestBaileysVersion()
 
-  const suki = makeWASocket({
+  const sock = makeWASocket({
     version,
     logger,
     auth: {
@@ -323,9 +323,9 @@ async function startSock() {
     cachedGroupMetadata: async (jid) => groupCache.get(jid),
   })
 
-  suki.ev.on('creds.update', saveCreds)
+  sock.ev.on('creds.update', saveCreds)
 
-  suki.ev.on('messages.upsert', ({ messages }) => {
+  sock.ev.on('messages.upsert', ({ messages }) => {
     for (const msg of messages) {
       if (msg.key.id && msg.message) {
         messageStore.set(storeKey(msg.key), msg.message)
@@ -333,14 +333,14 @@ async function startSock() {
     }
   })
 
-  suki.ev.on('groups.update', async ([event]) => {
-    groupCache.set(event.id, await suki.groupMetadata(event.id))
+  sock.ev.on('groups.update', async ([event]) => {
+    groupCache.set(event.id, await sock.groupMetadata(event.id))
   })
 
-  suki.ev.on('group-participants.update', async (event) => {
-    groupCache.set(event.id, await suki.groupMetadata(event.id))
+  sock.ev.on('group-participants.update', async (event) => {
+    groupCache.set(event.id, await sock.groupMetadata(event.id))
   })
 
-  return suki
+  return sock
 }
 ```

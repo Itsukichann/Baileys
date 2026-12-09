@@ -8,7 +8,7 @@ jest.setTimeout(90_000)
 const createGroup = async (creator: TestClient, subject: string, members: TestClient[]): Promise<string> => {
 	const uniqueSubject = `${subject}-${Date.now()}`
 	const seenByMembers = members.map(m => m.waitForEvent('groups.upsert', g => g.some(x => x.subject === uniqueSubject)))
-	const { id } = await creator.suki.groupCreate(
+	const { id } = await creator.sock.groupCreate(
 		uniqueSubject,
 		members.map(m => m.meJid)
 	)
@@ -36,7 +36,7 @@ describe('Group status', () => {
 		const bobReceives = bob.waitForMessage(
 			msg => msg.key?.remoteJid === groupJid && normalizeMessageContent(msg.message)?.extendedTextMessage?.text === text
 		)
-		const posted = await alice.suki.sendMessage(groupJid, { text }, { groupStatus: true })
+		const posted = await alice.sock.sendMessage(groupJid, { text }, { groupStatus: true })
 		expect(posted?.isGroupStatus).toBe(true)
 
 		const received = (await bobReceives) as WAMessage
@@ -47,7 +47,7 @@ describe('Group status', () => {
 		const aliceSeesReaction = alice.waitForMessage(
 			msg => msg.key?.remoteJid === groupJid && msg.message?.reactionMessage?.key?.id === posted?.key.id
 		)
-		await bob.suki.sendMessage(groupJid, { react: { key: received.key, text: '\u{1F49A}' } }, { groupStatus: true })
+		await bob.sock.sendMessage(groupJid, { react: { key: received.key, text: '\u{1F49A}' } }, { groupStatus: true })
 		const reaction = await aliceSeesReaction
 		expect(reaction.message?.reactionMessage?.text).toBe('\u{1F49A}')
 	})

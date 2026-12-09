@@ -8,7 +8,7 @@
  * - src/Defaults/{baileys-version.json,index.ts} at the repository root, which older
  *   releases download from master in fetchLatestBaileysVersion()
  *
- * Usage: pnpm --filter @itsukichan/baileys update:version
+ * Usage: pnpm --filter baileys update:version
  */
 
 import { readFileSync, writeFileSync } from 'fs'

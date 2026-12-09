@@ -14,8 +14,8 @@ import { getBinaryNodeChild } from '../WABinary/generic-utils'
 import { makeMessagesRecvSocket } from './messages-recv'
 
 export const makeBusinessSocket = (config: SocketConfig) => {
-	const suki = makeMessagesRecvSocket(config)
-	const { authState, query, waUploadToServer } = suki
+	const sock = makeMessagesRecvSocket(config)
+	const { authState, query, waUploadToServer } = sock
 
 	const updateBussinesProfile = async (args: UpdateBussinesProfileProps) => {
 		const node: BinaryNode[] = []
@@ -409,7 +409,7 @@ export const makeBusinessSocket = (config: SocketConfig) => {
 	}
 
 	return {
-		...suki,
+		...sock,
 		logger: config.logger,
 		getOrderDetails,
 		getCatalog,

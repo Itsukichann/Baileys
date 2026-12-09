@@ -10,19 +10,19 @@ Por padrão, o Baileys mantém suas credenciais de autenticação apenas em mem�
 `useMultiFileAuthState` é o utilitário interno para persistir sessão em arquivos. Ele guarda credenciais e chaves de sessão Signal como arquivos JSON dentro de uma pasta.
 
 ```typescript
-import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
+import makeWASocket, { useMultiFileAuthState } from '@whiskeysockets/baileys'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
 })
 
-suki.ev.on('connection.update', ({ qr }) => {
+sock.ev.on('connection.update', ({ qr }) => {
   if (qr) console.log('QR:', qr)
 })
 
-suki.ev.on('creds.update', saveCreds)
+sock.ev.on('creds.update', saveCreds)
 ```
 
 ## Como o estado de autenticação é estruturado
@@ -52,20 +52,20 @@ Em produção, toda mensagem dispara consultas a chaves Signal que tocam o disco
 import makeWASocket, {
   useMultiFileAuthState,
   makeCacheableSignalKeyStore,
-} from '@itsukichan/baileys'
+} from '@whiskeysockets/baileys'
 import P from 'pino'
 
 const logger = P({ level: 'silent' })
 const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: {
     creds: state.creds,
     keys: makeCacheableSignalKeyStore(state.keys, logger),
   },
 })
 
-suki.ev.on('creds.update', saveCreds)
+sock.ev.on('creds.update', saveCreds)
 ```
 
 ## Exemplo completo de reconexão
@@ -75,7 +75,7 @@ import makeWASocket, {
   DisconnectReason,
   useMultiFileAuthState,
   makeCacheableSignalKeyStore,
-} from '@itsukichan/baileys'
+} from '@whiskeysockets/baileys'
 import { Boom } from '@hapi/boom'
 import P from 'pino'
 
@@ -84,14 +84,14 @@ const logger = P({ level: 'silent' })
 async function connectToWhatsApp() {
   const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-  const suki = makeWASocket({
+  const sock = makeWASocket({
     auth: {
       creds: state.creds,
       keys: makeCacheableSignalKeyStore(state.keys, logger),
     },
   })
 
-  suki.ev.on('connection.update', ({ connection, lastDisconnect }) => {
+  sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
     if (connection === 'close') {
       const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode
 
@@ -110,7 +110,7 @@ async function connectToWhatsApp() {
     }
   })
 
-  suki.ev.on('creds.update', saveCreds)
+  sock.ev.on('creds.update', saveCreds)
 }
 
 connectToWhatsApp()
@@ -137,7 +137,7 @@ Antes da 7.2.0, erros de stream sem `code` e sem filho `<conflict>` eram informa
 A implementação de `useMultiFileAuthState` serializa credenciais usando `BufferJSON`, um utilitário que lida com `Buffer` e `Uint8Array` durante `JSON.stringify` / `JSON.parse`.
 
 ```typescript
-import { BufferJSON } from '@itsukichan/baileys'
+import { BufferJSON } from '@whiskeysockets/baileys'
 
 // Ao gravar
 const serialized = JSON.stringify(creds, BufferJSON.replacer)

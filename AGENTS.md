@@ -29,7 +29,7 @@ packages/
     WAProto/                       Compatibility entry point for legacy protobuf imports
     Example/                       Reference implementation in example.ts
     scripts/                       Per-package automation (version bumps, etc.)
-  core/                            The npm `@whiskeysockets/baileys-core` package (Rust → WASM),
+  core/                            The npm `baileys-core` package (Rust → WASM),
                                    formerly published by its author as `whatsapp-rust-bridge`
     src/                           Rust crate
     ts/                            TypeScript wrapper that boots WASM (SIMD probe + fallback)
@@ -51,6 +51,13 @@ docs/                              Mintlify site for baileys.wiki (English and B
 
 The protobuf bindings live in `packages/proto` (npm `protococktail`, versioned `<major>.<WA Web revision>.<patch>`). `packages/proto/index.js` and `index.d.ts` are generated; regenerate with `pnpm --filter protococktail generate` rather than editing by hand. See `packages/proto/README.md` for updating to a new revision and the release gate.
 
+protococktail versioning rules. Baileys depends on it with a caret range (`^<major>`), so every protococktail release reaches existing Baileys users without a Baileys release:
+
+- **The major goes up when Baileys fails against a new schema.** If the Baileys type check, build or tests fail against a new revision, that revision is `<major + 1>.<revision>.0` (`packages/proto/scripts/bump-major.mjs`). Adapt Baileys in the same PR and move it to `^<major + 1>`. Never publish a schema that breaks Baileys on the current major. Field renames count: protobufjs encodes and decodes by field name, so a rename silently drops the field at runtime.
+- **The update PR has to pass CI before it is done.** `update-proto.yml` opens it with `PERSONAL_TOKEN` so the full CI runs. If CI passes, `merge-proto.yml` merges it a day after it was opened. If CI fails, bump the major and fix Baileys in the same PR, by hand.
+- **Publish only from `master`, after the update PR is merged.** Tag `protococktail@<version>` on the merge commit (`merge-proto.yml` does this for the PRs it merges). Never publish from a PR branch or dispatch `proto-release.yml` from one. The version on npm has to be the one in `master`'s `packages/proto`, because that is what every Baileys PR builds and tests against.
+- **Within a major, nothing is dropped.** Types missing from a new revision keep their last known definition; a major removes them. Before decoding a removed type by hand in Baileys, check whether WhatsApp Web still handles it at all.
+
 ### Documentation (`docs/`)
 
 The source for [baileys.wiki](https://baileys.wiki/) is the Mintlify project under `docs/` in this repository. Put docs updates in the same Baileys PR as the behavior they describe. Use the separate `WhiskeySockets/docs` and `WhiskeySockets/baileys.wiki-site` repositories only as historical references.
@@ -66,12 +73,12 @@ If you are working on the Rust crate:
 ```bash
 # Skip the prebuilt fetch and use your local build instead.
 BAILEYS_CORE_SKIP_PREBUILT=1 pnpm install
-pnpm --filter @whiskeysockets/baileys-core build   # needs cargo, wasm-pack, and wasm-opt
+pnpm --filter baileys-core build   # needs cargo, wasm-pack, and wasm-opt
 
 # Rust unit tests run in Node through wasm-pack, not native cargo test.
-# `pnpm --filter @whiskeysockets/baileys-core test` skips them without wasm-pack.
+# `pnpm --filter baileys-core test` skips them without wasm-pack.
 # CI calls test:rust directly and requires the toolchain.
-pnpm --filter @whiskeysockets/baileys-core test:rust
+pnpm --filter baileys-core test:rust
 ```
 
 A new core release goes out by tagging `baileys-core@<version>` — the `core-release.yml` workflow builds, publishes to npm, and opens a follow-up PR refreshing `dist.sha256`.
@@ -128,7 +135,7 @@ These are the patterns the existing code uses. Match them. New code that does th
 ```ts
 import { Boom } from '@hapi/boom'
 
-if (!suki.user) {
+if (!sock.user) {
   throw new Boom('Not authenticated', { statusCode: 401 })
 }
 
@@ -186,24 +193,24 @@ Don't reach into `node.content` as an array directly — types are loose and the
 ### Sending IQs — `query` with timeouts
 
 ```ts
-const result = await suki.query({
+const result = await sock.query({
   tag: 'iq',
   attrs: { to: S_WHATSAPP_NET, type: 'get', xmlns: 'w:profile:picture' },
   content: [{ tag: 'picture', attrs: { type: 'image', query: 'url' } }]
 }, /* timeoutMs */ 15_000)
 ```
 
-`query` auto-generates the stanza id, attaches a one-shot listener, and rejects on timeout. Don't write your own `suki.ws.send` + manual listener — you'll leak listeners on errors.
+`query` auto-generates the stanza id, attaches a one-shot listener, and rejects on timeout. Don't write your own `sock.ws.send` + manual listener — you'll leak listeners on errors.
 
 ### Listening for incoming stanzas — `CB:` prefix
 
 ```ts
-suki.ws.on('CB:ib,,dirty', async (node: BinaryNode) => {
+sock.ws.on('CB:ib,,dirty', async (node: BinaryNode) => {
   const { attrs } = getBinaryNodeChild(node, 'dirty')!
   // ...
 })
 
-suki.ws.on('CB:notification,type:server_sync', handler)
+sock.ws.on('CB:notification,type:server_sync', handler)
 ```
 
 The `CB:tag,attr:value` syntax routes by tag + attribute filter inside the websocket. This is how `messages-recv`, `chats`, `groups` listen — don't filter manually inside a generic `'message'` handler.
@@ -211,9 +218,9 @@ The `CB:tag,attr:value` syntax routes by tag + attribute filter inside the webso
 ### Public events — `ev.on`, never call twice
 
 ```ts
-suki.ev.on('messages.upsert', ({ messages, type }) => { ... })
-suki.ev.on('connection.update', ({ connection, lastDisconnect }) => { ... })
-suki.ev.on('creds.update', saveCreds)
+sock.ev.on('messages.upsert', ({ messages, type }) => { ... })
+sock.ev.on('connection.update', ({ connection, lastDisconnect }) => { ... })
+sock.ev.on('creds.update', saveCreds)
 ```
 
 `saveCreds` (or any handler) must be deduped — registering twice means writing twice. The harness in `__tests__/e2e/helpers/test-client.ts` shows the cleanup pattern (`ev.off` in teardown).
@@ -231,7 +238,7 @@ return new Promise<T>((resolve, reject) => {
 
   const cleanup = () => {
     clearTimeout(timer)
-    suki.ev.off('event.name', handler)
+    sock.ev.off('event.name', handler)
   }
 
   const handler = (data: T) => {
@@ -241,7 +248,7 @@ return new Promise<T>((resolve, reject) => {
     }
   }
 
-  suki.ev.on('event.name', handler)
+  sock.ev.on('event.name', handler)
 })
 ```
 

@@ -137,7 +137,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		config
 	const pendingMessageAcks = new Map<string, PendingNewsletterAck>()
 	const newsletterServerIds = new LRUCache<string, string>({ max: 1024 })
-	const suki = makeMessagesSocket(config, pendingMessageAcks, newsletterServerIds)
+	const sock = makeMessagesSocket(config, pendingMessageAcks, newsletterServerIds)
 	const {
 		userDevicesCache,
 		devicesMutex,
@@ -167,7 +167,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		placeholderResendCache,
 		messageSecretStore,
 		getMediaHost
-	} = suki
+	} = sock
 
 	/** bundles being imported or imported by this socket, so a redelivered bundle is not imported twice automatically */
 	const importedGroupHistoryBundles = new LRUCache<string, symbol>({ max: 256 })
@@ -1060,7 +1060,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 			const getPNForLID = signalRepository.lidMapping.getPNForLID.bind(signalRepository.lidMapping)
 			const issueJid = await resolveIssuanceJid(
 				normalizedJid,
-				suki.serverProps.lidTrustedTokenIssueToLid,
+				sock.serverProps.lidTrustedTokenIssueToLid,
 				getLIDForPN,
 				getPNForLID
 			)
@@ -1511,7 +1511,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 					attrs: {
 						to: S_WHATSAPP_NET,
 						type: 'set',
-						id: suki.generateMessageTag(),
+						id: sock.generateMessageTag(),
 						xmlns: 'md'
 					},
 					content: [
@@ -2513,7 +2513,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 							const tcStorageJid = await resolveTcTokenJid(ackFrom, getLIDForPN)
 							const issueJid = await resolveIssuanceJid(
 								ackFrom,
-								suki.serverProps.lidTrustedTokenIssueToLid,
+								sock.serverProps.lidTrustedTokenIssueToLid,
 								getLIDForPN,
 								getPNForLID
 							)
@@ -2823,7 +2823,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 	}
 
 	return {
-		...suki,
+		...sock,
 		sendMessageAck,
 		sendRetryRequest,
 		rejectCall,

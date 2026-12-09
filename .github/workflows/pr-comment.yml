@@ -12,11 +12,9 @@ jobs:
   pr-comment:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: write
+    permissions: write-all
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v3
 
       - uses: mshick/add-pr-comment@v2
         with:
@@ -48,7 +46,7 @@ jobs:
 
             ```bash
             git clone --branch ${{ github.event.pull_request.head.ref }} --single-branch https://github.com/${{ github.event.pull_request.head.repo.full_name }}.git baileys-pr
-            cd baileys-pr && pnpm install && pnpm --filter libsignal build && pnpm --filter @itsukichan/baileys pack
+            cd baileys-pr && pnpm install && pnpm --filter libsignal build && pnpm --filter baileys pack
             # then, in your own project, install the tarball it produced:
             #   npm install /absolute/path/to/baileys-pr/packages/baileys/baileys-*.tgz
             ```

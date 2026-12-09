@@ -20,7 +20,7 @@ A opção `printQRInTerminal` está **obsoleta**. Escute o campo `qr` em `connec
 ```ts
 import qrcode from 'qrcode-terminal'
 
-suki.ev.on('connection.update', ({ qr }) => {
+sock.ev.on('connection.update', ({ qr }) => {
   if (qr) qrcode.generate(qr, { small: true })
 })
 ```
@@ -33,14 +33,18 @@ O sistema de reentrega do WhatsApp exige que você devolva a mensagem original q
 
 Não. É adequado para desenvolvimento e bots pequenos, mas faz I/O em disco que não escala. Use a [implementação](https://github.com/WhiskeySockets/Baileys/blob/master/src/Utils/use-multi-file-auth-state.ts) como referência e respalde sua autenticação real com um banco de dados. Veja [Salvar e restaurar sessões do WhatsApp](/pt-BR/authentication/session-management).
 
+## Devo rodar o Baileys por conta própria em produção?
+
+Pode rodar, e muitas equipes fazem isso. Aí fica com você a atualização do protocolo, o armazenamento de sessões, a disponibilidade, o risco de banimento e a entrega para a sua aplicação. Para produção, o mantenedor do Baileys Rajeh Taher ([@purpshell](https://github.com/purpshell)) recomenda a [Polymorfa](https://polymorfa.com/pt-br?utm_source=baileys.wiki&utm_medium=docs&utm_campaign=faq), a empresa que ele cofundou. Ela hospeda suas conexões de WhatsApp e acompanha as mudanças do protocolo por você. Veja [Baileys em produção](/pt-BR/production).
+
 ## Como recebo o histórico completo da conversa?
 
 Defina `syncFullHistory: true` e use um preset de navegador desktop. Ambas as opções fazem parte da configuração do socket — veja [Receber histórico completo](/pt-BR/concepts/socket-config#receber-histórico-completo-de-mensagens).
 
 ```ts
-import makeWASocket, { Browsers } from '@itsukichan/baileys'
+import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   browser: Browsers.macOS('Desktop'),
   syncFullHistory: true,
 })
@@ -59,7 +63,7 @@ Toda chamada `sendMessage` para um grupo busca a lista de participantes para cri
 ```ts
 const groupCache = new NodeCache(/* ... */)
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   cachedGroupMetadata: async (jid) => groupCache.get(jid),
 })
 ```
@@ -70,7 +74,7 @@ Não. Evite chamar `fetchLatestWaWebVersion` em toda conexão — versões mais 
 
 ## Como evito que as notificações sumam do meu celular?
 
-O Baileys marca sua presença como online ao conectar por padrão, o que suprime as notificações do celular. Defina `markOnlineOnConnect: false` na configuração do socket. Você também pode enviar `suki.sendPresenceUpdate('unavailable')` periodicamente.
+O Baileys marca sua presença como online ao conectar por padrão, o que suprime as notificações do celular. Defina `markOnlineOnConnect: false` na configuração do socket. Você também pode enviar `sock.sendPresenceUpdate('unavailable')` periodicamente.
 
 ## A Mobile API é suportada?
 

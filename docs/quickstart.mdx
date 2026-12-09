@@ -14,18 +14,18 @@ This guide walks you through creating a minimal Baileys application that connect
 The steps below build up to this complete working script. You can use it as a starting point for your own project.
 
 ```typescript
-import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@itsukichan/baileys'
+import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeysockets/baileys'
 import { Boom } from '@hapi/boom'
 import qrcode from 'qrcode-terminal'
 
 async function connectToWhatsApp() {
     const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-    const suki = makeWASocket({
+    const sock = makeWASocket({
         auth: state
     })
 
-    suki.ev.on('connection.update', (update) => {
+    sock.ev.on('connection.update', (update) => {
         const { connection, lastDisconnect, qr } = update
         if (qr) {
             qrcode.generate(qr, { small: true })
@@ -42,19 +42,19 @@ async function connectToWhatsApp() {
         }
     })
 
-    suki.ev.on('messages.upsert', async (event) => {
+    sock.ev.on('messages.upsert', async (event) => {
         if (event.type !== 'notify') return
         for (const m of event.messages) {
             if (m.key.fromMe) continue
             console.log(JSON.stringify(m, undefined, 2))
 
             console.log('replying to', m.key.remoteJid)
-            await suki.sendMessage(m.key.remoteJid!, { text: 'Hello from Baileys!' })
+            await sock.sendMessage(m.key.remoteJid!, { text: 'Hello from Baileys!' })
         }
     })
 
     // Save credentials whenever they are updated
-    suki.ev.on('creds.update', saveCreds)
+    sock.ev.on('creds.update', saveCreds)
 }
 
 connectToWhatsApp()
@@ -71,11 +71,11 @@ connectToWhatsApp()
     <CodeGroup>
 
     ```bash npm
-    npm install @itsukichan/baileys @hapi/boom
+    npm install @whiskeysockets/baileys @hapi/boom
     ```
 
     ```bash yarn
-    yarn add @itsukichan/baileys @hapi/boom
+    yarn add @whiskeysockets/baileys @hapi/boom
     ```
 
     </CodeGroup>
@@ -87,7 +87,7 @@ connectToWhatsApp()
     Baileys requires an auth state object to manage your session credentials and Signal Protocol keys. The built-in `useMultiFileAuthState` utility saves everything to a local folder.
 
     ```typescript
-    import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
+    import makeWASocket, { useMultiFileAuthState } from '@whiskeysockets/baileys'
 
     const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
     ```
@@ -105,11 +105,11 @@ connectToWhatsApp()
     ```typescript
     import qrcode from 'qrcode-terminal'
 
-    const suki = makeWASocket({
+    const sock = makeWASocket({
         auth: state
     })
 
-    suki.ev.on('connection.update', ({ qr }) => {
+    sock.ev.on('connection.update', ({ qr }) => {
         if (qr) qrcode.generate(qr, { small: true })
     })
     ```
@@ -123,10 +123,10 @@ connectToWhatsApp()
     Listen to `connection.update` to react when the connection opens, closes, or encounters an error. The reconnect logic below restarts the socket automatically — unless you were explicitly logged out.
 
     ```typescript
-    import { DisconnectReason } from '@itsukichan/baileys'
+    import { DisconnectReason } from '@whiskeysockets/baileys'
     import { Boom } from '@hapi/boom'
 
-    suki.ev.on('connection.update', (update) => {
+    sock.ev.on('connection.update', (update) => {
         const { connection, lastDisconnect } = update
         if (connection === 'close') {
             const shouldReconnect =
@@ -148,28 +148,28 @@ connectToWhatsApp()
     The `messages.upsert` event fires whenever new messages arrive. Iterate over `event.messages` to handle each one.
 
     ```typescript
-    suki.ev.on('messages.upsert', async (event) => {
+    sock.ev.on('messages.upsert', async (event) => {
         if (event.type !== 'notify') return
         for (const m of event.messages) {
             if (m.key.fromMe) continue
             console.log(JSON.stringify(m, undefined, 2))
 
             console.log('replying to', m.key.remoteJid)
-            await suki.sendMessage(m.key.remoteJid!, { text: 'Hello from Baileys!' })
+            await sock.sendMessage(m.key.remoteJid!, { text: 'Hello from Baileys!' })
         }
     })
     ```
 
     Filtering on `event.type === 'notify'` and `!m.key.fromMe` keeps the bot from replying to its own messages and from treating history backfills as fresh.
 
-    `m.key.remoteJid` is the WhatsApp ID (JID) of the chat the message came from — a phone number for individual chats, or a group ID for group chats. Pass it as the first argument to `suki.sendMessage` to reply.
+    `m.key.remoteJid` is the WhatsApp ID (JID) of the chat the message came from — a phone number for individual chats, or a group ID for group chats. Pass it as the first argument to `sock.sendMessage` to reply.
   </Step>
 
   <Step title="Save credentials on update">
     Register the `saveCreds` callback on the `creds.update` event. Baileys calls this whenever your session credentials change — for example, after the initial QR scan or after Signal session keys rotate.
 
     ```typescript
-    suki.ev.on('creds.update', saveCreds)
+    sock.ev.on('creds.update', saveCreds)
     ```
 
     If you skip this step, your session will not be saved and you will need to scan the QR code again on every restart.

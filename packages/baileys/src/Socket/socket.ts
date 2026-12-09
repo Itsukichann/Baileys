@@ -1844,7 +1844,7 @@ export const makeSocket = (config: SocketConfig) => {
 		connect,
 		disconnect,
 		destroy,
-		/** Where the socket is in its life. `suki.status` reads the same value. */
+		/** Where the socket is in its life. `sock.status` reads the same value. */
 		getStatus: (): SocketStatus => status,
 		registerSocketEndHandler,
 		registerConnectionEndHandler,

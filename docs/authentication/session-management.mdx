@@ -14,21 +14,21 @@ By default, Baileys holds your authentication credentials only in memory. When y
 `useMultiFileAuthState` is the built-in utility for file-based session persistence. It stores credentials and Signal session keys as JSON files inside a folder you specify. Calling the returned `saveCreds` function whenever credentials change keeps the files up to date.
 
 ```typescript
-import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
+import makeWASocket, { useMultiFileAuthState } from '@whiskeysockets/baileys'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
 })
 
 // Render the QR code yourself when the connection emits one.
-suki.ev.on('connection.update', ({ qr }) => {
+sock.ev.on('connection.update', ({ qr }) => {
   if (qr) console.log('QR:', qr) // pipe to qrcode-terminal or your frontend
 })
 
 // Save credentials whenever they are updated
-suki.ev.on('creds.update', saveCreds)
+sock.ev.on('creds.update', saveCreds)
 ```
 
 `useMultiFileAuthState` creates the folder if it does not exist. On subsequent runs, it reads the credentials back from disk and passes them to `makeWASocket` via the `auth` option. If valid credentials are found, the socket connects without showing a QR code.
@@ -62,20 +62,20 @@ In production, every message triggers Signal key lookups that hit disk. Wrapping
 import makeWASocket, {
   useMultiFileAuthState,
   makeCacheableSignalKeyStore,
-} from '@itsukichan/baileys'
+} from '@whiskeysockets/baileys'
 import P from 'pino'
 
 const logger = P({ level: 'silent' })
 const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: {
     creds: state.creds,
     keys: makeCacheableSignalKeyStore(state.keys, logger),
   },
 })
 
-suki.ev.on('creds.update', saveCreds)
+sock.ev.on('creds.update', saveCreds)
 ```
 
 The cache uses a 5-minute TTL by default and is backed by a `NodeCache` instance. You can pass a custom `CacheStore` as the third argument if you need different eviction behavior.
@@ -89,7 +89,7 @@ import makeWASocket, {
   DisconnectReason,
   useMultiFileAuthState,
   makeCacheableSignalKeyStore,
-} from '@itsukichan/baileys'
+} from '@whiskeysockets/baileys'
 import { Boom } from '@hapi/boom'
 import P from 'pino'
 
@@ -98,14 +98,14 @@ const logger = P({ level: 'silent' })
 async function connectToWhatsApp() {
   const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-  const suki = makeWASocket({
+  const sock = makeWASocket({
     auth: {
       creds: state.creds,
       keys: makeCacheableSignalKeyStore(state.keys, logger),
     },
   })
 
-  suki.ev.on('connection.update', ({ connection, lastDisconnect }) => {
+  sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
     if (connection === 'close') {
       const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode
 
@@ -124,7 +124,7 @@ async function connectToWhatsApp() {
     }
   })
 
-  suki.ev.on('creds.update', saveCreds)
+  sock.ev.on('creds.update', saveCreds)
 }
 
 connectToWhatsApp()
@@ -151,7 +151,7 @@ Before 7.2.0, stream errors without a `code` and without a `<conflict>` child we
 The `useMultiFileAuthState` implementation serializes credentials using `BufferJSON`, a Baileys utility that correctly handles `Buffer` and `Uint8Array` values during `JSON.stringify` / `JSON.parse`. If you build a custom store and serialize auth data to JSON yourself, use `BufferJSON.replacer` when stringifying and `BufferJSON.reviver` when parsing to avoid data corruption.
 
 ```typescript
-import { BufferJSON } from '@itsukichan/baileys'
+import { BufferJSON } from '@whiskeysockets/baileys'
 
 // Writing
 const serialized = JSON.stringify(creds, BufferJSON.replacer)
