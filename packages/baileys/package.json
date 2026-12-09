@@ -1,20 +1,26 @@
 {
-  "name": "baileys",
+  "name": "@itsukichan/baileys",
   "type": "module",
-  "version": "7.2.0",
-  "description": "A WebSockets library for interacting with WhatsApp Web",
+  "version": "7.4.0",
+  "description": "WhatsApp API Modification By Itsukichann",
   "keywords": [
     "whatsapp",
-    "automation"
+    "js-whatsapp",
+    "whatsapp-api",
+    "whatsapp-web",
+    "whatsapp-chat",
+    "whatsapp-group",
+    "automation",
+    "multi-device"
   ],
-  "homepage": "https://github.com/WhiskeySockets/Baileys/",
+  "homepage": "https://github.com/Itsukichann/Baileys",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/WhiskeySockets/Baileys.git",
+    "url": "git+ssh://git@github.com/Itsukichann/Baileys.git",
     "directory": "packages/baileys"
   },
   "license": "MIT",
-  "author": "Rajeh Taher",
+  "author": "Itsukichann",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "files": [
