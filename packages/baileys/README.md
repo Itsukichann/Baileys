@@ -404,22 +404,27 @@ connectToWhatsApp()
 
 - By default poll votes are encrypted and handled in `messages.update`
 ```ts
-import pino from "pino"
-import { makeInMemoryStore, getAggregateVotesInPollMessage } from '@itsukichan/baileys'
+import { getAggregateVotesInPollMessage, WAMessage, WAMessageKey } from '@itsukichan/baileys'
 
-const logger = pino({ timestamp: () => `,"time":"${new Date().toJSON()}"` }).child({ class: "@Itsukichann" })
-logger.level = "fatal"
-const store = makeInMemoryStore({ logger })
+// Baileys ships no built-in store. Keep the messages you need in your own
+// store so poll votes can be decrypted; see "Implementing a Data Store" below.
+const messages = new Map<string, WAMessage>()
 
-async function getMessage(key){
-    if (store) {
-        const msg = await store.loadMessage(key.remoteJid, key.id)
-        return msg?.message
+function messageKey(key: WAMessageKey): string {
+    return `${key.remoteJid}:${key.id}`
+}
+
+suki.ev.on('messages.upsert', ({ messages: upserted }) => {
+    for (const msg of upserted) {
+        if (msg.key.id) {
+            messages.set(messageKey(msg.key), msg)
+        }
     }
-    return {
-        conversation: "Itsukii Kawaiii"
-    }
-} 
+})
+
+async function getMessage(key: WAMessageKey) {
+    return messages.get(messageKey(key))?.message
+}
 
 suki.ev.on("messages.update", async (chatUpdate) => {
     for(const { key, update } of chatUpdate) {
@@ -459,43 +464,57 @@ suki.ev.on("messages.update", async ([chatUpdate]) => {
 
 ## Implementing a Data Store
 
-- Baileys does not come with a defacto storage for chats, contacts, or messages. However, a simple in-memory implementation has been provided. The store listens for chat updates, new messages, message updates, etc., to always have an up-to-date version of the data.
+- Baileys does not come with a defacto storage for chats, contacts, or messages. The built-in in-memory store was removed in v7, so build your own store from the events Baileys emits. The store listens for chat updates, new messages, message updates, etc., to always have an up-to-date version of the data.
 
 > [!IMPORTANT]
 > I highly recommend building your own data store, as storing someone's entire chat history in memory is a terrible waste of RAM.
 
-It can be used as follows:
+A minimal in-memory store looks like this:
 
 ```ts
-import makeWASocket, { makeInMemoryStore } from '@itsukichan/baileys'
+import makeWASocket, { WAMessage, WAMessageKey, Chat, Contact, useMultiFileAuthState } from '@itsukichan/baileys'
+
 // the store maintains the data of the WA connection in memory
-// can be written out to a file & read from it
-const store = makeInMemoryStore({ })
-// can be read from a file
-store.readFromFile('./baileys_store.json')
-// saves the state to a file every 10s
-setInterval(() => {
-    store.writeToFile('./baileys_store.json')
-}, 10_000)
+// persist it yourself if it must survive restarts
+const messages = new Map<string, WAMessage>()
+const chats = new Map<string, Chat>()
+const contacts = new Map<string, Contact>()
 
-const suki = makeWASocket({ })
-// will listen from this socket
-// the store can listen from a new socket once the current socket outlives its lifetime
-store.bind(suki.ev)
+function messageKey(key: WAMessageKey): string {
+    return `${key.remoteJid}:${key.id}`
+}
 
-suki.ev.on('chats.upsert', () => {
-    // can use 'store.chats' however you want, even after the socket dies out
-    // 'chats' => a KeyedDB instance
-    console.log('got chats', store.chats.all())
+const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
+
+const suki = makeWASocket({
+    auth: state,
+    // Required for retries and poll vote decryption
+    getMessage: async (key) => messages.get(messageKey(key))?.message
 })
 
-suki.ev.on('contacts.upsert', () => {
-    console.log('got contacts', Object.values(store.contacts))
+suki.ev.on('messages.upsert', ({ messages: upserted }) => {
+    for (const msg of upserted) {
+        if (msg.key.id) {
+            messages.set(messageKey(msg.key), msg)
+        }
+    }
 })
 
+suki.ev.on('chats.upsert', (upserted) => {
+    for (const chat of upserted) {
+        chats.set(chat.id, chat)
+    }
+})
+
+suki.ev.on('contacts.upsert', (upserted) => {
+    for (const contact of upserted) {
+        contacts.set(contact.id, contact)
+    }
+})
+
+// to storage creds (session info) when it updates
+suki.ev.on('creds.update', saveCreds)
 ```
-
-The store also provides some simple functions such as `loadMessages` that utilize the store to speed up data retrieval.
 
 ## Whatsapp IDs Explain
 
@@ -1506,51 +1525,44 @@ await suki.sendMessage(
 
 ### Status Mentions Message
 ```ts
-const jidat = [
-    '123451679@g.us', 
-    '124848899@g.us', 
-    '111384848@g.us', 
-    '62689xxxx@s.whatsapp.net', 
+// Mention up to 5 users or groups in a Status. `statusJidList` lists the
+// contacts who can see the Status; `statusMentions` only adds the mention notices.
+const mentions = [
+    '123451679@g.us',
+    '124848899@g.us',
+    '111384848@g.us'
+]
+const statusJidList = [
+    '62689xxxx@s.whatsapp.net',
     '62xxxxxxx@s.whatsapp.net'
 ]
+
 // Text
-await suki.sendStatusMentions(
-    {
-      text: 'Hello Everyone :3', 
-      font: 2, // optional
-      textColor: 'FF0000', // optional
-      backgroundColor: '#000000' // optional
-    }, 
-    jids // Limit to 5 mentions per status
+await suki.sendMessage(
+    'status@broadcast',
+    { text: 'Hello Everyone :3' },
+    { statusJidList, statusMentions: mentions, font: 2, backgroundColor: '#000000' }
 )
 
 // Image
-await suki.sendStatusMentions(
-    {
-      Image: { url: 'https://example.com/ruriooe.jpg' }, or image buffer
-      caption: 'Hello Everyone :3' // optional
-    }, 
-    jids // Limit to 5 mentions per status
+await suki.sendMessage(
+    'status@broadcast',
+    { image: { url: 'https://example.com/ruriooe.jpg' }, caption: 'Hello Everyone :3' },
+    { statusJidList, statusMentions: mentions }
 )
 
 // Video
-await suki.sendStatusMentions(
-    {
-      video: { url: 'https://example.com/ruriooe.mp4' }, or video buffer
-      caption: 'Hello Everyone :3' // optional
-    }, 
-    jids // Limit to 5 mentions per status
+await suki.sendMessage(
+    'status@broadcast',
+    { video: { url: 'https://example.com/ruriooe.mp4' }, caption: 'Hello Everyone :3' },
+    { statusJidList, statusMentions: mentions }
 )
 
 // Audio
-await suki.sendStatusMentions(
-    {
-      audio: { url: 'https://example.com/ruriooe.mp3' }, or audio buffer
-      backgroundColor: '#000000', // optional 
-      mimetype: 'audio/mp4', 
-      ppt: true
-    }, 
-    jids // Limit to 5 mentions per status
+await suki.sendMessage(
+    'status@broadcast',
+    { audio: { url: 'https://example.com/ruriooe.mp3' }, mimetype: 'audio/mp4', ptt: true },
+    { statusJidList, statusMentions: mentions, backgroundColor: '#000000' }
 )
 ```
 
