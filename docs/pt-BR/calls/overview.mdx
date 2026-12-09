@@ -56,7 +56,7 @@ Este exemplo atende todas as chamadas, toca um arquivo nelas e salva o que quem 
 
 ```typescript
 import { createWriteStream } from 'node:fs'
-import makeWASocket, { useMultiFileAuthState } from 'baileys'
+import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
 import { CallStatus, createAudioPlayer, createAudioResource, createCallManager, entersState } from 'baileys-voip'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth')

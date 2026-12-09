@@ -26,7 +26,7 @@ A Baileys 7.2 adiciona `sock.setCallStanzaHandler(handler)`. Ele permite que um 
 Alguns stanzas de chamada precisam de um ack tipado, ou de um ack enviado cedo, antes de um trabalho demorado como a distribuição de chaves de uma chamada em grupo. O ack genérico da Baileys está errado para esses casos, então o engine envia o próprio ack.
 
 ```typescript
-import type { CallStanzaHandler } from 'baileys'
+import type { CallStanzaHandler } from '@itsukichan/baileys'
 
 const handler: CallStanzaHandler = async node => {
 	const ownsAck = await myEngine.ingest(node)

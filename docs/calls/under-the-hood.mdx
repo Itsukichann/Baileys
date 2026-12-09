@@ -26,7 +26,7 @@ Baileys 7.2 adds `sock.setCallStanzaHandler(handler)`. It lets a calling plugin 
 Some call stanzas need a typed ack, or an ack sent early, before slow work such as a group call's key fan-out. Baileys' generic ack is wrong for those, so the engine sends its own.
 
 ```typescript
-import type { CallStanzaHandler } from 'baileys'
+import type { CallStanzaHandler } from '@itsukichan/baileys'
 
 const handler: CallStanzaHandler = async node => {
 	const ownsAck = await myEngine.ingest(node)
