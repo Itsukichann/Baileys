@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "description": "Monorepo for the Baileys WhatsApp Web library and its WebAssembly bridge",
-  "homepage": "https://github.com/WhiskeySockets/Baileys/",
+  "homepage": "https://github.com/Itsukichann/Baileys",
   "repository": {
-    "url": "git@github.com:WhiskeySockets/Baileys.git"
+    "url": "git+ssh://git@github.com/Itsukichann/Baileys.git"
   },
   "license": "MIT",
   "scripts": {
