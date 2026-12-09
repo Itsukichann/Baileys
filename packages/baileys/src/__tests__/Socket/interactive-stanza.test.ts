@@ -45,16 +45,16 @@ const { DEFAULT_CONNECTION_CONFIG } = await import('../../Defaults')
 const { makeMessagesRecvSocket } = await import('../../Socket/messages-recv')
 
 describe('interactive message stanzas', () => {
-	let sock: ReturnType<typeof makeMessagesRecvSocket>
+	let suki: ReturnType<typeof makeMessagesRecvSocket>
 
 	beforeEach(async () => {
 		sendNode.mockResolvedValue(undefined)
-		sock = makeMessagesRecvSocket({
+		suki = makeMessagesRecvSocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			emitOwnEvents: false,
 			logger: P({ level: 'silent' })
 		})
-		await sock.userDevicesCache.set('11111', [])
+		await suki.userDevicesCache.set('11111', [])
 	})
 
 	afterEach(() => {
@@ -63,12 +63,12 @@ describe('interactive message stanzas', () => {
 	})
 
 	const send = async (jid: string, content: AnyMessageContent) => {
-		const sending = sock.sendMessage(jid, content)
+		const sending = suki.sendMessage(jid, content)
 		// sendMessage waits for the server ack of each stanza
 		await new Promise(resolve => setImmediate(resolve))
 		const node = sendNode.mock.calls.at(-1)?.[0]
 		if (node) {
-			sock.ws.emit('CB:ack,class:message', { tag: 'ack', attrs: { from: jid, id: node.attrs.id!, class: 'message' } })
+			suki.ws.emit('CB:ack,class:message', { tag: 'ack', attrs: { from: jid, id: node.attrs.id!, class: 'message' } })
 		}
 
 		await sending

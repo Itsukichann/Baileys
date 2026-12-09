@@ -28,7 +28,7 @@ export interface HostCallKeys {
 /** How `encryptForDevices` treats a device it cannot key. */
 export type DeviceKeyPolicy = 'skipUnverifiablePrekeys' | 'requireAll'
 
-/** Implemented on a Baileys socket by `createVoipHost(sock)` (src/baileys-host.ts). */
+/** Implemented on a Baileys socket by `createVoipHost(suki)` (src/baileys-host.ts). */
 export interface VoipHost {
 	/** Own LID, as a full device jid (`user:device@lid`). */
 	ownLid(): string | undefined

@@ -42,8 +42,8 @@ const parseNewsletterMetadata = (result: unknown): NewsletterMetadata | null => 
 }
 
 export const makeNewsletterSocket = (config: SocketConfig) => {
-	const sock = makeGroupsSocket(config)
-	const { query, generateMessageTag } = sock
+	const suki = makeGroupsSocket(config)
+	const { query, generateMessageTag } = suki
 
 	const executeWMexQuery = <T>(variables: Record<string, unknown>, queryId: string, dataPath: string): Promise<T> => {
 		return genericExecuteWMexQuery<T>(variables, queryId, dataPath, query, generateMessageTag)
@@ -61,7 +61,7 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 	}
 
 	return {
-		...sock,
+		...suki,
 		newsletterCreate: async (name: string, description?: string): Promise<NewsletterMetadata> => {
 			const variables = {
 				input: {

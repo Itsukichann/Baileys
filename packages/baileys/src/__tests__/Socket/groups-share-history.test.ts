@@ -42,7 +42,7 @@ const mexResult = (data: unknown): BinaryNode => ({
 })
 
 describe('group history share mode', () => {
-	const sock = makeGroupsSocket(DEFAULT_CONNECTION_CONFIG)
+	const suki = makeGroupsSocket(DEFAULT_CONNECTION_CONFIG)
 
 	afterEach(() => query.mockReset())
 
@@ -50,21 +50,21 @@ describe('group history share mode', () => {
 		query.mockResolvedValue(
 			groupResult([{ tag: 'member_share_group_history_mode', attrs: {}, content: Buffer.from('all_member_share') }])
 		)
-		const meta = await sock.groupCreate('G', ['2@s.whatsapp.net'], { memberShareGroupHistoryMode: 'all_member_share' })
+		const meta = await suki.groupCreate('G', ['2@s.whatsapp.net'], { memberShareGroupHistoryMode: 'all_member_share' })
 		expect(meta.memberShareGroupHistoryMode).toBe('all_member_share')
 
 		const create = getBinaryNodeChild(query.mock.calls[0]![0], 'create')!
 		expect(getBinaryNodeChildren(create, 'participant').map(p => p.attrs.jid)).toEqual(['2@s.whatsapp.net'])
 		expect(getBinaryNodeChild(create, 'member_share_group_history_mode')?.content).toBe('all_member_share')
 
-		await sock.groupCreate('G', ['2@s.whatsapp.net'])
+		await suki.groupCreate('G', ['2@s.whatsapp.net'])
 		const plain = getBinaryNodeChild(query.mock.calls[1]![0], 'create')!
 		expect(getBinaryNodeChild(plain, 'member_share_group_history_mode')).toBeUndefined()
 	})
 
 	it('groupMemberShareHistoryMode sends the WA Web group property mutation', async () => {
 		query.mockResolvedValue(mexResult({ xwa2_group_update_property: { id: GROUP, state: 'ACTIVE' } }))
-		await sock.groupMemberShareHistoryMode(GROUP, 'all_member_share')
+		await suki.groupMemberShareHistoryMode(GROUP, 'all_member_share')
 
 		const iq = query.mock.calls[0]![0]
 		expect(iq.attrs).toMatchObject({ type: 'get', xmlns: 'w:mex', to: '@s.whatsapp.net' })
@@ -74,7 +74,7 @@ describe('group history share mode', () => {
 			variables: { group_id: GROUP, update: { member_share_group_history_mode: 'ALL_MEMBER_SHARE' } }
 		})
 
-		await sock.groupMemberShareHistoryMode(GROUP, 'admin_share')
+		await suki.groupMemberShareHistoryMode(GROUP, 'admin_share')
 		const q2 = getBinaryNodeChild(query.mock.calls[1]![0], 'query')!
 		expect(JSON.parse(Buffer.from(q2.content as Uint8Array).toString()).variables.update).toEqual({
 			member_share_group_history_mode: 'ADMIN_SHARE'
@@ -83,7 +83,7 @@ describe('group history share mode', () => {
 
 	it('rejects when the group is not ACTIVE', async () => {
 		query.mockResolvedValue(mexResult({ xwa2_group_update_property: { id: GROUP, state: 'SUSPENDED' } }))
-		await expect(sock.groupMemberShareHistoryMode(GROUP, 'admin_share')).rejects.toThrow(/SUSPENDED/)
+		await expect(suki.groupMemberShareHistoryMode(GROUP, 'admin_share')).rejects.toThrow(/SUSPENDED/)
 	})
 
 	it('uses the query id WA Web persists for the mutation', () => {

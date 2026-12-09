@@ -9,22 +9,22 @@ const makeWASocket = (config: UserFacingSocketConfig) => {
 		...config
 	}
 
-	const sock = makeCommunitiesSocket(newConfig)
-	// the socket layers copy each other with `...sock`, which turns getters into the
+	const suki = makeCommunitiesSocket(newConfig)
+	// the socket layers copy each other with `...suki`, which turns getters into the
 	// value they had when the socket was created; define the live ones on the final object
-	const { creds } = sock.authState
-	return Object.defineProperties(sock, {
+	const { creds } = suki.authState
+	return Object.defineProperties(suki, {
 		user: {
 			get: () => creds.me,
 			enumerable: true,
 			configurable: true
 		},
 		status: {
-			get: sock.getStatus,
+			get: suki.getStatus,
 			enumerable: true,
 			configurable: true
 		}
-	}) as typeof sock & {
+	}) as typeof suki & {
 		/** Where the socket is in its life: see `SocketStatus`. */
 		readonly status: SocketStatus
 	}

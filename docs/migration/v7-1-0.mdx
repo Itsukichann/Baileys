@@ -136,7 +136,7 @@ When we make a mistake and need to rectify it with another publish, a bump of th
 
 Finally, we are now at the level of the Baileys package.
 
-- Timeouts from `sock.query()` now properly throw a `Boom` rather than returning `undefined`, with error status 408, following `DisconnectReason.timedOut`. Reusing a message id that's still waiting will return a 409.
+- Timeouts from `suki.query()` now properly throw a `Boom` rather than returning `undefined`, with error status 408, following `DisconnectReason.timedOut`. Reusing a message id that's still waiting will return a 409.
 - `useMultiFileAuthState` has been *deprecated*. [@adiwajshing](https://github.com/adiwajshing/), the creator of the Baileys project, only created it for demo purposes and said that it must never be used in production.
   - Despite that, I updated it to include:
     - Atomic writes with a `.bak` copy
@@ -146,7 +146,7 @@ Finally, we are now at the level of the Baileys package.
   - The new auth state is much more rigid and corruption-resistant.
   - The SignalKeyStore has been updated to allow for listing entries and CRUD, adding `clear()`, `list()`, and `listIds()`, on top of `get()` and `set()`. This allows for a more organized retrieval and storage process. This allows for later migration of Baileys auth state into other libraries and is also required by the `migrateAuthState` function.
 - For those who call `keys.transaction(work, key)` directly. It is deprecated in favor of `keys.transactWith({ records }, work)`. Both patterns continue working for now.
-- If you somehow call `sock.messageMutex.mutex(task)` or other mutexes manually without a key, they now require a key per collection. Issues a warning `BAILEYS_UNKEYED_MUTEX`. 
+- If you somehow call `suki.messageMutex.mutex(task)` or other mutexes manually without a key, they now require a key per collection. Issues a warning `BAILEYS_UNKEYED_MUTEX`. 
 - If you import any of the old Signal Group implementation (`baileys/lib/Signal/Group/*`), its only kept for compatibility with a warning.
 - Likewise for whose who use `getNextPreKeysNode(...).update`.
 - If you set `WHATSAPP_RUST_BRIDGE_*` environment variables, you need to rename them to `BAILEYS_CORE_*`. The old ones still work behind a warning.
@@ -170,8 +170,8 @@ That has multiple disadvantages:
 So, we rewrote the connection lifecycle!
 
 Behind the `autoConnect: false` flag, the socket does not start as soon as its made, and rather waits for you. From this point on, it also automatically reconnects to WhatsApp when it times out / trivial disconnections. This will be the default later.
-- `sock.connect()` - making a socket does not automatically open it up, and this makes things much simpler and less prone to race conditions, for example when requesting pairing codes
-- `sock.disconnect()` - properly disconnects from the whatsapp servers without destroying the entire socket, can simply just reconnect via `connect()`
+- `suki.connect()` - making a socket does not automatically open it up, and this makes things much simpler and less prone to race conditions, for example when requesting pairing codes
+- `suki.disconnect()` - properly disconnects from the whatsapp servers without destroying the entire socket, can simply just reconnect via `connect()`
 - `socket.destroy()` - properly destroys the socket, its cache, and frees up memory.
 
 We also added, for convinience a `reconnect: false` flag. This flag is only relevant if you use `autoConnect: false`. It allows you to manually handle reconnects the legacy way, rather than let the new system manage them.

@@ -523,7 +523,7 @@ const checkSocket = async (base, cand) => {
 	for (const part of ['socket', 'ev', 'ws']) {
 		for (const [key, desc] of Object.entries(a[part])) {
 			const now = b[part][key]
-			const id = `${part === 'socket' ? 'sock' : `sock.${part}`}.${key}`
+			const id = `${part === 'socket' ? 'suki' : `suki.${part}`}.${key}`
 			if (now === undefined) {
 				out.push({ check: 'socket', kind: 'member-removed', id, severity: 'breaking', message: `was ${desc}` })
 			} else if (now !== desc && desc !== 'undefined') {

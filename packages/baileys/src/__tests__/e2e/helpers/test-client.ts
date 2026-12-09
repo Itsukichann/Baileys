@@ -79,7 +79,7 @@ type AttemptResult =
 	| { kind: 'error'; error: Error }
 
 interface AttemptOutcome {
-	sock: Socket
+	suki: Socket
 	saveCreds: () => Promise<void>
 	result: AttemptResult
 }
@@ -88,7 +88,7 @@ const attemptConnect = async (config: ResolvedConfig): Promise<AttemptOutcome> =
 	const { state, saveCreds } = await useMultiFileAuthState(config.authDir)
 	state.creds.advSecretKey = config.advSecretKey
 
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, config.logger) },
 		waWebSocketUrl: config.socketUrl,
 		noiseCertificateRoot: {
@@ -99,12 +99,12 @@ const attemptConnect = async (config: ResolvedConfig): Promise<AttemptOutcome> =
 		agent: config.agent,
 		fetchAgent: config.agent
 	})
-	sock.ev.on('creds.update', saveCreds)
+	suki.ev.on('creds.update', saveCreds)
 
 	const result = await new Promise<AttemptResult>(resolve => {
 		let qrScanned = false
 
-		sock.ev.on('connection.update', update => {
+		suki.ev.on('connection.update', update => {
 			const { connection, lastDisconnect, qr } = update
 
 			if (qr && !qrScanned) {
@@ -114,12 +114,12 @@ const attemptConnect = async (config: ResolvedConfig): Promise<AttemptOutcome> =
 			}
 
 			if (connection === 'open') {
-				if (!sock.user?.id) {
+				if (!suki.user?.id) {
 					resolve({ kind: 'error', error: new Error('socket reported open without user.id') })
 					return
 				}
 
-				resolve({ kind: 'open', meJid: jidNormalizedUser(sock.user.id), meLid: sock.user.lid })
+				resolve({ kind: 'open', meJid: jidNormalizedUser(suki.user.id), meLid: suki.user.lid })
 				return
 			}
 
@@ -136,12 +136,12 @@ const attemptConnect = async (config: ResolvedConfig): Promise<AttemptOutcome> =
 		})
 	})
 
-	return { sock, saveCreds, result }
+	return { suki, saveCreds, result }
 }
 
-const safeEnd = async (sock: Socket): Promise<void> => {
+const safeEnd = async (suki: Socket): Promise<void> => {
 	try {
-		await sock.end(undefined)
+		await suki.end(undefined)
 	} catch {
 		// already closed; nothing actionable in tests
 	}
@@ -180,15 +180,15 @@ const toError = (value: unknown): Error => (value instanceof Error ? value : new
 
 const openConnection = async (
 	config: ResolvedConfig
-): Promise<{ sock: Socket; saveCreds: () => Promise<void>; meJid: string; meLid?: string }> => {
+): Promise<{ suki: Socket; saveCreds: () => Promise<void>; meJid: string; meLid?: string }> => {
 	for (;;) {
-		const { sock, saveCreds, result } = await attemptConnect(config)
+		const { suki, saveCreds, result } = await attemptConnect(config)
 
 		if (result.kind === 'open') {
-			return { sock, saveCreds, meJid: result.meJid, meLid: result.meLid }
+			return { suki, saveCreds, meJid: result.meJid, meLid: result.meLid }
 		}
 
-		await safeEnd(sock)
+		await safeEnd(suki)
 
 		if (result.kind === 'logged-out') {
 			throw new Error('Logged out during e2e bring-up')
@@ -208,7 +208,7 @@ const openConnection = async (
  * tmp auth dir per instance, and event/message wait helpers with timeouts.
  *
  *   const tc = await TestClient.connect()
- *   await tc.sock.sendMessage(tc.meJid, { text: 'hi' })
+ *   await tc.suki.sendMessage(tc.meJid, { text: 'hi' })
  *   await tc.waitForText('hi')
  *   await tc.cleanup()
  */
@@ -216,7 +216,7 @@ export class TestClient {
 	groupJid?: string
 
 	private constructor(
-		readonly sock: Socket,
+		readonly suki: Socket,
 		readonly meJid: string,
 		readonly meLid: string | undefined,
 		readonly config: ResolvedConfig,
@@ -230,8 +230,8 @@ export class TestClient {
 			await rm(config.authDir, { recursive: true, force: true })
 		}
 
-		const { sock, saveCreds, meJid, meLid } = await openConnection(config)
-		const client = new TestClient(sock, meJid, meLid, config, saveCreds)
+		const { suki, saveCreds, meJid, meLid } = await openConnection(config)
+		const client = new TestClient(suki, meJid, meLid, config, saveCreds)
 
 		try {
 			if (opts.resolveTestGroup) {
@@ -250,7 +250,7 @@ export class TestClient {
 	}
 
 	async resolveTestGroup(name = 'Baileys Group Test'): Promise<string | undefined> {
-		const groups = await this.sock.groupFetchAllParticipating()
+		const groups = await this.suki.groupFetchAllParticipating()
 		this.groupJid = Object.values(groups).find(g => g.subject === name)?.id
 		return this.groupJid
 	}
@@ -267,8 +267,8 @@ export class TestClient {
 					if (predicate(data)) emit(data)
 				}
 
-				this.sock.ev.on(event, handler)
-				return () => this.sock.ev.off(event, handler)
+				this.suki.ev.on(event, handler)
+				return () => this.suki.ev.off(event, handler)
 			},
 			timeoutMs,
 			String(event)
@@ -284,8 +284,8 @@ export class TestClient {
 					if (hit) emit(hit)
 				}
 
-				this.sock.ev.on('messages.upsert', handler)
-				return () => this.sock.ev.off('messages.upsert', handler)
+				this.suki.ev.on('messages.upsert', handler)
+				return () => this.suki.ev.off('messages.upsert', handler)
 			},
 			timeoutMs,
 			'message'
@@ -304,7 +304,7 @@ export class TestClient {
 	async cleanup(): Promise<void> {
 		// In-flight signal session writes can race with cleanup; leave the tmp dir in place
 		// (it's recreated fresh in connect()) so late writes don't ENOENT the test runner.
-		this.sock.ev.off('creds.update', this.saveCreds)
-		await safeEnd(this.sock)
+		this.suki.ev.off('creds.update', this.saveCreds)
+		await safeEnd(this.suki)
 	}
 }

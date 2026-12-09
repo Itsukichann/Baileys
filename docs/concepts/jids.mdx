@@ -3,7 +3,7 @@ title: "JIDs"
 description: "How WhatsApp identifies users, groups, and broadcasts — including PN/LID duality."
 ---
 
-WhatsApp identifies every participant — users, groups, broadcast lists, and status feeds — with a **JID** (Jabber ID). JIDs originated in the XMPP protocol and follow the format `local@server`. You will encounter them constantly in Baileys: as the target of `sock.sendMessage`, in the `key.remoteJid` of every incoming message, and as parameters to group and contact queries.
+WhatsApp identifies every participant — users, groups, broadcast lists, and status feeds — with a **JID** (Jabber ID). JIDs originated in the XMPP protocol and follow the format `local@server`. You will encounter them constantly in Baileys: as the target of `suki.sendMessage`, in the `key.remoteJid` of every incoming message, and as parameters to group and contact queries.
 
 Modern WhatsApp identifies the same person in two different ways depending on context. Both are JIDs:
 
@@ -70,14 +70,14 @@ When constructing a PNJID from a phone number:
 const jid = '19999999999@s.whatsapp.net'
 
 // Verify the number exists on WhatsApp before messaging
-const [result] = await sock.onWhatsApp(jid)
+const [result] = await suki.onWhatsApp(jid)
 if (result?.exists) {
-  await sock.sendMessage(result.jid, { text: 'Hello!' })
+  await suki.sendMessage(result.jid, { text: 'Hello!' })
 }
 ```
 
 <Tip>
-  Always use the JID returned by `sock.onWhatsApp` rather than the one you constructed. WhatsApp may normalize the number to a canonical JID.
+  Always use the JID returned by `suki.onWhatsApp` rather than the one you constructed. WhatsApp may normalize the number to a canonical JID.
 </Tip>
 
 ---
@@ -100,23 +100,23 @@ In Baileys 7.x and later:
 
 ### PNJID ↔ LIDJID resolution
 
-WhatsApp lets you resolve a phone number to its LID. The reverse — going from a LID back to a phone number — is not generally supported. Use `onWhatsApp` for one-off PN existence checks, and the `lidMapping` store on `sock.signalRepository` for direct conversions:
+WhatsApp lets you resolve a phone number to its LID. The reverse — going from a LID back to a phone number — is not generally supported. Use `onWhatsApp` for one-off PN existence checks, and the `lidMapping` store on `suki.signalRepository` for direct conversions:
 
 ```typescript
 // PN → LID (single)
-const lid = await sock.signalRepository.lidMapping.getLIDForPN(
+const lid = await suki.signalRepository.lidMapping.getLIDForPN(
   '19999999999@s.whatsapp.net'
 )
 
 // PN → LID (batch — preferred for bulk lookups)
-const mappings = await sock.signalRepository.lidMapping.getLIDsForPNs([
+const mappings = await suki.signalRepository.lidMapping.getLIDsForPNs([
   '19999999999@s.whatsapp.net',
   '447911123456@s.whatsapp.net',
 ])
 // [{ pn: '19999999999@s.whatsapp.net', lid: '...@lid' }, ...]
 
 // LID → PN (only if Baileys has previously seen the mapping)
-const pn = await sock.signalRepository.lidMapping.getPNForLID('123456789012345@lid')
+const pn = await suki.signalRepository.lidMapping.getPNForLID('123456789012345@lid')
 ```
 
 A `lid-mapping.update` event fires whenever Baileys learns a new PN ↔ LID pair from the wire. For more advanced directory queries (device lists, bulk metadata), see [USync protocol](/advanced/usync).
@@ -245,7 +245,7 @@ META_AI_JID      // '13135550002@c.us'
 ```typescript
 import { isJidGroup, isJidBroadcast } from '@whiskeysockets/baileys'
 
-sock.ev.on('messages.upsert', ({ messages, type }) => {
+suki.ev.on('messages.upsert', ({ messages, type }) => {
   if (type !== 'notify') return
   for (const msg of messages) {
     const jid = msg.key.remoteJid!
@@ -265,7 +265,7 @@ sock.ev.on('messages.upsert', ({ messages, type }) => {
 ```typescript
 import { isJidBroadcast, isJidNewsletter } from '@whiskeysockets/baileys'
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   // Drop all events for broadcasts and newsletters
   shouldIgnoreJid: (jid) => isJidBroadcast(jid) || isJidNewsletter(jid),
@@ -280,7 +280,7 @@ import { areJidsSameUser } from '@whiskeysockets/baileys'
 // Works correctly with device suffixes — within the same identity form
 const isSameUser = areJidsSameUser(
   msg.key.participant,   // e.g. '19999999999:3@s.whatsapp.net'
-  sock.user?.id          // e.g. '19999999999:0@s.whatsapp.net'
+  suki.user?.id          // e.g. '19999999999:0@s.whatsapp.net'
 )
 ```
 
@@ -291,7 +291,7 @@ import { isLidUser } from '@whiskeysockets/baileys'
 
 async function canonicalLid(jid: string): Promise<string> {
   if (isLidUser(jid)) return jid
-  const lid = await sock.signalRepository.lidMapping.getLIDForPN(jid)
+  const lid = await suki.signalRepository.lidMapping.getLIDForPN(jid)
   return lid ?? jid // fall back to the original if no mapping exists yet
 }
 ```

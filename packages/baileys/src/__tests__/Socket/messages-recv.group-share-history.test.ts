@@ -40,10 +40,10 @@ const mexNotification = (opName: string, data: unknown): BinaryNode => ({
 describe('member share group history mode MEX notification', () => {
 	it('emits groups.update with the new mode and author', async () => {
 		sendNode.mockResolvedValue(undefined)
-		const sock = makeMessagesRecvSocket({ ...DEFAULT_CONNECTION_CONFIG, logger: P({ level: 'silent' }) })
+		const suki = makeMessagesRecvSocket({ ...DEFAULT_CONNECTION_CONFIG, logger: P({ level: 'silent' }) })
 		const updates = new Promise(resolve => ev.once('groups.update', resolve))
 
-		sock.ws.emit(
+		suki.ws.emit(
 			'CB:notification',
 			mexNotification('NotificationGroupMemberShareGroupHistoryModePropertyUpdate', {
 				xwa2_notify_group_on_prop_change: {
@@ -67,12 +67,12 @@ describe('member share group history mode MEX notification', () => {
 
 	it('ignores an id that is not a group and drops non-string updater fields', async () => {
 		sendNode.mockResolvedValue(undefined)
-		const sock = makeMessagesRecvSocket({ ...DEFAULT_CONNECTION_CONFIG, logger: P({ level: 'silent' }) })
+		const suki = makeMessagesRecvSocket({ ...DEFAULT_CONNECTION_CONFIG, logger: P({ level: 'silent' }) })
 		const seen: unknown[] = []
 		const listener = (update: unknown) => seen.push(update)
 		ev.on('groups.update', listener)
 		const notify = (id: string, updatedBy: unknown) =>
-			sock.ws.emit(
+			suki.ws.emit(
 				'CB:notification',
 				mexNotification('NotificationGroupMemberShareGroupHistoryModePropertyUpdate', {
 					xwa2_notify_group_on_prop_change: {
@@ -95,7 +95,7 @@ describe('member share group history mode MEX notification', () => {
 
 	it('ignores a group that shouldIgnoreJid filters out', async () => {
 		sendNode.mockResolvedValue(undefined)
-		const sock = makeMessagesRecvSocket({
+		const suki = makeMessagesRecvSocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			logger: P({ level: 'silent' }),
 			shouldIgnoreJid: jid => jid === '120363000000000001@g.us'
@@ -104,7 +104,7 @@ describe('member share group history mode MEX notification', () => {
 		const listener = (update: unknown) => seen.push(update)
 		ev.on('groups.update', listener)
 		for (const id of ['120363000000000001@g.us', '120363000000000002@g.us']) {
-			sock.ws.emit(
+			suki.ws.emit(
 				'CB:notification',
 				mexNotification('NotificationGroupMemberShareGroupHistoryModePropertyUpdate', {
 					xwa2_notify_group_on_prop_change: { id, properties: { member_share_group_history_mode: 'ADMIN_SHARE' } }

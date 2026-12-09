@@ -30,14 +30,14 @@ Os posts em canais também levam os metadados que o WhatsApp Web envia ([#2994](
 - Nova opção para marcar um post como exclusivo para assinantes:
 
 ```ts
-await sock.sendMessage(channelJid, { text: 'Only for subscribers' }, { newsletterSubscriberOnly: true })
+await suki.sendMessage(channelJid, { text: 'Only for subscribers' }, { newsletterSubscriberOnly: true })
 ```
 
 Editar ou apagar um post de canal agora envia o mesmo que o WhatsApp Web. Antes, edições e exclusões em canais usavam o formato de conversa, que os canais não aceitam. ([#2999](https://github.com/WhiskeySockets/Baileys/pull/2999))
 
 ```ts
-await sock.sendMessage(channelJid, { text: 'Fixed typo', edit: sent.key })
-await sock.sendMessage(channelJid, { delete: sent.key })
+await suki.sendMessage(channelJid, { text: 'Fixed typo', edit: sent.key })
+await suki.sendMessage(channelJid, { delete: sent.key })
 ```
 
 Apagar um post de canal exige o ID que o servidor do WhatsApp atribui a ele. Para um post que você acabou de enviar, o Baileys pega esse ID da confirmação do servidor e também o informa em `messages.update`. Se você apagar antes dessa confirmação chegar, o `sendMessage` lança um erro 400. Uma edição ou exclusão que falha lança um erro no `sendMessage` e não marca o post original como falho.
@@ -49,8 +49,8 @@ O `sendMessage` ganhou a opção `association: { type, parent }`, que liga a men
 **Fotos e vídeos em HD.** Envie a cópia padrão e depois a cópia HD ligada a ela. Os clientes mostram as duas como uma única mensagem.
 
 ```ts
-const sent = await sock.sendMessage(jid, { image: standardFile })
-await sock.sendMessage(jid, { image: hdFile, association: { type: 'HD', parent: sent } })
+const sent = await suki.sendMessage(jid, { image: standardFile })
+await suki.sendMessage(jid, { image: hdFile, association: { type: 'HD', parent: sent } })
 ```
 
 `'HD'` escolhe `HD_IMAGE_DUAL_UPLOAD` para imagens e `HD_VIDEO_DUAL_UPLOAD` para vídeos. Em conversas e grupos, as imagens HD usam o mesmo invólucro do WhatsApp Web, então clientes que não conhecem a ligação ignoram a cópia HD em vez de mostrar uma duplicata. Funciona em conversas, grupos e canais.
@@ -58,19 +58,19 @@ await sock.sendMessage(jid, { image: hdFile, association: { type: 'HD', parent: 
 **Enquetes com imagens.** Defina `contentType: 'IMAGE'` com um hash SHA-256 por opção e envie a imagem de cada opção com uma associação `MEDIA_POLL`, usando o nome da opção como legenda.
 
 ```ts
-const poll = await sock.sendMessage(jid, {
+const poll = await suki.sendMessage(jid, {
 	poll: { name: 'Color?', values: ['Red', 'Blue'], contentType: 'IMAGE', optionImageHashes: [redHash, blueHash] }
 })
-await sock.sendMessage(jid, { image: red, caption: 'Red', association: { type: 'MEDIA_POLL', parent: poll } })
-await sock.sendMessage(jid, { image: blue, caption: 'Blue', association: { type: 'MEDIA_POLL', parent: poll } })
+await suki.sendMessage(jid, { image: red, caption: 'Red', association: { type: 'MEDIA_POLL', parent: poll } })
+await suki.sendMessage(jid, { image: blue, caption: 'Blue', association: { type: 'MEDIA_POLL', parent: poll } })
 ```
 
 **Álbuns.** Envie `album` com as quantidades esperadas e depois cada foto ou vídeo com uma associação `MEDIA_ALBUM`. O `albumParentKey` continua funcionando e agora está obsoleto em favor de `association`.
 
 ```ts
-const album = await sock.sendMessage(jid, { album: { expectedImageCount: 1, expectedVideoCount: 1 } })
-await sock.sendMessage(jid, { image: photo, association: { type: 'MEDIA_ALBUM', parent: album } })
-await sock.sendMessage(jid, { video: clip, association: { type: 'MEDIA_ALBUM', parent: album } })
+const album = await suki.sendMessage(jid, { album: { expectedImageCount: 1, expectedVideoCount: 1 } })
+await suki.sendMessage(jid, { image: photo, association: { type: 'MEDIA_ALBUM', parent: album } })
+await suki.sendMessage(jid, { video: clip, association: { type: 'MEDIA_ALBUM', parent: album } })
 ```
 
 `parent` aceita a mensagem que o `sendMessage` retornou ou a chave dela. Se a confirmação do servidor para a mensagem principal ainda não chegou, o Baileys espera por ela antes de enviar a mensagem ligada.

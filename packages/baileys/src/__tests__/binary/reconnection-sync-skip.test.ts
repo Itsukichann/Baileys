@@ -14,16 +14,16 @@ describe('Reconnection Sync Skip', () => {
 		// Simulate a session that has already synced before
 		state.creds.accountSyncCounter = 1
 
-		const sock = makeWASocket({
+		const suki = makeWASocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			auth: state
 		})
 
 		const messageListener = jest.fn()
-		sock.ev.on('messages.upsert', messageListener)
+		suki.ev.on('messages.upsert', messageListener)
 
 		// Simulate receiving pending notifications (triggers AwaitingInitialSync)
-		sock.ev.emit('connection.update', { receivedPendingNotifications: true })
+		suki.ev.emit('connection.update', { receivedPendingNotifications: true })
 
 		// Emit a message immediately after — if the 20s wait is skipped,
 		// the buffer should already be flushed and this message should be delivered.
@@ -32,7 +32,7 @@ describe('Reconnection Sync Skip', () => {
 			messageTimestamp: Date.now() / 1000,
 			message: { conversation: 'Hello after reconnect' }
 		}) as WAMessage
-		sock.ev.emit('messages.upsert', { messages: [msg], type: 'notify' })
+		suki.ev.emit('messages.upsert', { messages: [msg], type: 'notify' })
 
 		await new Promise(resolve => setTimeout(resolve, 50))
 
@@ -45,7 +45,7 @@ describe('Reconnection Sync Skip', () => {
 			})
 		)
 
-		await sock.end(new Error('Test completed'))
+		await suki.end(new Error('Test completed'))
 		await clear()
 	})
 
@@ -56,16 +56,16 @@ describe('Reconnection Sync Skip', () => {
 		// Fresh pairing — accountSyncCounter is 0 (default)
 		state.creds.accountSyncCounter = 0
 
-		const sock = makeWASocket({
+		const suki = makeWASocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			auth: state
 		})
 
 		const messageListener = jest.fn()
-		sock.ev.on('messages.upsert', messageListener)
+		suki.ev.on('messages.upsert', messageListener)
 
 		// Simulate receiving pending notifications
-		sock.ev.emit('connection.update', { receivedPendingNotifications: true })
+		suki.ev.emit('connection.update', { receivedPendingNotifications: true })
 
 		// Emit a message immediately
 		const msg = proto.WebMessageInfo.fromObject({
@@ -73,14 +73,14 @@ describe('Reconnection Sync Skip', () => {
 			messageTimestamp: Date.now() / 1000,
 			message: { conversation: 'Hello during initial sync' }
 		}) as WAMessage
-		sock.ev.emit('messages.upsert', { messages: [msg], type: 'notify' })
+		suki.ev.emit('messages.upsert', { messages: [msg], type: 'notify' })
 
 		await new Promise(resolve => setTimeout(resolve, 50))
 
 		// Message should be BUFFERED (not delivered) because we're waiting for history sync
 		expect(messageListener).toHaveBeenCalledTimes(0)
 
-		await sock.end(new Error('Test completed'))
+		await suki.end(new Error('Test completed'))
 		await clear()
 	})
 })

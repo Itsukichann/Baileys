@@ -21,13 +21,13 @@ import {
 } from 'baileys'
 import type { DeviceKeyPolicy, HostCallKeys, HostDeviceKey, RelayDialer, VoipHost } from './host.js'
 
-export function createVoipHost(sock: WASocket, dialRelay: RelayDialer): VoipHost {
-	const { authState, signalRepository, ws } = sock
+export function createVoipHost(suki: WASocket, dialRelay: RelayDialer): VoipHost {
+	const { authState, signalRepository, ws } = suki
 	const { lidMapping } = signalRepository
 
 	const userDevices = async (users: string[]): Promise<string[]> => {
 		if (!users.length) return []
-		const devices = await sock.getUSyncDevices(
+		const devices = await suki.getUSyncDevices(
 			users.map(user => jidNormalizedUser(user)),
 			true,
 			false
@@ -51,7 +51,7 @@ export function createVoipHost(sock: WASocket, dialRelay: RelayDialer): VoipHost
 		const ringDevices = [...new Set(devices)]
 		if (!ringDevices.length) throw new Error('No devices to key')
 
-		await sock.assertSessions(ringDevices)
+		await suki.assertSessions(ringDevices)
 		const account = authState.creds.account
 		const deviceKeys: HostDeviceKey[] = []
 		let requiresIdentity = false
@@ -69,7 +69,7 @@ export function createVoipHost(sock: WASocket, dialRelay: RelayDialer): VoipHost
 			} catch (err) {
 				// A key rotation every connected device must get fails as a whole.
 				if (requireAll) throw err
-				sock.onUnexpectedError(err instanceof Error ? err : new Error(String(err)), 'encrypting a call key')
+				suki.onUnexpectedError(err instanceof Error ? err : new Error(String(err)), 'encrypting a call key')
 			}
 		}
 
@@ -87,8 +87,8 @@ export function createVoipHost(sock: WASocket, dialRelay: RelayDialer): VoipHost
 	return {
 		ownLid: () => authState.creds.me?.lid,
 		ownPn: () => authState.creds.me?.id,
-		isConnected: () => sock.getStatus() === 'open' && ws.isOpen,
-		generateRequestId: () => sock.generateMessageTag(),
+		isConnected: () => suki.getStatus() === 'open' && ws.isOpen,
+		generateRequestId: () => suki.generateMessageTag(),
 
 		async namespaceAlias(jid) {
 			if (isHostedLidUser(jid)) {
@@ -135,7 +135,7 @@ export function createVoipHost(sock: WASocket, dialRelay: RelayDialer): VoipHost
 
 			let lid = await lidMapping.getLIDForPN(user)
 			if (!lid) {
-				await sock.getUSyncDevices([user], false, false)
+				await suki.getUSyncDevices([user], false, false)
 				lid = await lidMapping.getLIDForPN(user)
 			}
 
@@ -152,7 +152,7 @@ export function createVoipHost(sock: WASocket, dialRelay: RelayDialer): VoipHost
 		userDevices,
 
 		async groupParticipants(group) {
-			const { participants } = await sock.groupMetadata(group)
+			const { participants } = await suki.groupMetadata(group)
 			return [...new Set(participants.map(({ id }) => jidNormalizedUser(id)))]
 		},
 
@@ -160,11 +160,11 @@ export function createVoipHost(sock: WASocket, dialRelay: RelayDialer): VoipHost
 
 		decrypt: (jid, type, ciphertext) => signalRepository.decryptMessage({ jid, type, ciphertext }),
 
-		readToken: jid => readTcToken(sock, jid),
-		issueToken: jid => issueTcTokenIfNeeded(sock, jid),
+		readToken: jid => readTcToken(suki, jid),
+		issueToken: jid => issueTcTokenIfNeeded(suki, jid),
 
 		async sendNode(bytes) {
-			await sock.sendNode(await decodeBinaryNode(Buffer.from(bytes)))
+			await suki.sendNode(await decodeBinaryNode(Buffer.from(bytes)))
 		},
 
 		watchAck(id) {
@@ -175,7 +175,7 @@ export function createVoipHost(sock: WASocket, dialRelay: RelayDialer): VoipHost
 			const promise = new Promise<Uint8Array>((resolve, reject) => {
 				const cleanup = () => {
 					ws.off(event, onResponse)
-					sock.ev.off('connection.update', onConnectionUpdate)
+					suki.ev.off('connection.update', onConnectionUpdate)
 				}
 				const onResponse = (node: BinaryNode) => {
 					if (node.tag !== 'ack' && node.tag !== 'receipt' && node.tag !== 'iq') return
@@ -197,7 +197,7 @@ export function createVoipHost(sock: WASocket, dialRelay: RelayDialer): VoipHost
 					reject(error)
 				}
 				ws.on(event, onResponse)
-				sock.ev.on('connection.update', onConnectionUpdate)
+				suki.ev.on('connection.update', onConnectionUpdate)
 			})
 			// The WASM caller may drop the waiter on cancellation before attaching a handler.
 			void promise.catch(() => {})
@@ -233,13 +233,13 @@ const installedHandlers = new WeakMap<WASocket, CallStanzaHook>()
  * Returns a function that stops forwarding.
  */
 export function tapCallStanzas(
-	sock: WASocket,
+	suki: WASocket,
 	onNode: (encoded: Uint8Array) => CallStanzaAck | void | Promise<CallStanzaAck | void>
 ): () => void {
 	const report = (err: unknown) =>
-		sock.onUnexpectedError(err instanceof Error ? err : new Error(String(err)), 'forwarding a call stanza')
+		suki.onUnexpectedError(err instanceof Error ? err : new Error(String(err)), 'forwarding a call stanza')
 
-	const hookable = sock as HookableSocket
+	const hookable = suki as HookableSocket
 	if (hookable.setCallStanzaHandler) {
 		const handler: CallStanzaHook = async node => {
 			try {
@@ -250,10 +250,10 @@ export function tapCallStanzas(
 			}
 		}
 		hookable.setCallStanzaHandler(handler)
-		installedHandlers.set(sock, handler)
+		installedHandlers.set(suki, handler)
 		return () => {
-			if (installedHandlers.get(sock) !== handler) return
-			installedHandlers.delete(sock)
+			if (installedHandlers.get(suki) !== handler) return
+			installedHandlers.delete(suki)
 			hookable.setCallStanzaHandler?.(undefined)
 		}
 	}
@@ -266,6 +266,6 @@ export function tapCallStanzas(
 			report(err)
 		}
 	}
-	sock.ws.on('CB:call', listener)
-	return () => sock.ws.off('CB:call', listener)
+	suki.ws.on('CB:call', listener)
+	return () => suki.ws.off('CB:call', listener)
 }

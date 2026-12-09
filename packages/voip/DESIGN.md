@@ -35,7 +35,7 @@ The WASM module turns a JS `VoipHost` object (`src/host.ts`), implemented on the
 | `encryptForDevices(devices, plaintext, policy)` | like `prepareKeys` for a given device set. `skipUnverifiablePrekeys` (offers) skips devices it cannot key; `requireAll` (a group call's key rotation) fails on any |
 | `sendAck(stanza)` | `sendMessageAck` for a received call stanza the engine took the ack of |
 | `decrypt(from, type, enc)` | `signalRepository.decryptMessage` |
-| `sendNode(node)` | `sock.sendNode` |
+| `sendNode(node)` | `suki.sendNode` |
 | `watchAck(id)` | a listener on the socket's `TAG:<id>` event, registered before the send |
 | `readToken(jid)` / `issueToken(jid)` | the tc-token store used by `relayMessage` |
 | `resolvePeer(jid)`, `namespaceAlias(jid)`, `learnIdentity(lid, pn)` | the LID mapping store, `getUSyncDevices` and `migrateSession` |
@@ -47,7 +47,7 @@ Nodes cross the boundary as WhatsApp binary-encoded bytes, so no JSON node shape
 
 Every `<call>` stanza goes to `direct::ingest_call`, one at a time and in order. It returns notices (missed, ended elsewhere), the stanza's own call event, group controls that arrived before their offer, and who owns the ack. The manager surfaces them in that order.
 
-Some call stanzas need a typed ack (`type="video"` for in-call video state, the call-control acks of group updates) or an ack sent early, before a slow key fan-out. On those the engine owns the ack. Baileys 7.2 added `sock.setCallStanzaHandler`: the manager registers through it and answers `'handled'` when the engine owns the ack, `'baileys'` otherwise, and Baileys sends its generic ack only in the second case. On an older Baileys without the hook the package taps `CB:call`, Baileys always acks, and typed acks still go out from the engine.
+Some call stanzas need a typed ack (`type="video"` for in-call video state, the call-control acks of group updates) or an ack sent early, before a slow key fan-out. On those the engine owns the ack. Baileys 7.2 added `suki.setCallStanzaHandler`: the manager registers through it and answers `'handled'` when the engine owns the ack, `'baileys'` otherwise, and Baileys sends its generic ack only in the second case. On an older Baileys without the hook the package taps `CB:call`, Baileys always acks, and typed acks still go out from the engine.
 
 Every response matched to an ack waiter passes through `direct::observe_response` before the waiter resolves, so a call-link join binds its call id before admission controls for it arrive.
 
@@ -88,7 +88,7 @@ The engine is sans-IO and runs on a `wacore::runtime::Runtime` over the JS event
 | `createAudioResource`, `StreamType` | same names, plus `createVideoResource` and `VideoStreamType` | `StreamType.Raw` means 16 kHz mono s16le here |
 | `VoiceReceiver.subscribe(userId)` | `call.receiver.subscribe(jid, { end })`, `call.receiver.video(jid)` | PCM `Readable` and Annex-B `Readable`; `speaking` emits `start` / `end` |
 | `entersState` | same | calls and both players |
-| adapter creator | `createCallManager(sock)` | |
+| adapter creator | `createCallManager(suki)` | |
 
 Call extras: video (`startVideo`, `acceptVideo`, `resumeVideo`, `stopVideo`, `setVideoOrientation`, `requestKeyframe`, `videoUpgradeRequest` and `peerVideo` events), groups (`participants`, `groupState`, `invite`, `ring`, `raiseHand`, `react`, `startScreenShare`, `stopScreenShare`, `rosterUpdate`, `participantJoin`, `participantLeave`, `handRaised`, `reaction`, `screenShare` events), waiting rooms (`setApprovalRequired`, `admit`, `deny`, `waitingRoom` event), `setMuted`, `stats()`.
 

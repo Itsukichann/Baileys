@@ -80,7 +80,7 @@ function setup() {
 	const ws = Object.assign(new EventEmitter(), { isOpen: true })
 	const ev = new EventEmitter()
 	const hook: { handler?: Hook } = {}
-	const sock = {
+	const suki = {
 		ws,
 		ev,
 		authState: { creds: {} },
@@ -93,7 +93,7 @@ function setup() {
 	} as unknown as WASocket
 	const engine = new FakeEngine()
 	const manager = new CallManager(
-		sock,
+		suki,
 		{
 			dialRelay: async () => {
 				throw new Error('no relay')

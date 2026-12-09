@@ -3,7 +3,7 @@ title: "Transmissões e Stories"
 description: "Publique status e status de grupo, e envie para listas de transmissão."
 ---
 
-O Baileys suporta dois mecanismos relacionados, mas distintos: **listas de transmissão**, que enviam uma mensagem privadamente a vários contatos de uma vez, e o **Status do WhatsApp** (Stories), que publica conteúdo visível aos seus contatos por 24 horas. Ambos usam `sock.sendMessage` com algumas opções adicionais.
+O Baileys suporta dois mecanismos relacionados, mas distintos: **listas de transmissão**, que enviam uma mensagem privadamente a vários contatos de uma vez, e o **Status do WhatsApp** (Stories), que publica conteúdo visível aos seus contatos por 24 horas. Ambos usam `suki.sendMessage` com algumas opções adicionais.
 
 ## JIDs do WhatsApp para transmissões
 
@@ -16,10 +16,10 @@ Antes de enviar, garanta que você está usando o formato de JID correto:
 
 ## Enviar transmissão ou status
 
-Adicione `broadcast`, `statusJidList` e, opcionalmente, `backgroundColor` e `font` ao objeto de opções de `sock.sendMessage`.
+Adicione `broadcast`, `statusJidList` e, opcionalmente, `backgroundColor` e `font` ao objeto de opções de `suki.sendMessage`.
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         image: {
@@ -67,7 +67,7 @@ Veja o type alias [AnyRegularMessageContent](https://baileys.wiki/docs/api/type-
 Passe até cinco JIDs em `statusMentions` ao publicar em `status@broadcast`. Cada JID pode ser um contato ou um grupo. O Baileys lista as menções no stanza do status e depois envia um aviso curto para cada destino: grupos recebem um `groupStatusMentionMessage` e contatos um `statusMentionMessage`. Os dois apontam para o status pelo ID da mensagem.
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     'status@broadcast',
     { image: { url: './photo.jpg' }, caption: 'Team photo' },
     {
@@ -84,7 +84,7 @@ Para ler um aviso recebido, use `getStatusMention`:
 ```typescript
 import { getStatusMention } from '@itsukichan/baileys'
 
-sock.ev.on('messages.upsert', ({ messages }) => {
+suki.ev.on('messages.upsert', ({ messages }) => {
     for (const msg of messages) {
         const mention = getStatusMention(msg.message)
         if (mention) {
@@ -103,7 +103,7 @@ Um status de grupo é um status publicado dentro de um grupo. Só os membros do 
 Envie para o JID do grupo com `groupStatus: true`. Texto, imagem, vídeo e áudio funcionam como em um status normal, incluindo `backgroundColor` e `font`.
 
 ```typescript
-const post = await sock.sendMessage(
+const post = await suki.sendMessage(
     groupJid,
     { text: 'Meeting moved to 3pm' },
     { groupStatus: true, backgroundColor: '#1d6ef5', font: 1 }
@@ -119,7 +119,7 @@ Os status de grupo recebidos chegam em `messages.upsert` com `key.remoteJid` igu
 ```typescript
 import { isGroupStatusMessage, normalizeMessageContent } from '@itsukichan/baileys'
 
-sock.ev.on('messages.upsert', ({ messages }) => {
+suki.ev.on('messages.upsert', ({ messages }) => {
     for (const msg of messages) {
         if (isGroupStatusMessage(msg)) {
             const content = normalizeMessageContent(msg.message)
@@ -138,13 +138,13 @@ O Baileys envia o recibo de entrega com `class="status"` quando o status de grup
 Reações a um status de grupo são mensagens de grupo com o meta de status de grupo. Passe `groupStatus: true` para o Baileys adicioná-lo. A reação em si não é envolvida no wrapper.
 
 ```typescript
-await sock.sendMessage(groupJid, { react: { text: '\u{1F49A}', key: post.key } }, { groupStatus: true })
+await suki.sendMessage(groupJid, { react: { text: '\u{1F49A}', key: post.key } }, { groupStatus: true })
 ```
 
 Uma resposta é uma mensagem de grupo comum que cita o status. Não passe `groupStatus` em respostas.
 
 ```typescript
-await sock.sendMessage(groupJid, { text: 'See you there' }, { quoted: post })
+await suki.sendMessage(groupJid, { text: 'See you there' }, { quoted: post })
 ```
 
 ### Marcar um status de grupo como visto
@@ -153,7 +153,7 @@ Use `readMessages` com a chave de um status de grupo que você recebeu. O Bailey
 
 ```typescript
 // msg é um status de grupo recebido em messages.upsert
-await sock.readMessages([msg.key])
+await suki.readMessages([msg.key])
 ```
 
 ### Apagar um status de grupo
@@ -161,7 +161,7 @@ await sock.readMessages([msg.key])
 O autor apaga o próprio status de grupo, e admins do grupo podem apagar o de qualquer membro. Passe `groupStatus: true` para que a revogação leve o meta de status de grupo. O Baileys usa `edit="8"` (exclusão por admin) quando a chave não é sua e `edit="7"` nos outros casos.
 
 ```typescript
-await sock.sendMessage(groupJid, { delete: post.key }, { groupStatus: true })
+await suki.sendMessage(groupJid, { delete: post.key }, { groupStatus: true })
 ```
 
 ### Limitações
@@ -176,13 +176,13 @@ Você pode enviar para uma lista de transmissão da mesma forma que envia para u
 
 ```typescript
 // envia uma mensagem de texto para uma lista de transmissão
-await sock.sendMessage('1234567890123456789@broadcast', { text: 'Olá a todos!' })
+await suki.sendMessage('1234567890123456789@broadcast', { text: 'Olá a todos!' })
 ```
 
 ## Consultar nome e destinatários da lista
 
 ```typescript
-const bList = await sock.getBroadcastListInfo('1234@broadcast')
+const bList = await suki.getBroadcastListInfo('1234@broadcast')
 console.log(`nome da lista: ${bList.name}, destinatários: ${bList.recipients}`)
 ```
 
@@ -193,7 +193,7 @@ Atualizações de Status pessoais e de grupo podem chegar como stanzas `<status>
 Cada publicação recebida define `WAMessage.statusKind` como `personal`, `group` ou `channel`. Uma menção de Status ou um Status citado dentro de uma mensagem comum de chat não o define.
 
 ```typescript
-sock.ev.on('messages.upsert', ({ messages }) => {
+suki.ev.on('messages.upsert', ({ messages }) => {
     for (const msg of messages) {
         if (msg.statusKind) {
             console.log(`${msg.statusKind} status from ${msg.key.participant}`)
