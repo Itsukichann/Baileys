@@ -8,8 +8,8 @@ import { proto, revision, waVersion } from 'protococktail'
 const bytes = proto.Message.encode({ conversation: 'hello' }).finish()
 const message = proto.Message.decode(bytes)
 
-revision  // 1029496320, the WA Web client revision the schema was extracted from
-waVersion // [2, 3000, 1029496320]
+revision  // 1057788672, the WA Web client revision the schema was extracted from
+waVersion // [2, 3000, 1057788672]
 ```
 
 The package is ESM only and ships its own types. It contains:
@@ -63,7 +63,7 @@ Baileys depends on `protococktail` with a caret range (`^<major>.<revision>.<pat
 
 Publish only from `master`, after the update PR is merged. The version on npm has to be the version in `master`'s `packages/proto`, because that is what every Baileys PR builds and tests against. `2.1057788672.0` was published from the unmerged update PR. Group history merged into Baileys afterwards, tested against the older workspace copy, and failed against `2.1057788672.0` because WhatsApp had renamed `MessageHistoryMetadata.oldestMessageTimestamp` to `oldestMessageTimestampInWindow`. Under the rule above that revision is `3.1057788672.0`.
 
-`2.1029496320.0` carries the same schema and data as `1.1029496320.1`. It went to a new major because it removed three subpath exports (`./WAProto.proto`, `./metadata.json`, `./data/sources.json`). Under the rule above that would have been a patch; the 2.x line stays, and Baileys from 7.1.1 on depends on `^2`. Get `WAProto.proto`, `metadata.json`, and `data/sources.json` from the release tag.
+`2.1029496320.0` carries the same schema and data as `1.1029496320.1`. It went to a new major because it removed three subpath exports (`./WAProto.proto`, `./metadata.json`, `./data/sources.json`). Under the rule above that would have been a patch; the 2.x line stays. Baileys 7.1.1 depended on `^2`; Baileys in this tree depends on the workspace copy of protococktail 3 (`workspace:^` in `packages/baileys/package.json`). Get `WAProto.proto`, `metadata.json`, and `data/sources.json` from the release tag.
 
 ## Updating to a new revision
 
