@@ -296,15 +296,15 @@ importers:
         specifier: 8.23.0
         version: 8.23.0
     devDependencies:
+      '@itsukichan/baileys':
+        specifier: workspace:*
+        version: link:../baileys
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.7
       '@types/ws':
         specifier: 8.18.1
         version: 8.18.1
-      baileys:
-        specifier: workspace:*
-        version: link:../baileys
       node-datachannel:
         specifier: 0.33.6
         version: 0.33.6

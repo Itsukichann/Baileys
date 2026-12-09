@@ -18,7 +18,7 @@ import {
 	readTcToken,
 	transferDevice,
 	type WASocket
-} from 'baileys'
+} from '@itsukichan/baileys'
 import type { DeviceKeyPolicy, HostCallKeys, HostDeviceKey, RelayDialer, VoipHost } from './host.js'
 
 export function createVoipHost(suki: WASocket, dialRelay: RelayDialer): VoipHost {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
-import type { BinaryNode, WASocket } from 'baileys'
+import type { BinaryNode, WASocket } from '@itsukichan/baileys'
 import { CallStatus } from '../src/call.js'
 import { CallManager, type IncomingCall } from '../src/manager.js'
 import type { VoipEngine } from '../src/wasm.js'

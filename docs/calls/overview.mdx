@@ -26,7 +26,7 @@ It does not support WhatsApp's AV1 video. Screen sharing marks your video as a s
 ## Requirements
 
 - Node.js 20 or later.
-- `baileys` 7.2.0 or later. This is a peer dependency on the unscoped `baileys` package.
+- `@itsukichan/baileys` 7.2.0 or later. This is a peer dependency on the `@itsukichan/baileys` package.
 - [`node-datachannel`](https://www.npmjs.com/package/node-datachannel) in Node. It opens the link to WhatsApp's media relay (DTLS, SCTP and a WebRTC data channel). It is an optional peer dependency, but calls cannot carry media without it or another relay dialer.
 - FFmpeg on `PATH`, or at the path in `FFMPEG_PATH`, to play anything other than raw PCM. Video needs an FFmpeg built with libx264.
 

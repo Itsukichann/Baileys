@@ -56,7 +56,7 @@
 		"ws": "8.23.0"
 	},
 	"peerDependencies": {
-		"baileys": "^7.2.0",
+		"@itsukichan/baileys": "^7.2.0",
 		"node-datachannel": ">=0.33.6"
 	},
 	"peerDependenciesMeta": {
@@ -67,7 +67,7 @@
 	"devDependencies": {
 		"@types/node": "^22.0.0",
 		"@types/ws": "8.18.1",
-		"baileys": "workspace:*",
+		"@itsukichan/baileys": "workspace:*",
 		"node-datachannel": "0.33.6",
 		"tsx": "^4.20.0",
 		"typescript": "^5.9.0"
