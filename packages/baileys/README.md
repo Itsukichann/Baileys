@@ -2569,7 +2569,7 @@ The `'frame'` is what the message received is, it has three components:
 - `tag` -- what this frame is about (eg. message will have 'message')
 - `attrs` -- a string key-value pair with some metadata (contains ID of the message usually)
 - `content` -- the actual data (eg. a message node will have the actual message content in it)
-- read more about this format [here](/src/WABinary/readme.md)
+- See the `tag`, `attrs`, and `content` descriptions above for this format.
 
 ### Register a Callback for Websocket Events
 
