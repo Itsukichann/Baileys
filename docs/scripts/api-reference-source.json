@@ -1,7 +1,7 @@
 {
-  "source": "https://github.com/WhiskeySockets/Baileys",
+  "source": "https://github.com/Itsukichann/Baileys",
   "ref": "workspace",
-  "version": "7.1.0",
-  "pages": 469,
+  "version": "7.4.0",
+  "pages": 569,
   "generator": "typedoc + typedoc-plugin-markdown"
 }
