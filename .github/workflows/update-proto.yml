@@ -10,7 +10,7 @@ name: Update WAProto
 #   - gate fails   -> <major + 1>.<revision>.0.
 # Either way the PR is opened (with PERSONAL_TOKEN, so CI runs on it) and nothing is published here.
 # A maintainer reviews and merges it; nothing merges on its own, because anyone who can push to the
-# branch could slip a change into an auto-merged PR. The merge tags protococktail@<version> on master
+# branch could slip a change into an auto-merged PR. The merge tags protococktail@<version> on main
 # (tag-proto.yml), which publishes. If CI fails, bump the major (scripts/bump-major.mjs) and fix
 # Baileys in the same PR, by hand.
 # Baileys depends on protococktail with a caret range, so a version published from this branch would
@@ -155,7 +155,7 @@ jobs:
             Data sets changed (binary, abprops, wam, mex, media): ${{ steps.extract.outputs.data || 'unchanged' }}
 
             Nothing is published from this branch, and nothing merges on its own. Review the diff and merge
-            it once CI passes; the merge tags `protococktail@${{ steps.plan.outputs.version }}` on master and publishes it.
+            it once CI passes; the merge tags `protococktail@${{ steps.plan.outputs.version }}` on main and publishes it.
             If CI fails, bump the major (`node packages/proto/scripts/bump-major.mjs`) and fix Baileys in
             this PR before merging. Types missing from this revision are kept with their last known definition: ${{ steps.extract.outputs.kept || 'none' }}
           add-paths: |
