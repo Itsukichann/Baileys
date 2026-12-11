@@ -28,15 +28,15 @@ import { dirname, join, posix, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const SOURCE_REPO = 'https://github.com/Itsukichann/Baileys.git'
-const DEFAULT_REF = 'main'
+const SOURCE_REPO = 'https://github.com/WhiskeySockets/Baileys.git'
+const DEFAULT_REF = 'master'
 // The packages directory of this monorepo.
 const WORKSPACE_PACKAGES = resolve(REPO_ROOT, '..', 'packages')
 const DOCS_JSON = join(REPO_ROOT, 'docs.json')
 
 // One generated tab per documented package. Only `baileys` is required: the other
 // packages are skipped, and their generated pages and tab removed, when the source
-// tree does not have them (older tags, or before the package lands on main).
+// tree does not have them (older tags, or before the package lands on master).
 const SECTIONS = [
   {
     dir: 'api-reference',
@@ -78,7 +78,7 @@ const refIndex = args.indexOf('--ref')
 const requestedRef = refIndex === -1 ? process.env.BAILEYS_REF : args[refIndex + 1]
 if (refIndex !== -1 && !requestedRef) fail('--ref needs a branch name or tag')
 const local = !requestedRef && existsSync(join(WORKSPACE_PACKAGES, 'baileys', 'package.json'))
-// Source links point at main: after a release, that is where the documented code is.
+// Source links point at master: after a release, that is where the documented code is.
 const ref = requestedRef || DEFAULT_REF
 
 const log = (message) => console.log(`[sync-api-reference] ${message}`)
@@ -459,7 +459,7 @@ try {
 
       metadata = `${JSON.stringify(
         {
-          source: 'https://github.com/Itsukichann/Baileys',
+          source: 'https://github.com/WhiskeySockets/Baileys',
           ref: local ? 'workspace' : ref,
           // A workspace sync can include uncommitted sources, and committing the
           // generated pages changes HEAD. Use the generated output to check freshness.

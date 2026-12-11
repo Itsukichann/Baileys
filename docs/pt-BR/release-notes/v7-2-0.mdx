@@ -56,7 +56,7 @@ A pilha de chamadas é a do [whatsapp-rust](https://github.com/oxidezap/whatsapp
 ```typescript
 import { CallStatus, createAudioPlayer, createAudioResource, createCallManager, entersState } from 'baileys-voip'
 
-const calls = createCallManager(suki)
+const calls = createCallManager(sock)
 
 calls.on('incoming', async offer => {
 	const call = await offer.accept()
@@ -84,14 +84,14 @@ O `baileys-voip` é novo. As chamadas foram testadas contra o WhatsApp no iPhone
 
 Comece pela [visão geral de chamadas](/pt-BR/calls/overview) para ver os requisitos, a instalação e uma primeira chamada.
 
-O próprio Baileys ganhou um hook para plugins de chamada: o `suki.setCallStanzaHandler(handler)` recebe cada stanza `<call>` antes de o Baileys processá-la e pode assumir o ack dela. Sem um handler, o Baileys faz o ack das stanzas de chamada como antes e continua emitindo o evento `call` para cada stanza. ([#3039](https://github.com/WhiskeySockets/Baileys/pull/3039))
+O próprio Baileys ganhou um hook para plugins de chamada: o `sock.setCallStanzaHandler(handler)` recebe cada stanza `<call>` antes de o Baileys processá-la e pode assumir o ack dela. Sem um handler, o Baileys faz o ack das stanzas de chamada como antes e continua emitindo o evento `call` para cada stanza. ([#3039](https://github.com/WhiskeySockets/Baileys/pull/3039))
 
 ## Botões, listas e mensagens interativas
 
 O `sendMessage` voltou a enviar botões, listas, templates e mensagens interativas, incluindo botões de native flow e carrosséis com cards de mídia. Ele adiciona o nó `<biz>` que o WhatsApp precisa junto dessas mensagens, e sem o qual o WhatsApp Web não as mostra. ([#3031](https://github.com/WhiskeySockets/Baileys/pull/3031))
 
 ```typescript
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	interactive: {
 		body: 'Pick a size',
 		nativeFlow: {
@@ -111,8 +111,8 @@ O `getInteractiveResponse(msg)` lê a escolha de qualquer tipo de resposta: bot�
 **Status de grupo.** Você pode publicar, receber, reagir, responder e apagar status publicados dentro de um grupo. Passe `groupStatus: true` ao enviar para o grupo. Status de grupo recebidos definem `isGroupStatus`. ([#3032](https://github.com/WhiskeySockets/Baileys/pull/3032))
 
 ```typescript
-const post = await suki.sendMessage(groupJid, { text: 'Meeting moved to 3pm' }, { groupStatus: true })
-await suki.sendMessage(groupJid, { delete: post.key }, { groupStatus: true })
+const post = await sock.sendMessage(groupJid, { text: 'Meeting moved to 3pm' }, { groupStatus: true })
+await sock.sendMessage(groupJid, { delete: post.key }, { groupStatus: true })
 ```
 
 O WhatsApp Web recebe status de grupo, mas não os publica, então a stanza de publicação segue o que o WhatsApp Web aceita ao receber. Teste com os seus próprios grupos antes de depender disso.
@@ -128,7 +128,7 @@ Veja [status de grupo](/pt-BR/features/broadcasts-stories#status-de-grupo) e [re
 O Baileys suporta os dois lados do "Enviar histórico de mensagens" para novos membros de um grupo. Como o Baileys não guarda mensagens, você passa as mensagens que quer compartilhar. ([#3033](https://github.com/WhiskeySockets/Baileys/pull/3033))
 
 ```typescript
-await suki.sendGroupHistory(groupJid, ['1234@lid'], messagesFromYourStore)
+await sock.sendGroupHistory(groupJid, ['1234@lid'], messagesFromYourStore)
 ```
 
 - O `groupCreate` aceita `memberShareGroupHistoryMode`, e o `groupMemberShareHistoryMode(jid, mode)` muda isso depois.
@@ -146,7 +146,7 @@ Os segredos são removidos quando o WhatsApp Web removeria a mensagem: ao apagar
 O cache em memória que responde aos recibos de retry agora é configurável, e o padrão mudou de 512 mensagens por 5 minutos para 256 mensagens sem limite de tempo:
 
 ```typescript
-const suki = makeWASocket({ recentMessageCache: { maxMessages: 512, ttlMs: 300_000 } })
+const sock = makeWASocket({ recentMessageCache: { maxMessages: 512, ttlMs: 300_000 } })
 ```
 
 Auth key stores próprios precisam aceitar `message-secret` e devem implementar `listIds`. O [guia de migração](/pt-BR/migration/v7-2-0) tem os detalhes.
@@ -195,8 +195,6 @@ O core em Rust e WebAssembly agora é publicado como `baileys-core`, e a 7.2.0 d
 
 O `libsignal` 7.0.1 também depende do `baileys-core`, então instalar `baileys` e `libsignal` juntos traz uma só cópia do core. O `protococktail` continua na 2.1029496320.0. Nada no seu código muda por causa disso.
 
-**Esclarecimento (árvore adaptada):** A frase acima descreve a release 7.2.0 publicada. Nesta árvore, o `protococktail` é 3.1057788672.0 (revisão 1057788672), que traz as mudanças maiores de schema descritas em `packages/proto/README.md`. A afirmação sobre `2.1029496320.0` acima permanece inalterada como registro histórico da tag 7.2.0 publicada.
-
 Atualizações de segurança foram aplicadas às dependências de desenvolvimento e ao `cmov` no lockfile do core. Os pacotes publicados não mudaram. ([#3034](https://github.com/WhiskeySockets/Baileys/pull/3034))
 
 ## Documentação
@@ -232,6 +230,8 @@ Atualizações de segurança foram aplicadas às dependências de desenvolviment
 ## Contribuições da comunidade e upstream
 
 Obrigado a todo mundo cujos relatos de bug levaram a correções nesta release: [@jp-epaminondas](https://github.com/jp-epaminondas), [@carlosfgti](https://github.com/carlosfgti), [@WolfyFlutter](https://github.com/WolfyFlutter), [@DevAloshe](https://github.com/DevAloshe), [@bankon1t](https://github.com/bankon1t), [@iEvolutionPro](https://github.com/iEvolutionPro), [@matheusb-comp](https://github.com/matheusb-comp), [@craxycat](https://github.com/craxycat), [@igorski89](https://github.com/igorski89).
+
+Várias correções desta release seguem a abordagem de pull requests anteriores da comunidade. Obrigado aos autores: [@meowhubdbg](https://github.com/meowhubdbg) ([#3008](https://github.com/WhiskeySockets/Baileys/pull/3008) → [#3029](https://github.com/WhiskeySockets/Baileys/pull/3029)), [@Gygundo](https://github.com/Gygundo) ([#2972](https://github.com/WhiskeySockets/Baileys/pull/2972) → [#3018](https://github.com/WhiskeySockets/Baileys/pull/3018)), [@jarrensj](https://github.com/jarrensj) ([#2969](https://github.com/WhiskeySockets/Baileys/pull/2969) → [#3024](https://github.com/WhiskeySockets/Baileys/pull/3024)), [@carlosfgti](https://github.com/carlosfgti) ([#2953](https://github.com/WhiskeySockets/Baileys/pull/2953) → [#3017](https://github.com/WhiskeySockets/Baileys/pull/3017)), [@Noah-zipit](https://github.com/Noah-zipit) ([#2911](https://github.com/WhiskeySockets/Baileys/pull/2911) → [#3017](https://github.com/WhiskeySockets/Baileys/pull/3017)), [@stolot0mt0m](https://github.com/stolot0mt0m) ([#2951](https://github.com/WhiskeySockets/Baileys/pull/2951) → [#3012](https://github.com/WhiskeySockets/Baileys/pull/3012)), [@zoherr](https://github.com/zoherr) ([#2947](https://github.com/WhiskeySockets/Baileys/pull/2947) → [#3015](https://github.com/WhiskeySockets/Baileys/pull/3015)), [@shmil80](https://github.com/shmil80) ([#2926](https://github.com/WhiskeySockets/Baileys/pull/2926) → [#3014](https://github.com/WhiskeySockets/Baileys/pull/3014)), [@shmil80](https://github.com/shmil80) ([#2927](https://github.com/WhiskeySockets/Baileys/pull/2927) → [#3027](https://github.com/WhiskeySockets/Baileys/pull/3027)), [@gabrielMalonso](https://github.com/gabrielMalonso) ([#2879](https://github.com/WhiskeySockets/Baileys/pull/2879) → [#3023](https://github.com/WhiskeySockets/Baileys/pull/3023)), [@m86hussein](https://github.com/m86hussein) ([#2896](https://github.com/WhiskeySockets/Baileys/pull/2896) → [#3023](https://github.com/WhiskeySockets/Baileys/pull/3023)), [@slkass](https://github.com/slkass) ([#2856](https://github.com/WhiskeySockets/Baileys/pull/2856) → [#3025](https://github.com/WhiskeySockets/Baileys/pull/3025)), [@bercedev](https://github.com/bercedev) ([#2837](https://github.com/WhiskeySockets/Baileys/pull/2837) → [#3026](https://github.com/WhiskeySockets/Baileys/pull/3026)), [@AlmogCohen](https://github.com/AlmogCohen) ([#2834](https://github.com/WhiskeySockets/Baileys/pull/2834) → [#3022](https://github.com/WhiskeySockets/Baileys/pull/3022)), [@doryani-ai](https://github.com/doryani-ai) ([#2765](https://github.com/WhiskeySockets/Baileys/pull/2765) → [#3020](https://github.com/WhiskeySockets/Baileys/pull/3020)), [@poison](https://github.com/poison) ([#2559](https://github.com/WhiskeySockets/Baileys/pull/2559) → [#3016](https://github.com/WhiskeySockets/Baileys/pull/3016)).
 
 O `baileys-voip` e o `baileys-core` 0.6.1 se apoiam em trabalho que entrou upstream no [whatsapp-rust](https://github.com/oxidezap/whatsapp-rust):
 

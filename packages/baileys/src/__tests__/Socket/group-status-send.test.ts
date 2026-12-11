@@ -53,17 +53,17 @@ const decodeGroupPayload = (node: BinaryNode | undefined) =>
 const sentTo = (jid: string) => sendNode.mock.calls.map(([node]) => node).filter(node => node.attrs.to === jid)
 
 describe('sending group statuses', () => {
-	let suki: ReturnType<typeof makeMessagesRecvSocket>
+	let sock: ReturnType<typeof makeMessagesRecvSocket>
 
 	beforeEach(async () => {
 		sendNode.mockResolvedValue(undefined)
-		suki = makeMessagesRecvSocket({
+		sock = makeMessagesRecvSocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			emitOwnEvents: false,
 			logger: P({ level: 'silent' })
 		})
 		for (const user of ['11111', '55555']) {
-			await suki.userDevicesCache.set(user, [])
+			await sock.userDevicesCache.set(user, [])
 		}
 	})
 
@@ -74,7 +74,7 @@ describe('sending group statuses', () => {
 	})
 
 	it('wraps a post in groupStatusMessageV2 and flags the stanza', async () => {
-		const sent = await suki.sendMessage(group, { text: 'hello group' }, { groupStatus: true })
+		const sent = await sock.sendMessage(group, { text: 'hello group' }, { groupStatus: true })
 
 		expect(sent?.isGroupStatus).toBe(true)
 		const node = sentTo(group)[0]
@@ -92,14 +92,14 @@ describe('sending group statuses', () => {
 
 	it('flags a resend of a stored post even without the option', async () => {
 		const post = { groupStatusMessageV2: { message: { extendedTextMessage: { text: 'stored' } } } }
-		await suki.relayMessage(group, post, { messageId: 'STORED_POST' })
+		await sock.relayMessage(group, post, { messageId: 'STORED_POST' })
 
 		expect(getBinaryNodeChild(sentTo(group)[0], 'meta')?.attrs.is_group_status).toBe('true')
 	})
 
 	it('sends a reaction to a group status unwrapped, with the meta flag', async () => {
 		const statusKey = { remoteJid: group, fromMe: false, id: 'STATUS_1', participant: author }
-		const sent = await suki.sendMessage(group, { react: { key: statusKey, text: '\u{1F49A}' } }, { groupStatus: true })
+		const sent = await sock.sendMessage(group, { react: { key: statusKey, text: '\u{1F49A}' } }, { groupStatus: true })
 
 		expect(sent?.isGroupStatus).toBeUndefined()
 		const node = sentTo(group)[0]
@@ -108,12 +108,12 @@ describe('sending group statuses', () => {
 		expect(payload.groupStatusMessageV2).toBeNull()
 		expect(payload.reactionMessage?.key?.id).toBe('STATUS_1')
 		// the reaction is not wrapped, so the retry cache keeps the flag for resends
-		expect(suki.messageRetryManager?.getRecentMessage(group, sent!.key.id!)?.groupStatus).toBe(true)
+		expect(sock.messageRetryManager?.getRecentMessage(group, sent!.key.id!)?.groupStatus).toBe(true)
 	})
 
 	it('revokes another member status as admin with edit 8 and the meta flag', async () => {
 		const statusKey = { remoteJid: group, fromMe: false, id: 'STATUS_2', participant: author }
-		await suki.sendMessage(group, { delete: statusKey }, { groupStatus: true })
+		await sock.sendMessage(group, { delete: statusKey }, { groupStatus: true })
 
 		const node = sentTo(group)[0]
 		expect(node?.attrs.edit).toBe('8')
@@ -124,7 +124,7 @@ describe('sending group statuses', () => {
 	})
 
 	it('merges the flag into an existing meta node', async () => {
-		await suki.sendMessage(
+		await sock.sendMessage(
 			group,
 			{ poll: { name: 'Pick', values: ['a', 'b'], selectableCount: 1 } },
 			{ groupStatus: true }
@@ -136,14 +136,14 @@ describe('sending group statuses', () => {
 	})
 
 	it('rejects groupStatus outside a group', async () => {
-		await expect(suki.sendMessage(viewer, { text: 'no' }, { groupStatus: true })).rejects.toMatchObject({
+		await expect(sock.sendMessage(viewer, { text: 'no' }, { groupStatus: true })).rejects.toMatchObject({
 			output: { statusCode: 400 }
 		})
 		expect(sendNode).not.toHaveBeenCalled()
 	})
 
 	it('mentions a group and a user in a status and notifies both', async () => {
-		const status = await suki.sendMessage(
+		const status = await sock.sendMessage(
 			'status@broadcast',
 			{ text: 'look' },
 			{ statusJidList: [viewer], statusMentions: [otherGroup, viewer] }
@@ -168,10 +168,10 @@ describe('sending group statuses', () => {
 
 	it('rejects a status mention that is not a user or group JID', async () => {
 		await expect(
-			suki.sendMessage('status@broadcast', { text: 'bad' }, { statusJidList: [viewer], statusMentions: ['not-a-jid'] })
+			sock.sendMessage('status@broadcast', { text: 'bad' }, { statusJidList: [viewer], statusMentions: ['not-a-jid'] })
 		).rejects.toMatchObject({ output: { statusCode: 400 } })
 		await expect(
-			suki.sendMessage(
+			sock.sendMessage(
 				'status@broadcast',
 				{ text: 'bad' },
 				{ statusJidList: [viewer], statusMentions: ['status@broadcast'] }
@@ -183,12 +183,12 @@ describe('sending group statuses', () => {
 	it('rejects more than five status mentions', async () => {
 		const targets = ['1', '2', '3', '4', '5', '6'].map(n => `${n}@g.us`)
 		await expect(
-			suki.sendMessage('status@broadcast', { text: 'too many' }, { statusJidList: [viewer], statusMentions: targets })
+			sock.sendMessage('status@broadcast', { text: 'too many' }, { statusJidList: [viewer], statusMentions: targets })
 		).rejects.toMatchObject({ output: { statusCode: 400 } })
 	})
 
 	it('rejects status mentions outside status@broadcast', async () => {
-		await expect(suki.sendMessage(group, { text: 'no' }, { statusMentions: [otherGroup] })).rejects.toMatchObject({
+		await expect(sock.sendMessage(group, { text: 'no' }, { statusMentions: [otherGroup] })).rejects.toMatchObject({
 			output: { statusCode: 400 }
 		})
 	})

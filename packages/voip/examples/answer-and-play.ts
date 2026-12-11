@@ -10,7 +10,7 @@
 import { createWriteStream } from 'node:fs'
 // @ts-expect-error no types
 import qrcode from 'qrcode-terminal'
-import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@itsukichan/baileys'
+import makeWASocket, { DisconnectReason, useMultiFileAuthState } from 'baileys'
 import {
 	type Call,
 	CallStatus,
@@ -22,10 +22,10 @@ import {
 
 const [file = './hello.mp3', target] = process.argv.slice(2)
 const { state, saveCreds } = await useMultiFileAuthState(process.env.AUTH_DIR ?? 'examples/.auth')
-const suki = makeWASocket({ auth: state })
-suki.ev.on('creds.update', saveCreds)
+const sock = makeWASocket({ auth: state })
+sock.ev.on('creds.update', saveCreds)
 
-const calls = createCallManager(suki)
+const calls = createCallManager(sock)
 
 async function talk(call: Call) {
 	// One player per call, so a second caller does not restart the first one's file.
@@ -58,7 +58,7 @@ calls.on('incoming', offer => {
 		.catch((error: unknown) => console.error('call failed', error))
 })
 
-suki.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
+sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
 	if (qr) qrcode.generate(qr, { small: true })
 	if (connection === 'open' && target) {
 		calls

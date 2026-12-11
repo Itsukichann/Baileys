@@ -3,22 +3,22 @@
   "private": true,
   "type": "module",
   "description": "Monorepo for the Baileys WhatsApp Web library and its WebAssembly bridge",
-  "homepage": "https://github.com/Itsukichann/Baileys",
+  "homepage": "https://github.com/WhiskeySockets/Baileys/",
   "repository": {
-    "url": "git+ssh://git@github.com/Itsukichann/Baileys.git"
+    "url": "git@github.com:WhiskeySockets/Baileys.git"
   },
   "license": "MIT",
   "scripts": {
-    "api-gate": "pnpm --filter @itsukichan/baileys api-gate",
-    "build": "pnpm --filter libsignal build && pnpm --filter @itsukichan/baileys build",
+    "api-gate": "pnpm --filter baileys api-gate",
+    "build": "pnpm --filter libsignal build && pnpm --filter baileys build",
     "build:core": "pnpm --filter baileys-core build",
     "build:libsignal": "pnpm --filter libsignal build",
-    "test": "pnpm --filter @itsukichan/baileys test",
-    "test:e2e": "pnpm --filter @itsukichan/baileys test:e2e",
-    "lint": "pnpm --filter @itsukichan/baileys lint",
-    "lint:fix": "pnpm --filter @itsukichan/baileys lint:fix",
-    "format": "pnpm --filter @itsukichan/baileys format",
-    "example": "pnpm --filter @itsukichan/baileys example",
+    "test": "pnpm --filter baileys test",
+    "test:e2e": "pnpm --filter baileys test:e2e",
+    "lint": "pnpm --filter baileys lint",
+    "lint:fix": "pnpm --filter baileys lint:fix",
+    "format": "pnpm --filter baileys format",
+    "example": "pnpm --filter baileys example",
     "postinstall": "node packages/core/scripts/fetch-prebuilt.mjs"
   },
   "pnpm": {

@@ -82,11 +82,11 @@ const setup = async () => {
 	const { state, clear } = await makeSession()
 	state.creds.me = { id: ME_ID, name: 'Test User' }
 
-	const suki = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, markOnlineOnConnect: false })
-	const ws = suki.ws as unknown as FakeSocketClient
+	const sock = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, markOnlineOnConnect: false })
+	const ws = sock.ws as unknown as FakeSocketClient
 
 	const upserts: { type: MessageUpsertType; message: WAMessage }[] = []
-	suki.ev.on('messages.upsert', ({ messages, type }) => {
+	sock.ev.on('messages.upsert', ({ messages, type }) => {
 		upserts.push(...messages.map(message => ({ type, message })))
 	})
 
@@ -95,11 +95,11 @@ const setup = async () => {
 		sent: () => Promise.all(ws.sent.map(decodeSentFrame)),
 		/** the socket buffers events until offline delivery completes; release them */
 		upserts: () => {
-			suki.ev.flush()
+			sock.ev.flush()
 			return upserts
 		},
 		teardown: async () => {
-			await suki.end(undefined)
+			await sock.end(undefined)
 			await clear()
 		}
 	}

@@ -76,7 +76,7 @@ const GROUP = '120363000000000001@g.us'
 const setup = async (config: Partial<SocketConfig> = {}) => {
 	const { state, clear } = await makeSession()
 	state.creds.me = { id: ME, name: 'Test User' }
-	const suki = makeWASocket({
+	const sock = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		auth: state,
 		markOnlineOnConnect: false,
@@ -84,23 +84,23 @@ const setup = async (config: Partial<SocketConfig> = {}) => {
 		...config
 	})
 	const updates: Partial<Contact>[] = []
-	suki.ev.on('contacts.update', u => updates.push(...u))
+	sock.ev.on('contacts.update', u => updates.push(...u))
 	const upserts: WAMessage[] = []
-	suki.ev.on('messages.upsert', ({ messages }) => upserts.push(...messages))
+	sock.ev.on('messages.upsert', ({ messages }) => upserts.push(...messages))
 
 	return {
 		updates,
 		upserts,
 		receive: async (node: BinaryNode) => {
 			nextFrames = [node]
-			suki.ws.emit('message', Buffer.alloc(0))
+			sock.ws.emit('message', Buffer.alloc(0))
 			await settle()
-			suki.ev.flush()
+			sock.ev.flush()
 			await settle(10)
 		},
 		teardown: async () => {
 			sent.length = 0
-			await suki.end(undefined)
+			await sock.end(undefined)
 			await clear()
 		}
 	}

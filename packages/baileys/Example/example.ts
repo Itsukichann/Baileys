@@ -47,7 +47,7 @@ const startSock = async() => {
 	const { version, isLatest } = await fetchLatestBaileysVersion()
 	logger.debug({version: version.join('.'), isLatest}, `using latest WA version`)
 
-	const suki = makeWASocket({
+	const sock = makeWASocket({
 		version,
 		logger,
 		waWebSocketUrl: process.env.SOCKET_URL ?? DEFAULT_CONNECTION_CONFIG.waWebSocketUrl,
@@ -67,7 +67,7 @@ const startSock = async() => {
 
 	// the process function lets you process all events that just occurred
 	// efficiently in a batch
-	suki.ev.process(
+	sock.ev.process(
 		// events is a map for event name => event data
 		async(events) => {
 			// something about the connection changed
@@ -86,10 +86,10 @@ const startSock = async() => {
 
 				if (qr) {
 					// Pairing code for Web clients
-					if (usePairingCode && !suki.authState.creds.registered) {
+					if (usePairingCode && !sock.authState.creds.registered) {
 						const phoneNumber = await question('Please enter your phone number:\n')
 						try {
-							const code = await suki.requestPairingCode(phoneNumber)
+							const code = await sock.requestPairingCode(phoneNumber)
 							console.log(`Pairing code: ${code}`)
 						} catch (error) {
 							logger.error({ error }, 'WhatsApp refused the pairing code request')
@@ -144,20 +144,20 @@ const startSock = async() => {
             if (msg.message?.conversation || msg.message?.extendedTextMessage?.text) {
               const text = msg.message?.conversation || msg.message?.extendedTextMessage?.text
               if (text == "requestPlaceholder" && !upsert.requestId) {
-                const messageId = await suki.requestPlaceholderResend(msg.key)
+                const messageId = await sock.requestPlaceholderResend(msg.key)
 								logger.debug({ id: messageId }, 'requested placeholder resync')
               }
 
               // go to an old chat and send this
               if (text == "onDemandHistSync") {
-                const messageId = await suki.fetchMessageHistory(50, msg.key, msg.messageTimestamp!)
+                const messageId = await sock.fetchMessageHistory(50, msg.key, msg.messageTimestamp!)
                 logger.debug({ id: messageId }, 'requested on-demand history resync')
               }
 
               if (!msg.key.fromMe && doReplies && !isJidNewsletter(msg.key?.remoteJid!)) {
-              	const id = generateMessageIDV2(suki.user?.id)
+              	const id = generateMessageIDV2(sock.user?.id)
               	logger.debug({id, orig_id: msg.key.id }, 'replying to message')
-                await suki.sendMessage(msg.key.remoteJid!, { text: 'pong '+msg.key.id }, {messageId: id })
+                await sock.sendMessage(msg.key.remoteJid!, { text: 'pong '+msg.key.id }, {messageId: id })
               }
             }
           }
@@ -209,7 +209,7 @@ const startSock = async() => {
 					if(typeof contact.imgUrl !== 'undefined') {
 						const newUrl = contact.imgUrl === null
 							? null
-							: await suki!.profilePictureUrl(contact.id!).catch(() => null)
+							: await sock!.profilePictureUrl(contact.id!).catch(() => null)
 						logger.debug({id: contact.id, newUrl}, `contact has a new profile pic` )
 					}
 				}
@@ -225,7 +225,7 @@ const startSock = async() => {
 		}
 	)
 
-	return suki
+	return sock
 
 	async function getMessage(key: WAMessageKey): Promise<WAMessageContent | undefined> {
 	  // Implement a way to retreive messages that were upserted from messages.upsert

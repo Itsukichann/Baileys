@@ -59,7 +59,7 @@ const { makeMessagesRecvSocket } = await import('../../Socket/messages-recv')
 const { downloadMediaMessage, getContentType, normalizeMessageContent } = await import('../../Utils/messages')
 
 describe('sending associated messages', () => {
-	let suki: ReturnType<typeof makeMessagesRecvSocket>
+	let sock: ReturnType<typeof makeMessagesRecvSocket>
 	let fetchUpload: jest.SpiedFunction<typeof fetch>
 	let originalBunDescriptor: PropertyDescriptor | undefined
 
@@ -72,7 +72,7 @@ describe('sending associated messages', () => {
 		})
 
 	const acknowledge = (from: string, id: string, attrs: BinaryNode['attrs'] = {}) => {
-		suki.ws.emit('CB:ack,class:message', {
+		sock.ws.emit('CB:ack,class:message', {
 			tag: 'ack',
 			attrs: { from, id, class: 'message', ...attrs }
 		})
@@ -85,8 +85,8 @@ describe('sending associated messages', () => {
 		fetchUpload = jest
 			.spyOn(globalThis, 'fetch')
 			.mockImplementation(async () => Response.json({ direct_path: '/test-media', handle: 'upload-handle' }))
-		suki = makeSocket(DEFAULT_CONNECTION_CONFIG.defaultQueryTimeoutMs)
-		await suki.userDevicesCache.set('11111', [])
+		sock = makeSocket(DEFAULT_CONNECTION_CONFIG.defaultQueryTimeoutMs)
+		await sock.userDevicesCache.set('11111', [])
 	})
 
 	afterEach(() => {
@@ -108,7 +108,7 @@ describe('sending associated messages', () => {
 	] as const)(
 		'sends an %s %s child after its standard message is acknowledged',
 		async (jid, variant, associationType) => {
-			const parent = await suki.sendMessage(jid, variant === 'image' ? { image: standard } : { video: standard }, {
+			const parent = await sock.sendMessage(jid, variant === 'image' ? { image: standard } : { video: standard }, {
 				messageId: 'parent'
 			})
 			expect(parent?.message?.messageContextInfo?.messageAssociation).toBeFalsy()
@@ -118,8 +118,8 @@ describe('sending associated messages', () => {
 			const association = { type: 'HD', parent: parent!.key } as const
 			const sending =
 				variant === 'image'
-					? suki.sendMessage(jid, { image: hd, association })
-					: suki.sendMessage(jid, { video: hd, association })
+					? sock.sendMessage(jid, { image: hd, association })
+					: sock.sendMessage(jid, { video: hd, association })
 			acknowledge('99999@g.us', 'parent')
 			await setImmediate()
 			try {
@@ -162,7 +162,7 @@ describe('sending associated messages', () => {
 		['STREAMED_HEVC_VIDEO_DUAL_UPLOAD', 25]
 	] as const)('writes %s on a video without wrapping it', async (type, associationType) => {
 		const parent = { remoteJid: group, id: 'parent', fromMe: true }
-		await suki.sendMessage(group, { video: hd, association: { type, parent } })
+		await sock.sendMessage(group, { video: hd, association: { type, parent } })
 
 		const node = sendNode.mock.calls[0]?.[0]
 		const bytes = getBinaryNodeChildBuffer(node, 'enc')
@@ -174,10 +174,10 @@ describe('sending associated messages', () => {
 	})
 
 	it('writes a BOT_PLUGIN association on text after its text parent is acknowledged', async () => {
-		const parent = await suki.sendMessage(group, { text: 'parent' }, { messageId: 'parent' })
+		const parent = await sock.sendMessage(group, { text: 'parent' }, { messageId: 'parent' })
 		expect(parent).toBeDefined()
 
-		const sending = suki.sendMessage(group, {
+		const sending = sock.sendMessage(group, {
 			text: 'plugin reply',
 			association: { type: 'BOT_PLUGIN', parent: parent! }
 		})
@@ -203,7 +203,7 @@ describe('sending associated messages', () => {
 
 	it('sends one poll and one wrapped option image in separate calls', async () => {
 		const imageHash = createHash('sha256').update(standard).digest()
-		const parent = await suki.sendMessage(group, {
+		const parent = await sock.sendMessage(group, {
 			poll: {
 				name: 'Color?',
 				values: ['Red'],
@@ -228,7 +228,7 @@ describe('sending associated messages', () => {
 			uploaded = await new Response(init?.body).arrayBuffer()
 			return Response.json({ direct_path: '/test-media', handle: 'upload-handle' })
 		})
-		const sent = await suki.sendMessage(group, {
+		const sent = await sock.sendMessage(group, {
 			image: standard,
 			caption: 'Red',
 			association: { type: 'MEDIA_POLL', parent: parent! }
@@ -259,7 +259,7 @@ describe('sending associated messages', () => {
 		[undefined, null],
 		['TEXT', proto.Message.PollContentType.TEXT]
 	] as const)('preserves the poll content type for %s', async (contentType, wireValue) => {
-		await suki.sendMessage(group, { poll: { name: 'Color?', values: ['Red'], contentType } })
+		await sock.sendMessage(group, { poll: { name: 'Color?', values: ['Red'], contentType } })
 		const bytes = getBinaryNodeChildBuffer(sendNode.mock.calls[0]?.[0], 'enc')
 		const poll = proto.Message.decode(unpadRandomMax16(bytes!)).pollCreationMessage
 		expect(poll?.pollContentType).toBe(wireValue)
@@ -271,7 +271,7 @@ describe('sending associated messages', () => {
 		{ optionImageHashes: [new Uint8Array(32)] }
 	])('rejects an image poll without one digest per option: %o', async options => {
 		await expect(
-			suki.sendMessage(group, { poll: { name: 'Color?', values: ['Red'], ...options } })
+			sock.sendMessage(group, { poll: { name: 'Color?', values: ['Red'], ...options } })
 		).rejects.toMatchObject({
 			output: { statusCode: 400 }
 		})
@@ -280,21 +280,21 @@ describe('sending associated messages', () => {
 
 	it.each([{ text: 'Red' }, { video: standard }])('rejects a non-image option before sending', async content => {
 		await expect(
-			suki.sendMessage(group, { ...content, association: { type: 'MEDIA_POLL', parent: { id: 'poll' } } })
+			sock.sendMessage(group, { ...content, association: { type: 'MEDIA_POLL', parent: { id: 'poll' } } })
 		).rejects.toMatchObject({ output: { statusCode: 400 } })
 		expect(sendNode).not.toHaveBeenCalled()
 		expect(fetchUpload).not.toHaveBeenCalled()
 	})
 
 	it('puts the same MEDIA_ALBUM association on the wire for either option', async () => {
-		const album = await suki.sendMessage(
+		const album = await sock.sendMessage(
 			group,
 			{ album: { expectedImageCount: 2, expectedVideoCount: 0 } },
 			{ messageId: 'album' }
 		)
 		const parent = album!.key
-		await suki.sendMessage(group, { image: standard, albumParentKey: parent })
-		await suki.sendMessage(group, { image: standard, association: { type: 'MEDIA_ALBUM', parent } })
+		await sock.sendMessage(group, { image: standard, albumParentKey: parent })
+		await sock.sendMessage(group, { image: standard, association: { type: 'MEDIA_ALBUM', parent } })
 
 		expect(sendNode).toHaveBeenCalledTimes(3)
 		const [legacy, explicit] = sendNode.mock.calls.slice(1).map(([node]) => {
@@ -314,7 +314,7 @@ describe('sending associated messages', () => {
 	it('rejects using both albumParentKey and association', async () => {
 		const parent = { remoteJid: group, id: 'album', fromMe: true }
 		await expect(
-			suki.sendMessage(group, { image: standard, albumParentKey: parent, association: { type: 'MEDIA_ALBUM', parent } })
+			sock.sendMessage(group, { image: standard, albumParentKey: parent, association: { type: 'MEDIA_ALBUM', parent } })
 		).rejects.toMatchObject({ output: { statusCode: 400 } })
 		expect(sendNode).not.toHaveBeenCalled()
 		expect(fetchUpload).not.toHaveBeenCalled()
@@ -322,9 +322,9 @@ describe('sending associated messages', () => {
 
 	it.each([undefined, 0])('keeps waiting for a parent ACK with a query timeout of %s', async timeout => {
 		jest.useFakeTimers({ doNotFake: ['nextTick'] })
-		suki = makeSocket(timeout)
-		const parent = await suki.sendMessage(group, { image: standard }, { messageId: 'parent' })
-		const sending = suki.sendMessage(group, { image: hd, association: { type: 'HD', parent: parent!.key } })
+		sock = makeSocket(timeout)
+		const parent = await sock.sendMessage(group, { image: standard }, { messageId: 'parent' })
+		const sending = sock.sendMessage(group, { image: hd, association: { type: 'HD', parent: parent!.key } })
 		try {
 			await jest.advanceTimersByTimeAsync(120_001)
 			expect(sendNode).toHaveBeenCalledTimes(1)
@@ -339,10 +339,10 @@ describe('sending associated messages', () => {
 
 	it('keeps a child waiting past the parent entry retention until its own deadline', async () => {
 		jest.useFakeTimers({ doNotFake: ['nextTick'] })
-		suki = makeSocket(100)
-		const parent = await suki.sendMessage(group, { image: standard }, { messageId: 'parent' })
+		sock = makeSocket(100)
+		const parent = await sock.sendMessage(group, { image: standard }, { messageId: 'parent' })
 		await jest.advanceTimersByTimeAsync(150)
-		const sending = suki.sendMessage(group, { image: hd, association: { type: 'HD', parent: parent!.key } })
+		const sending = sock.sendMessage(group, { image: hd, association: { type: 'HD', parent: parent!.key } })
 		await jest.advanceTimersByTimeAsync(60)
 		acknowledge(group, 'parent')
 
@@ -351,9 +351,9 @@ describe('sending associated messages', () => {
 	})
 
 	it('rejects a child waiting without a timeout when the connection closes', async () => {
-		suki = makeSocket(undefined)
-		const parent = await suki.sendMessage(group, { image: standard }, { messageId: 'parent' })
-		const sending = suki.sendMessage(group, { image: hd, association: { type: 'HD', parent: parent!.key } })
+		sock = makeSocket(undefined)
+		const parent = await sock.sendMessage(group, { image: standard }, { messageId: 'parent' })
+		const sending = sock.sendMessage(group, { image: hd, association: { type: 'HD', parent: parent!.key } })
 		const result = expect(sending).rejects.toMatchObject({ message: 'Connection Closed' })
 		for (const [close] of registerConnectionEndHandler.mock.calls) close()
 
@@ -374,7 +374,7 @@ describe('sending associated messages', () => {
 		['STREAMED_HEVC_VIDEO_DUAL_UPLOAD', { image: hd }, 'video']
 	] as const)('rejects a mismatched %s association', async (type, content, expectedContent) => {
 		const parent = { remoteJid: group, id: 'parent' }
-		await expect(suki.sendMessage(group, { ...content, association: { type, parent } })).rejects.toMatchObject({
+		await expect(sock.sendMessage(group, { ...content, association: { type, parent } })).rejects.toMatchObject({
 			message: `Association type ${type} requires ${expectedContent} content`,
 			output: { statusCode: 400 }
 		})
@@ -386,22 +386,22 @@ describe('sending associated messages', () => {
 		const key: WAMessageKey = { remoteJid: group, id: 'parent', fromMe: true }
 		let sendCount = 1
 		if (origin === 'acknowledged') {
-			await suki.sendMessage(group, { image: standard }, { messageId: 'parent' })
+			await sock.sendMessage(group, { image: standard }, { messageId: 'parent' })
 			acknowledge(group, 'parent')
 			sendCount++
 		}
 
-		const sent = await suki.sendMessage(group, { image: hd, association: { type: 'HD', parent: key } })
+		const sent = await sock.sendMessage(group, { image: hd, association: { type: 'HD', parent: key } })
 		expect(sent?.message?.messageContextInfo?.messageAssociation?.parentMessageKey).toEqual(key)
 		expect(sendNode).toHaveBeenCalledTimes(sendCount)
 	})
 
 	it.each([undefined, '400'])('rejects the HD child if the parent ACK fails with %s', async error => {
 		jest.useFakeTimers({ doNotFake: ['nextTick'] })
-		suki = makeSocket(100)
-		await suki.sendMessage(group, { image: standard }, { messageId: 'parent' })
+		sock = makeSocket(100)
+		await sock.sendMessage(group, { image: standard }, { messageId: 'parent' })
 		const result = expect(
-			suki.sendMessage(group, {
+			sock.sendMessage(group, {
 				image: hd,
 				association: { type: 'HD', parent: { remoteJid: group, id: 'parent', fromMe: true } }
 			})
@@ -427,7 +427,7 @@ describe('sending associated messages', () => {
 		['broadcast JID', '12345@broadcast', { image: hd, association }, false],
 		['broadcast option', group, { video: hd, association }, true]
 	])('rejects an HD child with %s before uploading', async (_name, jid, content, broadcast) => {
-		await expect(suki.sendMessage(jid, content, { broadcast })).rejects.toMatchObject({ output: { statusCode: 400 } })
+		await expect(sock.sendMessage(jid, content, { broadcast })).rejects.toMatchObject({ output: { statusCode: 400 } })
 		expect(fetchUpload).not.toHaveBeenCalled()
 		expect(sendNode).not.toHaveBeenCalled()
 	})

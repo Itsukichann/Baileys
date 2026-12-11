@@ -11,7 +11,7 @@ O Baileys é um cliente WebSocket sem estado. Ele processa e emite eventos, mas 
 
 - **Reentrega de mensagens** — quando uma mensagem falha ao decifrar, o WhatsApp pede que o remetente reenvie. O Baileys chama `getMessage` para recuperar o texto plano.
 - **Decifrar votos de enquete** — votos chegam como eventos `messages.update` cifrados. Para agregar, você precisa da mensagem original da enquete.
-- **Consultas de histórico** — `suki.fetchMessageHistory` carrega mensagens antigas, entregues via `messaging-history.set`.
+- **Consultas de histórico** — `sock.fetchMessageHistory` carrega mensagens antigas, entregues via `messaging-history.set`.
 
 ---
 
@@ -29,7 +29,7 @@ import makeWASocket, {
   Contact,
   proto,
   useMultiFileAuthState,
-} from '@itsukichan/baileys'
+} from '@whiskeysockets/baileys'
 
 const messages = new Map<string, WAMessage>()
 const chats = new Map<string, Chat>()
@@ -41,14 +41,14 @@ function messageKey(key: WAMessageKey): string {
 
 const { state, saveCreds } = await useMultiFileAuthState('baileys_auth_info')
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
   getMessage: async (key) => {
     return messages.get(messageKey(key))?.message ?? undefined
   },
 })
 
-suki.ev.process(async (events) => {
+sock.ev.process(async (events) => {
   if (events['creds.update']) {
     await saveCreds()
   }
@@ -127,7 +127,7 @@ suki.ev.process(async (events) => {
 
 ```typescript
 import Database from 'better-sqlite3'
-import { WAMessageKey, proto } from '@itsukichan/baileys'
+import { WAMessageKey, proto } from '@whiskeysockets/baileys'
 
 const db = new Database('./baileys.db')
 
@@ -162,12 +162,12 @@ export async function getMessage(
 ```
 
 ```typescript
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
   getMessage,
 })
 
-suki.ev.on('messages.upsert', ({ messages }) => {
+sock.ev.on('messages.upsert', ({ messages }) => {
   for (const msg of messages) {
     saveMessage(msg)
   }
@@ -178,7 +178,7 @@ suki.ev.on('messages.upsert', ({ messages }) => {
 
 ```typescript
 import { createClient } from 'redis'
-import { WAMessageKey, proto } from '@itsukichan/baileys'
+import { WAMessageKey, proto } from '@whiskeysockets/baileys'
 
 const redis = createClient()
 await redis.connect()

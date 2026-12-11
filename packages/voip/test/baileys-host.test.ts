@@ -8,7 +8,7 @@ import {
 	proto,
 	type SignalDataTypeMap,
 	type WASocket
-} from '@itsukichan/baileys'
+} from 'baileys'
 import { type CallStanzaAck, createVoipHost, tapCallStanzas } from '../src/baileys-host.js'
 
 const peer = '1234@lid'
@@ -97,11 +97,11 @@ function fakeSocket() {
 			ws.emit(`TAG:${node.attrs.id}`, ack)
 		}
 	}
-	const suki = fake as unknown as WASocket
-	const host = createVoipHost(suki, async () => {
+	const sock = fake as unknown as WASocket
+	const host = createVoipHost(sock, async () => {
 		throw new Error('unexpected relay dial')
 	})
-	return { fake, suki, host, ws, ev, calls, errors, tokens }
+	return { fake, sock, host, ws, ev, calls, errors, tokens }
 }
 
 const ack: BinaryNode = {
@@ -236,11 +236,11 @@ test('resolvePeer fails if device discovery has no LID mapping', async () => {
 })
 
 test('tapCallStanzas forwards flagged node bytes and removes only its listener', async () => {
-	const { suki, ws } = fakeSocket()
+	const { sock, ws } = fakeSocket()
 	const forwarded: Uint8Array[] = []
 	const existing: BinaryNode[] = []
 	ws.on('CB:call', node => existing.push(node))
-	const untap = tapCallStanzas(suki, bytes => {
+	const untap = tapCallStanzas(sock, bytes => {
 		forwarded.push(bytes)
 	})
 	ws.emit('CB:call', offer)
@@ -349,11 +349,11 @@ test('encryptForDevices with requireAll fails on any device it cannot key', asyn
 })
 
 test('tapCallStanzas uses the Baileys hook and turns the engine decision into the ack owner', async () => {
-	const { fake, suki, ws, errors } = fakeSocket()
+	const { fake, sock, ws, errors } = fakeSocket()
 	const hook = withHook(fake)
 	const forwarded: Uint8Array[] = []
 	const decisions: (CallStanzaAck | void | Error)[] = ['handled', 'baileys', undefined, new Error('ingest failed')]
-	const untap = tapCallStanzas(suki, async bytes => {
+	const untap = tapCallStanzas(sock, async bytes => {
 		forwarded.push(bytes)
 		const decision = decisions.shift()
 		if (decision instanceof Error) throw decision
@@ -379,10 +379,10 @@ test('tapCallStanzas uses the Baileys hook and turns the engine decision into th
 })
 
 test('tapCallStanzas forwards hooked stanzas synchronously, in arrival order', async () => {
-	const { fake, suki } = fakeSocket()
+	const { fake, sock } = fakeSocket()
 	const hook = withHook(fake)
 	const order: string[] = []
-	tapCallStanzas(suki, bytes => {
+	tapCallStanzas(sock, bytes => {
 		order.push(String(bytes.length))
 	})
 	const small: BinaryNode = { tag: 'call', attrs: { id: 'a' } }
@@ -392,8 +392,8 @@ test('tapCallStanzas forwards hooked stanzas synchronously, in arrival order', a
 })
 
 test('tapCallStanzas reports a rejected decision on the CB:call fallback', async () => {
-	const { suki, ws, errors } = fakeSocket()
-	tapCallStanzas(suki, async () => {
+	const { sock, ws, errors } = fakeSocket()
+	tapCallStanzas(sock, async () => {
 		throw new Error('late failure')
 	})
 	ws.emit('CB:call', offer)

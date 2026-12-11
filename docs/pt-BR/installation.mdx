@@ -3,7 +3,7 @@ title: "Instalação"
 description: "Instale a versão estável ou de borda, mais dependências opcionais."
 ---
 
-O Baileys é publicado no npm sob o escopo `@itsukichan/baileys`. Você pode instalá-lo com npm, yarn, pnpm ou qualquer outro gerenciador de pacotes do Node.js. Esta página cobre a versão estável, a build de borda direto do GitHub e os peer dependencies opcionais que liberam funcionalidades extras.
+O Baileys é publicado no npm sob o escopo `@whiskeysockets/baileys`. Você pode instalá-lo com npm, yarn, pnpm ou qualquer outro gerenciador de pacotes do Node.js. Esta página cobre a versão estável, a build de borda direto do GitHub e os peer dependencies opcionais que liberam funcionalidades extras.
 
 ## Requisitos
 
@@ -22,21 +22,21 @@ A versão estável é o ponto de partida recomendado para projetos novos.
 <CodeGroup>
 
 ```bash npm
-npm install @itsukichan/baileys
+npm install @whiskeysockets/baileys
 ```
 
 ```bash yarn
-yarn add @itsukichan/baileys
+yarn add @whiskeysockets/baileys
 ```
 
 </CodeGroup>
 
 ## Instale a versão de borda
 
-A build de borda é construída direto do branch `main` no GitHub. Inclui as últimas correções e funcionalidades, mas não tem garantia de estabilidade.
+A build de borda é construída direto do branch `master` no GitHub. Inclui as últimas correções e funcionalidades, mas não tem garantia de estabilidade.
 
 ```bash
-yarn add github:Itsukichann/Baileys
+yarn add github:WhiskeySockets/Baileys
 ```
 
 <Note>
@@ -48,13 +48,13 @@ yarn add github:Itsukichann/Baileys
 Após instalar, importe a exportação padrão no seu arquivo TypeScript ou JavaScript:
 
 ```typescript
-import makeWASocket from '@itsukichan/baileys'
+import makeWASocket from '@whiskeysockets/baileys'
 ```
 
 Você também pode importar exports nomeados junto com o padrão:
 
 ```typescript
-import makeWASocket, { useMultiFileAuthState, DisconnectReason } from '@itsukichan/baileys'
+import makeWASocket, { useMultiFileAuthState, DisconnectReason } from '@whiskeysockets/baileys'
 ```
 
 ## Peer dependencies opcionais

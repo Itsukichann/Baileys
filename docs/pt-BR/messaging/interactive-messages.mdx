@@ -14,7 +14,7 @@ O WhatsApp criou essas mensagens para contas comerciais. O WhatsApp Web as exibe
 `interactive` com `nativeFlow` envia uma `interactiveMessage`. É o formato que o WhatsApp usa nas mensagens comerciais atuais.
 
 ```typescript
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	interactive: {
 		header: { title: 'Sizes' },
 		body: 'Pick a size',
@@ -32,7 +32,7 @@ await suki.sendMessage(jid, {
 Botões de ação abrem um link, iniciam uma ligação ou copiam um código. Eles não enviam resposta.
 
 ```typescript
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	interactive: {
 		body: 'Your order has shipped',
 		nativeFlow: {
@@ -53,7 +53,7 @@ Uma mensagem traz só respostas rápidas (até 10) ou só botões de ação (at�
 O cabeçalho pode levar uma imagem, um vídeo ou um documento. O Baileys faz o upload como qualquer outra mídia.
 
 ```typescript
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	interactive: {
 		header: { image: { url: './product.jpg' } },
 		body: 'New arrival',
@@ -71,7 +71,7 @@ Para um cabeçalho com documento, passe `mimetype` e, se quiser, `fileName` junt
 `single_select` abre uma lista e `send_location` pede uma localização. Só os apps de celular mostram esses botões; o WhatsApp Web pede para o usuário abrir o celular.
 
 ```typescript
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	interactive: {
 		body: 'What would you like?',
 		nativeFlow: {
@@ -108,7 +108,7 @@ Para qualquer outro flow, como `review_and_pay` ou `galaxy_message`, passe você
 Um carrossel é uma fileira de cartões. Cada cartão precisa de um cabeçalho com imagem ou vídeo e de botões próprios.
 
 ```typescript
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	interactive: {
 		body: 'Our picks this week',
 		carousel: {
@@ -134,7 +134,7 @@ await suki.sendMessage(jid, {
 `list` envia uma `listMessage` de seleção única. O destinatário abre a lista pelo botão e escolhe uma linha.
 
 ```typescript
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	list: {
 		title: 'Menu',
 		body: 'Choose a drink',
@@ -158,7 +158,7 @@ await suki.sendMessage(jid, {
 `replyButtons` envia a `buttonsMessage`, o formato mais antigo. Em código novo, prefira as respostas rápidas de native flow.
 
 ```typescript
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	replyButtons: {
 		header: { title: 'Confirm' },
 		body: 'Continue with the order?',
@@ -178,7 +178,7 @@ O cabeçalho também pode ser uma imagem, um vídeo, um documento ou uma localiz
 `template` envia uma `templateMessage` com botões de resposta rápida, URL e ligação.
 
 ```typescript
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	template: {
 		body: 'Your appointment is tomorrow',
 		buttons: [
@@ -199,9 +199,9 @@ O WhatsApp só mostra mensagens de template que vêm da API do WhatsApp Business
 As respostas chegam em `messages.upsert` como qualquer outra mensagem. `getInteractiveResponse` converte todos os tipos de resposta para um formato só.
 
 ```typescript
-import { getInteractiveResponse } from '@itsukichan/baileys'
+import { getInteractiveResponse } from 'baileys'
 
-suki.ev.on('messages.upsert', ({ messages }) => {
+sock.ev.on('messages.upsert', ({ messages }) => {
 	for (const msg of messages) {
 		const response = getInteractiveResponse(msg)
 		if (!response) continue
@@ -239,22 +239,22 @@ Nas respostas `native_flow`, `params` traz o `paramsJson` já interpretado e `id
 Você também pode responder mensagens interativas pelo Baileys.
 
 ```typescript
-import { proto } from '@itsukichan/baileys'
+import { proto } from 'baileys'
 
 // quick reply on an interactive message or template
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	buttonReply: { id: 'size_l', displayText: 'Large', index: 1 },
 	type: 'template'
 }, { quoted: msg })
 
 // reply button
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	buttonReply: { id: 'yes', displayText: 'Yes', index: 0 },
 	type: 'plain'
 })
 
 // list row
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	listReply: {
 		title: 'Tea',
 		listType: proto.Message.ListResponseMessage.ListType.SINGLE_SELECT,
@@ -263,7 +263,7 @@ await suki.sendMessage(jid, {
 })
 
 // native flow
-await suki.sendMessage(jid, {
+await sock.sendMessage(jid, {
 	nativeFlowResponse: { name: 'galaxy_message', params: { flow_token: 'abc' }, body: 'Sent' }
 })
 ```
@@ -296,10 +296,10 @@ Respostas de native flow levam `native_flow_name` no nó `<enc>`. O Baileys defi
 Se você monta o proto por conta própria e envia com `relayMessage`, adicione o nó com `getBizNodeForMessage`:
 
 ```typescript
-import { getBizNodeForMessage } from '@itsukichan/baileys'
+import { getBizNodeForMessage } from 'baileys'
 
 const bizNode = getBizNodeForMessage(message)
-await suki.relayMessage(jid, message, {
+await sock.relayMessage(jid, message, {
 	additionalNodes: bizNode ? [bizNode] : []
 })
 ```

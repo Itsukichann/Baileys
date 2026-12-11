@@ -137,7 +137,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		config
 	const pendingMessageAcks = new Map<string, PendingNewsletterAck>()
 	const newsletterServerIds = new LRUCache<string, string>({ max: 1024 })
-	const suki = makeMessagesSocket(config, pendingMessageAcks, newsletterServerIds)
+	const sock = makeMessagesSocket(config, pendingMessageAcks, newsletterServerIds)
 	const {
 		userDevicesCache,
 		devicesMutex,
@@ -167,7 +167,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		placeholderResendCache,
 		messageSecretStore,
 		getMediaHost
-	} = suki
+	} = sock
 
 	/** bundles being imported or imported by this socket, so a redelivered bundle is not imported twice automatically */
 	const importedGroupHistoryBundles = new LRUCache<string, symbol>({ max: 256 })
@@ -1060,7 +1060,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 			const getPNForLID = signalRepository.lidMapping.getPNForLID.bind(signalRepository.lidMapping)
 			const issueJid = await resolveIssuanceJid(
 				normalizedJid,
-				suki.serverProps.lidTrustedTokenIssueToLid,
+				sock.serverProps.lidTrustedTokenIssueToLid,
 				getLIDForPN,
 				getPNForLID
 			)
@@ -1264,6 +1264,14 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 					isDenied ? 'revoked' : 'rejected'
 				]
 				break
+		}
+
+		// WA Web (WAWebHandleGroupNotification) reads `notify` on every w:gp2 notification as the
+		// author's push name; for a join request that is the only name the requester comes with.
+		// Only set it on notifications that become a message, so it never creates one on its own.
+		const notify = fullNode.attrs.notify
+		if (notify && (msg.messageStubType || msg.message)) {
+			msg.pushName = notify
 		}
 	}
 
@@ -1511,7 +1519,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 					attrs: {
 						to: S_WHATSAPP_NET,
 						type: 'set',
-						id: suki.generateMessageTag(),
+						id: sock.generateMessageTag(),
 						xmlns: 'md'
 					},
 					content: [
@@ -1658,6 +1666,22 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		// H9: route through the shared retryLocks so this increment cannot
 		// race against the `sendRetryRequest` path's update to the same key.
 		await incrementRetryAndGet(id, participant)
+	}
+
+	/**
+	 * Checks and charges the resend budget once per id of a retry receipt and returns the ids that may be resent.
+	 * Each id has its own budget, so an exhausted first id of a batched receipt does not block the others.
+	 */
+	const acceptRetryIds = async (ids: string[], participant: string) => {
+		const accepted: string[] = []
+		for (const id of ids) {
+			if (id && (await willSendMessageAgain(id, participant))) {
+				await updateSendMessageAgainCount(id, participant)
+				accepted.push(id)
+			}
+		}
+
+		return accepted
 	}
 
 	/** whether a retry requester may get a history bundle again: one of its receivers, or me */
@@ -1838,11 +1862,11 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 			'prepared session for retry resend'
 		)
 
+		// every id was checked and charged once by `acceptRetryIds` before it got here
 		for (const [i, msg] of msgs.entries()) {
 			if (!ids[i]) continue
 
-			if (msg && (await willSendMessageAgain(ids[i], participant))) {
-				await updateSendMessageAgainCount(ids[i], participant)
+			if (msg) {
 				const msgRelayOpts: MessageRelayOptions = { messageId: ids[i] }
 				if (groupStatusIds.has(ids[i]!)) {
 					msgRelayOpts.groupStatus = true
@@ -1960,23 +1984,23 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 						// correctly set who is asking for the retry
 						key.participant = key.participant || attrs.from
 						const retryNode = getBinaryNodeChild(node, 'retry')
-						if (ids[0] && key.participant && (await willSendMessageAgain(ids[0], key.participant))) {
-							if (key.fromMe) {
-								try {
-									await updateSendMessageAgainCount(ids[0], key.participant)
-									logger.debug({ attrs, key }, 'recv retry request')
-									await sendMessagesAgain(key, ids, retryNode!, node)
-								} catch (error: unknown) {
-									logger.error(
-										{ key, ids, trace: error instanceof Error ? error.stack : 'Unknown error' },
-										'error in sending message again'
-									)
+						if (!key.fromMe) {
+							logger.info({ attrs, key }, 'recv retry for not fromMe message')
+						} else if (key.participant) {
+							try {
+								const acceptedIds = await acceptRetryIds(ids, key.participant)
+								if (acceptedIds.length) {
+									logger.debug({ attrs, key, ids: acceptedIds }, 'recv retry request')
+									await sendMessagesAgain(key, acceptedIds, retryNode!, node)
+								} else {
+									logger.info({ attrs, key }, 'will not send message again, as sent too many times')
 								}
-							} else {
-								logger.info({ attrs, key }, 'recv retry for not fromMe message')
+							} catch (error: unknown) {
+								logger.error(
+									{ key, ids, trace: error instanceof Error ? error.stack : 'Unknown error' },
+									'error in sending message again'
+								)
 							}
-						} else {
-							logger.info({ attrs, key }, 'will not send message again, as sent too many times')
 						}
 					}
 				})
@@ -2513,7 +2537,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 							const tcStorageJid = await resolveTcTokenJid(ackFrom, getLIDForPN)
 							const issueJid = await resolveIssuanceJid(
 								ackFrom,
-								suki.serverProps.lidTrustedTokenIssueToLid,
+								sock.serverProps.lidTrustedTokenIssueToLid,
 								getLIDForPN,
 								getPNForLID
 							)
@@ -2823,7 +2847,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 	}
 
 	return {
-		...suki,
+		...sock,
 		sendMessageAck,
 		sendRetryRequest,
 		rejectCall,

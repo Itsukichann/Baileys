@@ -23,7 +23,7 @@ describe('Interactive messages (DM)', () => {
 	test('bob receives native flow buttons and alice receives his quick reply', async () => {
 		const body = `Pick a size ${Date.now()}`
 		const received = bob.waitForMessage(m => m.message?.interactiveMessage?.body?.text === body)
-		const sent = await alice.suki.sendMessage(bob.meJid, {
+		const sent = await alice.sock.sendMessage(bob.meJid, {
 			interactive: {
 				body,
 				footer: 'Shop',
@@ -42,7 +42,7 @@ describe('Interactive messages (DM)', () => {
 		expect(nativeFlow?.buttons?.map(b => JSON.parse(b.buttonParamsJson!).id)).toEqual(['size_s', 'size_l'])
 
 		const reply = alice.waitForMessage(m => !!m.message?.templateButtonReplyMessage && !m.key?.fromMe)
-		await bob.suki.sendMessage(
+		await bob.sock.sendMessage(
 			alice.meJid,
 			{ buttonReply: { id: 'size_l', displayText: 'Large', index: 1 }, type: 'template' },
 			{ quoted: msg as WAMessage }
@@ -52,38 +52,10 @@ describe('Interactive messages (DM)', () => {
 		expect(response).toMatchObject({ type: 'template', id: 'size_l', text: 'Large', index: 1, quotedId: sent!.key.id })
 	})
 
-	test('bob receives a list and alice receives his row choice', async () => {
-		const body = `Choose a drink ${Date.now()}`
-		const received = bob.waitForMessage(m => m.message?.listMessage?.description === body)
-		await alice.suki.sendMessage(bob.meJid, {
-			list: {
-				body,
-				buttonText: 'Open menu',
-				sections: [{ title: 'Hot', rows: [{ id: 'tea', title: 'Tea', description: 'Black tea' }] }]
-			}
-		})
-
-		const msg = await received
-		expect(msg.message?.listMessage?.listType).toBe(proto.Message.ListMessage.ListType.SINGLE_SELECT)
-		expect(msg.message?.listMessage?.sections?.[0]?.rows?.[0]?.rowId).toBe('tea')
-
-		const reply = alice.waitForMessage(m => !!m.message?.listResponseMessage && !m.key?.fromMe)
-		await bob.suki.sendMessage(alice.meJid, {
-			listReply: {
-				title: 'Tea',
-				description: 'Black tea',
-				listType: proto.Message.ListResponseMessage.ListType.SINGLE_SELECT,
-				singleSelectReply: { selectedRowId: 'tea' }
-			}
-		})
-
-		expect(getInteractiveResponse(await reply)).toMatchObject({ type: 'list', id: 'tea', title: 'Tea' })
-	})
-
 	test('bob receives reply buttons and alice receives his button reply', async () => {
 		const body = `Continue? ${Date.now()}`
 		const received = bob.waitForMessage(m => m.message?.buttonsMessage?.contentText === body)
-		await alice.suki.sendMessage(bob.meJid, {
+		await alice.sock.sendMessage(bob.meJid, {
 			replyButtons: { body, buttons: [{ id: 'yes', text: 'Yes' }] }
 		})
 
@@ -91,7 +63,7 @@ describe('Interactive messages (DM)', () => {
 		expect(msg.message?.buttonsMessage?.headerType).toBe(proto.Message.ButtonsMessage.HeaderType.EMPTY)
 
 		const reply = alice.waitForMessage(m => !!m.message?.buttonsResponseMessage && !m.key?.fromMe)
-		await bob.suki.sendMessage(alice.meJid, {
+		await bob.sock.sendMessage(alice.meJid, {
 			buttonReply: { id: 'yes', displayText: 'Yes', index: 0 },
 			type: 'plain'
 		})
@@ -101,7 +73,7 @@ describe('Interactive messages (DM)', () => {
 
 	test('alice receives a native flow response with its params', async () => {
 		const reply = alice.waitForMessage(m => !!m.message?.interactiveResponseMessage && !m.key?.fromMe)
-		await bob.suki.sendMessage(alice.meJid, {
+		await bob.sock.sendMessage(alice.meJid, {
 			nativeFlowResponse: { name: 'galaxy_message', params: { flow_token: 'abc' }, body: 'Sent' }
 		})
 

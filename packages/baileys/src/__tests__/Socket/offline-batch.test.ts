@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals'
+import P from 'pino'
 import { AbstractSocketClient } from '../../Socket/Client/types'
 import type { BinaryNode } from '../../WABinary'
 import { decodeBinaryNode, encodeBinaryNode } from '../../WABinary'
@@ -84,10 +85,10 @@ const encodedBatchRequest = Buffer.from(
 )
 const looksLikeBatchRequest = (data: Uint8Array) => encodedBatchRequest.equals(Buffer.from(data))
 
-const setup = async () => {
+const setup = async (logger = DEFAULT_CONNECTION_CONFIG.logger) => {
 	const { state, clear } = await makeSession()
-	const suki = makeSocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state })
-	const ws = suki.ws as unknown as FakeSocketClient
+	const sock = makeSocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, logger })
+	const ws = sock.ws as unknown as FakeSocketClient
 	const receive = async (frames: BinaryNode[], wait?: number) => {
 		nextFrames = frames
 		ws.emit('message', Buffer.alloc(0))
@@ -111,7 +112,7 @@ const setup = async () => {
 		receive,
 		batchRequests,
 		teardown: async () => {
-			await suki.end(undefined)
+			await sock.end(undefined)
 			await clear()
 		}
 	}
@@ -142,6 +143,21 @@ describe('offline catch-up batches', () => {
 		try {
 			await receive([offlinePreview])
 			expect(await batchRequests()).toBe(1)
+		} finally {
+			await teardown()
+		}
+	})
+
+	it('logs the offline_preview counts', async () => {
+		const lines: string[] = []
+		const logger = P({ level: 'info' }, { write: (line: string) => lines.push(line) })
+		const { receive, teardown } = await setup(logger)
+		try {
+			await receive([offlinePreview])
+			const entry = lines
+				.map(line => JSON.parse(line) as { msg?: string; attrs?: Record<string, string> })
+				.find(({ msg }) => msg === 'offline preview received')
+			expect(entry?.attrs).toEqual({ count: '250', message: '200', receipt: '50' })
 		} finally {
 			await teardown()
 		}

@@ -173,6 +173,68 @@ const isViewOnceMedia = (message: proto.IMessage) => {
 	return !!(wrapped?.imageMessage || wrapped?.videoMessage || wrapped?.ptvMessage || wrapped?.audioMessage)
 }
 
+/** Guards the recursive unwrap below against a maliciously deep message */
+const MAX_ENC_MEDIA_TYPE_DEPTH = 10
+
+/**
+ * The `mediatype` attribute of `<enc>`, following WA Web's mediaTypeFromProtobuf
+ * (WAWebBackendJobsCommon). WA Web passes it the whole message and unwraps view once,
+ * ephemeral, document with caption and the other containers before picking the type.
+ * viewOnceMessageV2 and liveLocationMessage are not in WA Web's list, which never sends
+ * them; they are kept here because Baileys can send them. WA Web also tags link previews
+ * as `url`, but sends them with stanza type `media`; that pair is left for a separate change.
+ */
+const getEncMediaType = (message: proto.IMessage | null | undefined, depth = 0): string | undefined => {
+	if (!message || depth > MAX_ENC_MEDIA_TYPE_DEPTH) {
+		return undefined
+	}
+
+	const wrapped =
+		message.deviceSentMessage ||
+		message.ephemeralMessage ||
+		message.groupMentionedMessage ||
+		message.viewOnceMessageV2Extension ||
+		message.viewOnceMessage ||
+		message.viewOnceMessageV2 ||
+		message.documentWithCaptionMessage ||
+		message.spoilerMessage ||
+		message.botInvokeMessage ||
+		message.associatedChildMessage ||
+		message.pollCreationOptionImageMessage
+	if (wrapped) {
+		return getEncMediaType(wrapped.message, depth + 1)
+	}
+
+	if (message.imageMessage) return 'image'
+	if (message.instantImageMessage) return 'instant_image'
+	if (message.instantVideoMessage) return 'instant_video'
+	if (message.stickerMessage) return 'sticker'
+	if (message.stickerPackMessage || message.audioStickerPackMessage) return 'sticker_pack'
+	if (message.lottieStickerMessage || message.audioStickerMessage) return 'sticker'
+	if (message.locationMessage) return message.locationMessage.isLive ? 'livelocation' : 'location'
+	if (message.liveLocationMessage) return 'livelocation'
+	if (message.contactMessage) return 'vcard'
+	if (message.contactsArrayMessage) return 'contact_array'
+	if (message.documentMessage) return 'document'
+	if (message.audioMessage) return message.audioMessage.ptt ? 'ptt' : 'audio'
+	if (message.videoMessage) return message.videoMessage.gifPlayback ? 'gif' : 'video'
+	if (message.ptvMessage) return 'ptv'
+	if (message.buttonsResponseMessage) return 'buttons_response'
+	if (message.listMessage) return 'list'
+	if (message.listResponseMessage) return 'list_response'
+	if (message.orderMessage) return 'order'
+	if (message.productMessage) return 'product'
+	if (message.groupInviteMessage || message.eventInviteMessage) return 'url'
+	if (message.interactiveResponseMessage) return 'native_flow_response'
+	// EncMediaType.GroupHistory
+	if (message.messageHistoryBundle) return 'group_history'
+	if (message.musicMessage) return 'music'
+	if (message.albumMessage) return 'collection'
+
+	const container = message.questionMessage || message.questionReplyMessage || message.newsletterAdminProfileMessage
+	return container ? getEncMediaType(container.message, depth + 1) : undefined
+}
+
 const getNewsletterMediaPayload = (message: proto.IMessage) => {
 	const key = getContentType(message)
 	const payload = key && message[key]
@@ -246,7 +308,7 @@ export const makeMessagesSocket = (
 		recentMessageCache,
 		maxMsgRetryCount
 	} = config
-	const suki = makeNewsletterSocket(config)
+	const sock = makeNewsletterSocket(config)
 	const {
 		ev,
 		authState,
@@ -263,7 +325,7 @@ export const makeMessagesSocket = (
 		refreshMediaConn,
 		getMediaHost,
 		messageSecretStore
-	} = suki
+	} = sock
 
 	const getLIDForPN = signalRepository.lidMapping.getLIDForPN.bind(signalRepository.lidMapping)
 
@@ -289,7 +351,7 @@ export const makeMessagesSocket = (
 	// socket in Stage 11 so chats.ts (which is BELOW this layer in the
 	// socket layering) can also route its app-state / history-sync
 	// downloads through the correct CDN shard. We just pull the helpers
-	// out of `suki`.
+	// out of `sock`.
 
 	/**
 	 * generic send receipt function
@@ -478,23 +540,63 @@ export const makeMessagesSocket = (
 			query.withUser(new USyncUser().withId(jid)) // todo: investigate - the idea here is that <user> should have an inline lid field with the lid being the pn equivalent
 		}
 
-		const result = await suki.executeUSyncQuery(query)
+		const result = await sock.executeUSyncQuery(query)
 
 		if (result) {
 			// TODO: LID MAP this stuff (lid protocol will now return lid with devices)
 			const lidResults = result.list.filter(a => !!a.lid)
 			if (lidResults.length > 0) {
 				logger.trace('Storing LID maps from device call')
-				await signalRepository.lidMapping.storeLIDPNMappings(lidResults.map(a => ({ lid: a.lid as string, pn: a.id })))
+				const pairs = lidResults.map(a => ({ lid: a.lid as string, pn: a.id }))
+				// The USync reply can carry the pair either way round; key both by the PN side
+				const byPn = pairs.map(({ lid, pn }) =>
+					isLidUser(lid) || isHostedLidUser(lid) ? { lid, pn } : { lid: pn, pn: lid }
+				)
 
-				// Force-refresh sessions for newly mapped LIDs to align identity addressing
-				try {
-					const lids = lidResults.map(a => a.lid as string)
-					if (lids.length) {
-						await assertSessions(lids, true)
+				// Read what is already mapped before storing, so a mapping this reply adds or changes
+				// can be told apart from one we already had. Local lookup only: no USync round trip.
+				const knownLidUserByPnUser = new Map<string, string>()
+				const existing = await signalRepository.lidMapping.getLIDsForPNs(
+					byPn.map(p => p.pn),
+					{ useUSync: false }
+				)
+				for (const { pn, lid } of existing || []) {
+					const pnUser = jidDecode(pn)?.user
+					const lidUser = jidDecode(lid)?.user
+					if (pnUser && lidUser) knownLidUserByPnUser.set(pnUser, lidUser)
+				}
+
+				await signalRepository.lidMapping.storeLIDPNMappings(pairs)
+
+				const newLids: string[] = []
+				const knownLids: string[] = []
+				for (const [i, { lid, pn }] of byPn.entries()) {
+					const pnUser = jidDecode(pn)?.user
+					const lidUser = jidDecode(lid)?.user
+					if (pnUser && lidUser && knownLidUserByPnUser.get(pnUser) === lidUser) {
+						knownLids.push(pairs[i]!.lid)
+					} else {
+						newLids.push(pairs[i]!.lid)
 					}
-				} catch (e) {
-					logger.warn({ e, count: lidResults.length }, 'failed to assert sessions for newly mapped LIDs')
+				}
+
+				// Force-refresh sessions only for newly mapped LIDs to align identity addressing.
+				// This runs on every device-cache miss: forcing known LIDs replaced the open session
+				// with each contact's primary device on almost every send (#2901).
+				if (newLids.length) {
+					try {
+						await assertSessions(newLids, true)
+					} catch (err) {
+						logger.warn({ err, count: newLids.length }, 'failed to assert sessions for newly mapped LIDs')
+					}
+				}
+
+				if (knownLids.length) {
+					try {
+						await assertSessions(knownLids)
+					} catch (err) {
+						logger.warn({ err, count: knownLids.length }, 'failed to assert sessions for known LIDs')
+					}
 				}
 			}
 
@@ -656,6 +758,23 @@ export const makeMessagesSocket = (
 		}
 
 		return didFetchNewSession
+	}
+
+	/**
+	 * Fetches the missing sessions before a fan-out without failing the send when WhatsApp refuses the keys of
+	 * some devices (a removed companion still in the device cache gets an <error> in its <user>). Like
+	 * WAWebSendMsgCreateFanoutStanza, which logs a failed ensureE2ESessions and goes on, devices left without a
+	 * session fail to encrypt and are dropped from the fan-out. Returns the fetch error, so a send that then
+	 * reaches no device fails with it.
+	 */
+	const assertSessionsForSend = async (jids: string[]) => {
+		try {
+			await assertSessions(jids)
+			return undefined
+		} catch (err) {
+			logger.warn({ err, count: jids.length }, 'could not fetch every session, sending to the devices that have one')
+			return err
+		}
 	}
 
 	const sendPeerDataOperationMessage = async (
@@ -924,17 +1043,10 @@ export const makeMessagesSocket = (
 		const extraAttrs: BinaryNodeAttributes = {}
 		let senderKeyMemoryUpdate: { [jid: string]: boolean } | undefined
 
-		if (participant) {
-			if (!isGroup && !isStatus) {
-				additionalAttributes = { ...additionalAttributes, device_fanout: 'false' }
-			}
-
-			const { user, device } = jidDecode(participant.jid)!
-			devices.push({
-				user,
-				device,
-				jid: participant.jid
-			})
+		// a retry is encrypted once, in the retry block below (WAWebSendMsgCreateDeviceStanza builds one <enc>);
+		// adding the requester to the fan-out too encrypts it twice and the server rejects the stanza with 479
+		if (participant && !isGroup && !isStatus) {
+			additionalAttributes = { ...additionalAttributes, device_fanout: 'false' }
 		}
 
 		// H0 fix: NO outer `keys.transaction` here. Wrapping relayMessage in an
@@ -984,7 +1096,8 @@ export const makeMessagesSocket = (
 					normalizedMessage.pollCreationMessage ??
 					normalizedMessage.pollCreationMessageV2 ??
 					normalizedMessage.pollCreationMessageV3 ??
-					normalizedMessage.pollCreationMessageV5
+					normalizedMessage.pollCreationMessageV5 ??
+					normalizedMessage.pollCreationMessageV6
 				const isPollResult = !!(
 					normalizedMessage.pollResultSnapshotMessage || normalizedMessage.pollResultSnapshotMessageV3
 				)
@@ -1047,11 +1160,7 @@ export const makeMessagesSocket = (
 				return
 			}
 
-			const mediaType = getMediaType(
-				message.pollCreationOptionImageMessage
-					? (normalizeMessageContent(message) ?? message)
-					: (message.associatedChildMessage?.message ?? message)
-			)
+			const mediaType = getEncMediaType(message)
 			if (associationType === AssociationType.HD_IMAGE_DUAL_UPLOAD) {
 				binaryNodeContent.push({ tag: 'meta', attrs: { message_association_type: 'hd_image_dual_upload' } })
 			}
@@ -1162,11 +1271,13 @@ export const makeMessagesSocket = (
 						}
 					}
 
-					await assertSessions([...meRecipients, ...otherRecipients])
+					const sessionError = await assertSessionsForSend([...meRecipients, ...otherRecipients])
 					const [meResult, otherResult] = await Promise.all([
 						createParticipantNodes(meRecipients, meMsg, extraAttrs),
 						createParticipantNodes(otherRecipients, message, extraAttrs)
-					])
+					]).catch((err: unknown) => {
+						throw sessionError ?? err
+					})
 					// every receiver needs at least one device node, or the bundle would name a receiver it never reached
 					const deliveredUsers = new Set(otherResult.nodes.map(node => jidDecode(node.attrs.jid)?.user))
 					const undelivered = recipients.filter(recipient => {
@@ -1210,6 +1321,7 @@ export const makeMessagesSocket = (
 					})
 
 					const senderKeyRecipients: string[] = []
+					const anyDeviceHasKey = devices.some(device => !!senderKeyMap[device.jid])
 					for (const device of devices) {
 						const deviceJid = device.jid
 						const hasKey = !!senderKeyMap[deviceJid]
@@ -1236,10 +1348,23 @@ export const makeMessagesSocket = (
 							}
 						}
 
-						const senderKeySessionTargets = senderKeyRecipients
-						await assertSessions(senderKeySessionTargets)
+						const sessionError = await assertSessionsForSend(senderKeyRecipients)
 
-						const result = await createParticipantNodes(senderKeyRecipients, senderKeyMsg, extraAttrs)
+						// devices that got no sender key stay out of sender-key-memory, so a later send keys them
+						const result = await createParticipantNodes(senderKeyRecipients, senderKeyMsg, extraAttrs).catch(
+							(err: unknown) => {
+								// with no device able to decrypt the skmsg, the send has failed
+								if (!anyDeviceHasKey) {
+									throw sessionError ?? err
+								}
+
+								logger.warn(
+									{ err, count: senderKeyRecipients.length },
+									'could not send the sender key to any new device'
+								)
+								return { nodes: [] as BinaryNode[], shouldIncludeDeviceIdentity: false }
+							}
+						)
 						shouldIncludeDeviceIdentity = shouldIncludeDeviceIdentity || result.shouldIncludeDeviceIdentity
 
 						participants.push(...result.nodes)
@@ -1335,7 +1460,7 @@ export const makeMessagesSocket = (
 					allRecipients.push(jid)
 				}
 
-				await assertSessions(allRecipients)
+				const sessionError = await assertSessionsForSend(allRecipients)
 
 				const [
 					{ nodes: meNodes, shouldIncludeDeviceIdentity: s1 },
@@ -1344,7 +1469,9 @@ export const makeMessagesSocket = (
 					// For own devices: use DSM if available (1:1 chats only)
 					createParticipantNodes(meRecipients, meMsg || message, extraAttrs),
 					createParticipantNodes(otherRecipients, message, extraAttrs, meMsg)
-				])
+				]).catch((err: unknown) => {
+					throw sessionError ?? err
+				})
 				participants.push(...meNodes)
 				participants.push(...otherNodes)
 
@@ -1394,6 +1521,9 @@ export const makeMessagesSocket = (
 							}
 						})
 					: encodeWAMessage(messageToSend)
+
+				// WAWebHandleRetryRequest ensures the requester's session before resending
+				await assertSessions([participant!.jid])
 
 				const { type, ciphertext: encryptedContent } = await signalRepository.encryptMessage({
 					data: encodedMessageToSend,
@@ -1519,7 +1649,7 @@ export const makeMessagesSocket = (
 				}
 			}
 
-			if (tcTokenBuffer?.length && suki.serverProps.privacyTokenOn1to1) {
+			if (tcTokenBuffer?.length && sock.serverProps.privacyTokenOn1to1) {
 				;(stanza.content as BinaryNode[]).push({
 					tag: 'tctoken',
 					attrs: {},
@@ -1731,6 +1861,8 @@ export const makeMessagesSocket = (
 			normalizedMessage.pollCreationMessage ||
 			normalizedMessage.pollCreationMessageV2 ||
 			normalizedMessage.pollCreationMessageV3 ||
+			normalizedMessage.pollCreationMessageV5 ||
+			normalizedMessage.pollCreationMessageV6 ||
 			normalizedMessage.pollUpdateMessage
 		) {
 			return 'poll'
@@ -1814,7 +1946,7 @@ export const makeMessagesSocket = (
 		return result
 	}
 
-	const tcTokenSocket = { authState, signalRepository, serverProps: suki.serverProps, issuePrivacyTokens }
+	const tcTokenSocket = { authState, signalRepository, serverProps: sock.serverProps, issuePrivacyTokens }
 
 	const waUploadToServer = getWAUploadToServer(config, refreshMediaConn)
 
@@ -2132,7 +2264,7 @@ export const makeMessagesSocket = (
 		downloadContentFromMessage(message, type, { host: getMediaHost(), ...opts })
 
 	return {
-		...suki,
+		...sock,
 		userDevicesCache,
 		devicesMutex,
 		issuePrivacyTokens,
@@ -2145,7 +2277,7 @@ export const makeMessagesSocket = (
 		readMessages,
 		refreshMediaConn,
 		// `getMediaHost` is already re-exported from the base socket via
-		// the `...suki` spread above. Keeping the explicit re-export here
+		// the `...sock` spread above. Keeping the explicit re-export here
 		// so the typed return shape from this layer is unchanged.
 		getMediaHost,
 		/** Build a media URL using the socket's current `media_conn` host. */
@@ -2351,12 +2483,12 @@ export const makeMessagesSocket = (
 							uploadImage: generateHighQualityLinkPreview ? waUploadToServer : undefined
 						}),
 					//TODO: CACHE
-					getProfilePicUrl: suki.profilePictureUrl,
-					getCallLink: suki.createCallLink,
+					getProfilePicUrl: sock.profilePictureUrl,
+					getCallLink: sock.createCallLink,
 					upload: waUploadToServer,
 					mediaCache: config.mediaCache,
 					options: config.options,
-					messageId: generateMessageIDV2(suki.user?.id),
+					messageId: generateMessageIDV2(sock.user?.id),
 					...options
 				}
 				// Album children have always been sent without waiting for the album's acknowledgement.

@@ -3,12 +3,12 @@ title: "Answer and place calls"
 description: "Use the call manager to answer, decline, place and hang up 1:1 calls."
 ---
 
-Everything starts with a call manager. `createCallManager(suki)` takes a Baileys socket, loads the calling engine and starts reading the socket's call stanzas.
+Everything starts with a call manager. `createCallManager(sock)` takes a Baileys socket, loads the calling engine and starts reading the socket's call stanzas.
 
 ```typescript
 import { createCallManager } from 'baileys-voip'
 
-const calls = createCallManager(suki)
+const calls = createCallManager(sock)
 calls.on('error', error => console.error('call handling failed', error))
 ```
 

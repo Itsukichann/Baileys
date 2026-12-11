@@ -15,7 +15,7 @@ Several Baileys features depend on your application being able to look up past m
 
 - **Message retries** — when a message fails to decrypt, WhatsApp asks the sender to resend it. Baileys calls the `getMessage` callback in your `SocketConfig` to retrieve the plaintext so it can re-encrypt and deliver it. Without this, retries silently fail and recipients see "This message took a while."
 - **Poll vote decryption** — poll votes arrive as encrypted `messages.update` events. To aggregate votes you need the original poll creation message.
-- **History queries** — `suki.fetchMessageHistory` loads older messages from the phone, delivering them via `messaging-history.set`. Your store needs to accept and persist these batches.
+- **History queries** — `sock.fetchMessageHistory` loads older messages from the phone, delivering them via `messaging-history.set`. Your store needs to accept and persist these batches.
 
 ---
 
@@ -35,7 +35,7 @@ import makeWASocket, {
   Contact,
   proto,
   useMultiFileAuthState,
-} from '@itsukichan/baileys'
+} from '@whiskeysockets/baileys'
 
 // Simple in-memory containers
 const messages = new Map<string, WAMessage>()
@@ -48,7 +48,7 @@ function messageKey(key: WAMessageKey): string {
 
 const { state, saveCreds } = await useMultiFileAuthState('baileys_auth_info')
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
   // Required for retries and poll decryption
   getMessage: async (key) => {
@@ -56,7 +56,7 @@ const suki = makeWASocket({
   },
 })
 
-suki.ev.process(async (events) => {
+sock.ev.process(async (events) => {
   if (events['creds.update']) {
     await saveCreds()
   }
@@ -142,7 +142,7 @@ For a production deployment, replace the in-memory Maps with your database of ch
 
 ```typescript
 import Database from 'better-sqlite3'
-import { WAMessageKey, proto } from '@itsukichan/baileys'
+import { WAMessageKey, proto } from '@whiskeysockets/baileys'
 
 const db = new Database('./baileys.db')
 
@@ -180,12 +180,12 @@ export async function getMessage(
 Then wire it into your socket config:
 
 ```typescript
-const suki = makeWASocket({
+const sock = makeWASocket({
   auth: state,
   getMessage,
 })
 
-suki.ev.on('messages.upsert', ({ messages }) => {
+sock.ev.on('messages.upsert', ({ messages }) => {
   for (const msg of messages) {
     saveMessage(msg)
   }
@@ -196,7 +196,7 @@ suki.ev.on('messages.upsert', ({ messages }) => {
 
 ```typescript
 import { createClient } from 'redis'
-import { WAMessageKey, proto } from '@itsukichan/baileys'
+import { WAMessageKey, proto } from '@whiskeysockets/baileys'
 
 const redis = createClient()
 await redis.connect()

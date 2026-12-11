@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
-import type { BinaryNode, WASocket } from '@itsukichan/baileys'
+import type { BinaryNode, WASocket } from 'baileys'
 import { CallStatus } from '../src/call.js'
 import { CallManager, type IncomingCall } from '../src/manager.js'
 import type { VoipEngine } from '../src/wasm.js'
@@ -80,7 +80,7 @@ function setup() {
 	const ws = Object.assign(new EventEmitter(), { isOpen: true })
 	const ev = new EventEmitter()
 	const hook: { handler?: Hook } = {}
-	const suki = {
+	const sock = {
 		ws,
 		ev,
 		authState: { creds: {} },
@@ -93,7 +93,7 @@ function setup() {
 	} as unknown as WASocket
 	const engine = new FakeEngine()
 	const manager = new CallManager(
-		suki,
+		sock,
 		{
 			dialRelay: async () => {
 				throw new Error('no relay')

@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import type { WASocket } from '@itsukichan/baileys'
+import type { WASocket } from 'baileys'
 import { type CallStanzaAck, createVoipHost, tapCallStanzas } from './baileys-host.js'
 import { Call, type CallKind } from './call.js'
 import type { RelayDialer, VoipHost } from './host.js'
@@ -175,23 +175,23 @@ export class CallManager extends EventEmitter {
 	 * @internal Use `createCallManager`. `createEngine` replaces the WASM engine in tests.
 	 */
 	constructor(
-		private readonly suki: WASocket,
+		private readonly sock: WASocket,
 		options: CallManagerOptions = {},
 		createEngine?: (host: VoipHost) => VoipEngine
 	) {
 		super()
-		const host = createVoipHost(suki, options.dialRelay ?? createNodeDatachannelDialer())
+		const host = createVoipHost(sock, options.dialRelay ?? createNodeDatachannelDialer())
 		const engine = createEngine
 			? Promise.resolve().then(() => createEngine(host))
 			: loadEngine().then(wasm => {
-					forwardEngineLogs(wasm, suki.logger)
+					forwardEngineLogs(wasm, sock.logger)
 					return new wasm.VoipEngine(host)
 				})
 		this.ready = engine.then(created => (this.engine = created))
 		this.ready.catch(error => this.reportError(error))
 		// Stanzas are ingested one at a time and in order, like the native client does. The engine's
 		// decision on who acks each stanza goes back to Baileys.
-		this.untap = tapCallStanzas(suki, stanza => {
+		this.untap = tapCallStanzas(sock, stanza => {
 			const decision = this.queue.then(
 				() => this.ingest(stanza),
 				() => this.ingest(stanza)
@@ -217,8 +217,8 @@ export class CallManager extends EventEmitter {
 			}
 		}
 
-		suki.ev.on('connection.update', this.onConnection)
-		suki.ev.on('call', this.onCallEvent)
+		sock.ev.on('connection.update', this.onConnection)
+		sock.ev.on('call', this.onCallEvent)
 	}
 
 	/** Calls currently set up or in progress, by call id. */
@@ -328,8 +328,8 @@ export class CallManager extends EventEmitter {
 	async destroy(): Promise<void> {
 		this.destroyed = true
 		this.untap()
-		this.suki.ev.off('connection.update', this.onConnection)
-		this.suki.ev.off('call', this.onCallEvent)
+		this.sock.ev.off('connection.update', this.onConnection)
+		this.sock.ev.off('call', this.onCallEvent)
 		await Promise.allSettled([...this.calls.values()].map(call => call.hangup()))
 		this.pending.clear()
 		this.engine?.disconnect()
@@ -338,7 +338,7 @@ export class CallManager extends EventEmitter {
 	/** Emits `error` when someone listens, otherwise logs through the socket's logger. */
 	private reportError(error: unknown): void {
 		if (this.listenerCount('error')) this.emit('error', error)
-		else this.suki.logger?.error({ err: error }, 'baileys-voip: call handling failed')
+		else this.sock.logger?.error({ err: error }, 'baileys-voip: call handling failed')
 	}
 
 	private async track(
@@ -431,8 +431,8 @@ export class CallManager extends EventEmitter {
 	}
 }
 
-export function createCallManager(suki: WASocket, options?: CallManagerOptions): CallManager {
-	return new CallManager(suki, options)
+export function createCallManager(sock: WASocket, options?: CallManagerOptions): CallManager {
+	return new CallManager(sock, options)
 }
 
 export type { GroupCallRoster }

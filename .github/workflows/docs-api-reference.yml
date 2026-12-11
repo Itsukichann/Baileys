@@ -2,12 +2,12 @@ name: Docs API reference
 
 # Regenerates the API references of the documentation site
 # (docs/, deployed by Mintlify) from packages/baileys and packages/voip (baileys-voip),
-# and opens a PR when they change. Runs after changes to their sources reach main,
+# and opens a PR when they change. Runs after changes to their sources reach master,
 # and on demand.
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - 'packages/baileys/src/**'
       # Protobuf declarations can still affect inferred Baileys signatures.

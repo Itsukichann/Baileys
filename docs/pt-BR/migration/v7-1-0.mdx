@@ -138,7 +138,7 @@ Quando a gente errar e precisar corrigir com outra publicação, sobe o `<patch>
 
 Finalmente, chegamos ao nível do pacote Baileys.
 
-- Timeouts de `suki.query()` agora lançam corretamente um `Boom`, em vez de retornar `undefined`, com status de erro 408, seguindo `DisconnectReason.timedOut`. Reutilizar um ID de mensagem que ainda está aguardando retorna 409.
+- Timeouts de `sock.query()` agora lançam corretamente um `Boom`, em vez de retornar `undefined`, com status de erro 408, seguindo `DisconnectReason.timedOut`. Reutilizar um ID de mensagem que ainda está aguardando retorna 409.
 - `useMultiFileAuthState` foi *descontinuado*. O [@adiwajshing](https://github.com/adiwajshing/), criador do projeto Baileys, criou ele só para fins de demonstração e disse que nunca deveria ser usado em produção.
   - Mesmo assim, atualizei ele para incluir:
     - Gravações atômicas com uma cópia `.bak`
@@ -148,7 +148,7 @@ Finalmente, chegamos ao nível do pacote Baileys.
   - O novo estado de autenticação é bem mais rígido e resistente a corrupção.
   - O SignalKeyStore foi atualizado para permitir listar entradas e CRUD, adicionando `clear()`, `list()` e `listIds()`, além de `get()` e `set()`. Isso permite um processo de leitura e armazenamento mais organizado. Também permite migrar depois o estado de autenticação da Baileys para outras bibliotecas, e é necessário para a função `migrateAuthState`.
 - Para quem chama `keys.transaction(work, key)` diretamente: ela foi descontinuada em favor de `keys.transactWith({ records }, work)`. Os dois padrões continuam funcionando por enquanto.
-- Se por algum motivo você chama `suki.messageMutex.mutex(task)` ou outros mutexes manualmente sem uma chave, agora eles exigem uma chave por coleção. Emite o aviso `BAILEYS_UNKEYED_MUTEX`.
+- Se por algum motivo você chama `sock.messageMutex.mutex(task)` ou outros mutexes manualmente sem uma chave, agora eles exigem uma chave por coleção. Emite o aviso `BAILEYS_UNKEYED_MUTEX`.
 - Se você importa qualquer parte da implementação antiga de Signal Group (`baileys/lib/Signal/Group/*`), ela só foi mantida por compatibilidade, com um aviso.
 - O mesmo vale para quem usa `getNextPreKeysNode(...).update`.
 - Se você define variáveis de ambiente `WHATSAPP_RUST_BRIDGE_*`, precisa renomeá-las para `BAILEYS_CORE_*`. As antigas continuam funcionando, com um aviso.
@@ -172,8 +172,8 @@ Isso tem várias desvantagens:
 Então, reescrevemos o ciclo de vida da conexão!
 
 Com a flag `autoConnect: false`, o socket não inicia assim que é criado, e sim espera por você. A partir daí, ele também reconecta automaticamente ao WhatsApp em timeouts e desconexões triviais. Isso vai virar o padrão mais para frente.
-- `suki.connect()` - criar um socket não abre ele automaticamente, e isso deixa as coisas bem mais simples e menos sujeitas a condições de corrida, por exemplo ao pedir códigos de pareamento
-- `suki.disconnect()` - desconecta corretamente dos servidores do whatsapp sem destruir o socket inteiro; dá para reconectar simplesmente via `connect()`
+- `sock.connect()` - criar um socket não abre ele automaticamente, e isso deixa as coisas bem mais simples e menos sujeitas a condições de corrida, por exemplo ao pedir códigos de pareamento
+- `sock.disconnect()` - desconecta corretamente dos servidores do whatsapp sem destruir o socket inteiro; dá para reconectar simplesmente via `connect()`
 - `socket.destroy()` - destrói corretamente o socket e o seu cache, e libera memória.
 
 Também adicionamos, por conveniência, a flag `reconnect: false`. Ela só faz diferença se você usa `autoConnect: false`. Ela permite que você trate as reconexões manualmente, do jeito antigo, em vez de deixar o novo sistema cuidar delas.

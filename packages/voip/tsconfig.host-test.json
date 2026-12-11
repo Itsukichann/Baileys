@@ -3,7 +3,7 @@
 	"compilerOptions": {
 		"rootDir": ".",
 		"paths": {
-			"@itsukichan/baileys": ["../baileys/lib/index"]
+			"baileys": ["../baileys/lib/index"]
 		},
 		"typeRoots": ["../baileys/node_modules/@types"],
 		"types": ["node"]

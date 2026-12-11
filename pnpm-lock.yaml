@@ -65,7 +65,7 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0
       audio-decode:
-        specifier: ^2.1.3
+        specifier: ^2.1.3 || ^3.0.0 || ^4.0.0
         version: 2.2.3
       baileys-core:
         specifier: workspace:^
@@ -79,9 +79,6 @@ importers:
       lru-cache:
         specifier: ^11.1.0
         version: 11.3.6
-      music-metadata:
-        specifier: ^11.16.0
-        version: 11.16.1
       pino:
         specifier: ^9.6
         version: 9.14.0
@@ -296,15 +293,15 @@ importers:
         specifier: 8.23.0
         version: 8.23.0
     devDependencies:
-      '@itsukichan/baileys':
-        specifier: workspace:*
-        version: link:../baileys
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.7
       '@types/ws':
         specifier: 8.18.1
         version: 8.18.1
+      baileys:
+        specifier: workspace:*
+        version: link:../baileys
       node-datachannel:
         specifier: 0.33.6
         version: 0.33.6

@@ -12,7 +12,7 @@ import makeWASocket, {
 	makeCacheableSignalKeyStore,
 	useMultiFileAuthState,
 	type WASocket
-} from '@itsukichan/baileys'
+} from 'baileys'
 import { createWriteStream, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
@@ -200,7 +200,7 @@ startVideoInput()
 
 // ---- Session -------------------------------------------------------------------------------
 
-let suki: WASocket | undefined
+let sock: WASocket | undefined
 let manager: CallManager | undefined
 let status: 'connecting' | 'qr' | 'open' | 'closed' | 'loggedOut' = 'connecting'
 let qr: string | undefined
@@ -229,10 +229,10 @@ async function connect(): Promise<void> {
 		logger,
 		markOnlineOnConnect: false
 	})
-	suki = socket
+	sock = socket
 	socket.ev.on('creds.update', saveCreds)
 	socket.ev.on('connection.update', update => {
-		if (suki !== socket) return
+		if (sock !== socket) return
 		if (update.qr) {
 			qr = update.qr
 			qrVersion++
@@ -771,13 +771,13 @@ async function run(c: Command): Promise<unknown> {
 			call?.requestKeyframe()
 			return {}
 		case 'pairCode': {
-			if (!suki || status === 'open') throw new Error('already linked')
-			return { code: await suki.requestPairingCode(String(c.number ?? '').replace(/\D/g, '')) }
+			if (!sock || status === 'open') throw new Error('already linked')
+			return { code: await sock.requestPairingCode(String(c.number ?? '').replace(/\D/g, '')) }
 		}
 
 		case 'relink':
-			await suki?.logout().catch(() => {})
-			suki?.end(undefined)
+			await sock?.logout().catch(() => {})
+			sock?.end(undefined)
 			rmSync(AUTH, { recursive: true, force: true })
 			await connect()
 			return {}

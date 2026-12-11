@@ -29,9 +29,9 @@ step() {
 }
 
 step 'protococktail tests' pnpm --filter protococktail test
-step 'Baileys type check' pnpm --filter @itsukichan/baileys exec tsc --noEmit -p .
-step 'Baileys build' pnpm --filter @itsukichan/baileys build
-step 'Baileys tests' pnpm --filter @itsukichan/baileys test
+step 'Baileys type check' pnpm --filter baileys exec tsc --noEmit -p .
+step 'Baileys build' pnpm --filter baileys build
+step 'Baileys tests' pnpm --filter baileys test
 
 if [ "${#failed[@]}" -gt 0 ]; then
 	(IFS=,; echo "failed=${failed[*]}")

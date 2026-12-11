@@ -5,15 +5,9 @@ description: "Type Alias SignalRepository in the Baileys API."
 
 > **SignalRepository**: `object`
 
-Defined in: [baileys/src/Types/Signal.ts:60](https://github.com/Itsukichann/Baileys/blob/main/packages/baileys/src/Types/Signal.ts#L60)
+Defined in: [baileys/src/Types/Signal.ts:58](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Signal.ts#L58)
 
 ## Type declaration
-
-### supportsStatusSessions?
-
-> `optional` **supportsStatusSessions**: `boolean`
-
-Declare only when scoped decrypt and the full status-session lifecycle are supported.
 
 ### decryptGroupMessage()
 
@@ -41,17 +35,11 @@ Declare only when scoped decrypt and the full status-session lifecycle are suppo
 
 ### deleteSession()
 
-Omitted scope clears both stores; an explicit scope clears only that store. Implementations must honor it.
-
 #### Parameters
 
 ##### jids
 
 `string`[]
-
-##### sessionScope?
-
-`"default"` | `"status"`
 
 #### Returns
 
@@ -179,10 +167,6 @@ Omitted scope clears both stores; an explicit scope clears only that store. Impl
 
 `string`
 
-###### sessionScope?
-
-`"status"`
-
 ##### Returns
 
 `Promise`\<\{ `exists`: `boolean`; `reason?`: `string`; \}\>
@@ -194,10 +178,6 @@ Omitted scope clears both stores; an explicit scope clears only that store. Impl
 ###### jid
 
 `string`
-
-###### sessionScope?
-
-`"status"`
 
 ##### Returns
 

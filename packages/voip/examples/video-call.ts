@@ -11,7 +11,7 @@
 import { createWriteStream } from 'node:fs'
 // @ts-expect-error no types
 import qrcode from 'qrcode-terminal'
-import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@itsukichan/baileys'
+import makeWASocket, { DisconnectReason, useMultiFileAuthState } from 'baileys'
 import {
 	type Call,
 	CallStatus,
@@ -31,10 +31,10 @@ if (!file) {
 }
 
 const { state, saveCreds } = await useMultiFileAuthState(process.env.AUTH_DIR ?? 'examples/.auth')
-const suki = makeWASocket({ auth: state })
-suki.ev.on('creds.update', saveCreds)
+const sock = makeWASocket({ auth: state })
+sock.ev.on('creds.update', saveCreds)
 
-const calls = createCallManager(suki)
+const calls = createCallManager(sock)
 
 async function talk(call: Call) {
 	// Outgoing: the file's sound and picture. The video player re-encodes to what WhatsApp expects
@@ -92,7 +92,7 @@ calls.on('incoming', offer => {
 		.catch((error: unknown) => console.error('call failed', error))
 })
 
-suki.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
+sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
 	if (qr) qrcode.generate(qr, { small: true })
 	if (connection === 'open' && target) {
 		calls

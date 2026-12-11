@@ -4,16 +4,14 @@ name: API Gate
 # compares it with the baseline release in packages/baileys/scripts/api-gate/config.json and
 # with whatever is `latest` on npm. See packages/baileys/scripts/api-gate/README.md.
 #
-# No release workflow calls this as a reusable workflow: publish-release.yml runs
-# the same checks inline instead, against the config baseline and baileys@latest,
-# reusing the packed candidate tarball via --candidate, which a reusable call
-# cannot take. The `workflow_call` entry below is unused by any workflow here.
+# Release workflows call this with `uses: ./.github/workflows/api-gate.yml` and `needs:` it
+# before publishing, so a release cannot go out while this job is red.
 
 on:
   pull_request:
   push:
     branches:
-      - main
+      - master
       - develop
   workflow_dispatch:
     inputs:
@@ -41,7 +39,7 @@ jobs:
       matrix:
         # `config` = the pinned baseline from config.json; `latest` catches regressions against
         # releases made after it.
-        baseline: [config, 'baileys@latest', '@itsukichan/baileys@latest']
+        baseline: [config, 'baileys@latest']
 
     steps:
       - uses: actions/checkout@v4

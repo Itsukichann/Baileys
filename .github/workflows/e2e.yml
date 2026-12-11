@@ -1,7 +1,10 @@
 name: E2E Tests
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - develop
 
 permissions:
   contents: read

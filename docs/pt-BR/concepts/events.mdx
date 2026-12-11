@@ -3,20 +3,20 @@ title: "Eventos"
 description: "Eventos tipados para mensagens, conexão, grupos, contatos e mais."
 ---
 
-O Baileys comunica tudo que acontece na sua conexão WhatsApp por um event emitter tipado disponível em `suki.ev`. Cada nome de evento mapeia para um payload específico definido em `BaileysEventMap`.
+O Baileys comunica tudo que acontece na sua conexão WhatsApp por um event emitter tipado disponível em `sock.ev`. Cada nome de evento mapeia para um payload específico definido em `BaileysEventMap`.
 
 ## Escutando eventos
 
-Use `suki.ev.on` para se inscrever e `suki.ev.off` para sair.
+Use `sock.ev.on` para se inscrever e `sock.ev.off` para sair.
 
 ```typescript
-suki.ev.on('messages.upsert', ({ messages, type }) => {
+sock.ev.on('messages.upsert', ({ messages, type }) => {
   console.log(`Received ${messages.length} message(s) of type "${type}"`)
 })
 
 const handler = ({ messages }) => { /* ... */ }
-suki.ev.on('messages.upsert', handler)
-suki.ev.off('messages.upsert', handler)
+sock.ev.on('messages.upsert', handler)
+sock.ev.off('messages.upsert', handler)
 ```
 
 A interface `BaileysEventEmitter`:
@@ -32,10 +32,10 @@ export interface BaileysEventEmitter {
 
 ## O padrão `ev.process()`
 
-Para a maioria das aplicações, use `suki.ev.process` em vez de chamadas individuais a `suki.ev.on`. O callback recebe um mapa de todos os eventos que dispararam num único tick.
+Para a maioria das aplicações, use `sock.ev.process` em vez de chamadas individuais a `sock.ev.on`. O callback recebe um mapa de todos os eventos que dispararam num único tick.
 
 ```typescript
-suki.ev.process(async (events) => {
+sock.ev.process(async (events) => {
   if (events['connection.update']) {
     const { connection, lastDisconnect } = events['connection.update']
     if (connection === 'close') {
@@ -82,7 +82,7 @@ type ConnectionState = {
 ```
 
 ```typescript
-suki.ev.on('connection.update', (update) => {
+sock.ev.on('connection.update', (update) => {
   const { connection, lastDisconnect, qr } = update
 
   if (qr) {
@@ -103,7 +103,7 @@ suki.ev.on('connection.update', (update) => {
 Dispara sempre que suas credenciais mudam. Você deve persistir imediatamente.
 
 ```typescript
-suki.ev.on('creds.update', saveCreds)
+sock.ev.on('creds.update', saveCreds)
 ```
 
 ### `messages.upsert`
@@ -122,7 +122,7 @@ Evento principal para mensagens recebidas e enviadas.
 - `type: 'append'` — mensagens de histórico/backfill. Não notifique.
 
 ```typescript
-suki.ev.on('messages.upsert', ({ messages, type }) => {
+sock.ev.on('messages.upsert', ({ messages, type }) => {
   if (type !== 'notify') return
 
   for (const msg of messages) {
@@ -145,7 +145,7 @@ suki.ev.on('messages.upsert', ({ messages, type }) => {
 Status de mensagens — recibos, reações, votos de enquete.
 
 ```typescript
-suki.ev.on('messages.update', async (updates) => {
+sock.ev.on('messages.update', async (updates) => {
   for (const { key, update } of updates) {
     if (update.status) {
       // 1 = enviado, 2 = recebido, 3 = lido, 4 = reproduzido
@@ -172,7 +172,7 @@ suki.ev.on('messages.update', async (updates) => {
 Lote de sincronização de histórico do celular.
 
 ```typescript
-suki.ev.on('messaging-history.set', ({ chats, contacts, messages, isLatest, progress, syncType }) => {
+sock.ev.on('messaging-history.set', ({ chats, contacts, messages, isLatest, progress, syncType }) => {
   console.log(
     `History sync: ${chats.length} chats, ${contacts.length} contacts, ` +
     `${messages.length} messages (progress: ${progress}%, latest: ${isLatest})`
@@ -187,25 +187,25 @@ suki.ev.on('messaging-history.set', ({ chats, contacts, messages, isLatest, prog
 ### `chats.upsert` / `chats.update` / `chats.delete`
 
 ```typescript
-suki.ev.on('chats.upsert', (chats) => { /* novos chats */ })
-suki.ev.on('chats.update', (updates) => { /* updates parciais */ })
-suki.ev.on('chats.delete', (jids) => { /* chats deletados */ })
+sock.ev.on('chats.upsert', (chats) => { /* novos chats */ })
+sock.ev.on('chats.update', (updates) => { /* updates parciais */ })
+sock.ev.on('chats.delete', (jids) => { /* chats deletados */ })
 ```
 
 ### `contacts.upsert` / `contacts.update`
 
 ```typescript
-suki.ev.on('contacts.upsert', (contacts) => {
+sock.ev.on('contacts.upsert', (contacts) => {
   for (const contact of contacts) {
     console.log(`Contact: ${contact.id} — ${contact.name ?? contact.notify}`)
   }
 })
 
-suki.ev.on('contacts.update', async (updates) => {
+sock.ev.on('contacts.update', async (updates) => {
   for (const contact of updates) {
     if (typeof contact.imgUrl !== 'undefined') {
       const url = contact.imgUrl
-        ? await suki.profilePictureUrl(contact.id!).catch(() => null)
+        ? await sock.profilePictureUrl(contact.id!).catch(() => null)
         : null
       console.log(`${contact.id} has a new profile picture: ${url}`)
     }
@@ -216,10 +216,10 @@ suki.ev.on('contacts.update', async (updates) => {
 ### `groups.upsert` / `groups.update` / `group-participants.update`
 
 ```typescript
-suki.ev.on('groups.upsert', (groups) => { /* você foi adicionado */ })
-suki.ev.on('groups.update', (updates) => { /* assunto/desc/settings */ })
+sock.ev.on('groups.upsert', (groups) => { /* você foi adicionado */ })
+sock.ev.on('groups.update', (updates) => { /* assunto/desc/settings */ })
 
-suki.ev.on('group-participants.update', ({ id, author, participants, action }) => {
+sock.ev.on('group-participants.update', ({ id, author, participants, action }) => {
   // action: 'add' | 'remove' | 'promote' | 'demote'
   console.log(`Group ${id}: ${action} by ${author}`)
 })
@@ -228,22 +228,22 @@ suki.ev.on('group-participants.update', ({ id, author, participants, action }) =
 ### `presence.update`
 
 ```typescript
-suki.ev.on('presence.update', ({ id, presences }) => {
+sock.ev.on('presence.update', ({ id, presences }) => {
   for (const [jid, data] of Object.entries(presences)) {
     console.log(`${jid} in ${id}: ${data.lastKnownPresence}`)
   }
 })
 
-await suki.presenceSubscribe(jid)
+await sock.presenceSubscribe(jid)
 ```
 
 ### `call`
 
 ```typescript
-suki.ev.on('call', async (calls) => {
+sock.ev.on('call', async (calls) => {
   for (const call of calls) {
     if (call.status === 'offer') {
-      await suki.rejectCall(call.id, call.from)
+      await sock.rejectCall(call.id, call.from)
     }
   }
 })
@@ -278,7 +278,7 @@ import makeWASocket, {
   getAggregateVotesInPollMessage,
   makeCacheableSignalKeyStore,
   useMultiFileAuthState,
-} from '@itsukichan/baileys'
+} from '@whiskeysockets/baileys'
 import { Boom } from '@hapi/boom'
 import P from 'pino'
 
@@ -288,7 +288,7 @@ async function startSock() {
   const { state, saveCreds } = await useMultiFileAuthState('baileys_auth_info')
   const { version } = await fetchLatestBaileysVersion()
 
-  const suki = makeWASocket({
+  const sock = makeWASocket({
     version,
     logger,
     auth: {
@@ -297,7 +297,7 @@ async function startSock() {
     },
   })
 
-  suki.ev.process(async (events) => {
+  sock.ev.process(async (events) => {
     if (events['connection.update']) {
       const { connection, lastDisconnect, qr } = events['connection.update']
       if (connection === 'close') {
@@ -351,12 +351,12 @@ async function startSock() {
     if (events['call']) {
       for (const call of events['call']) {
         if (call.status === 'offer') {
-          await suki.rejectCall(call.id, call.from)
+          await sock.rejectCall(call.id, call.from)
         }
       }
     }
   })
 
-  return suki
+  return sock
 }
 ```

@@ -10,7 +10,7 @@ name: Calls (baileys-voip) Build
 on:
   push:
     branches:
-      - main
+      - master
       - develop
     paths:
       - 'packages/voip/**'

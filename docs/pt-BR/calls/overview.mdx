@@ -8,7 +8,7 @@ O `baileys-voip` adiciona chamadas de voz e vídeo à Baileys. Ele se conecta a 
 A pilha de chamadas é a do [whatsapp-rust](https://github.com/oxidezap/whatsapp-rust), compilada para WebAssembly. A sinalização da chamada, a máquina de estados da chamada, os rosters e a rotação de chaves de grupo, SRTP, RTP e RTCP, STUN, os codecs MLow e Opus, o mixer de grupo e a paquetização H.264 rodam todos em Rust. O lado TypeScript te dá players, recursos e um receptor para colocar mídia na chamada e tirar mídia dela.
 
 <Warning>
-O `baileys-voip` é novo. As chamadas foram testadas contra o WhatsApp no iPhone, Mac, Android e Web: voz e vídeo 1:1, chamadas em grupo e links de chamada. Espere arestas e reporte o que encontrar no [GitHub](https://github.com/Itsukichann/Baileys/issues).
+O `baileys-voip` é novo. As chamadas foram testadas contra o WhatsApp no iPhone, Mac, Android e Web: voz e vídeo 1:1, chamadas em grupo e links de chamada. Espere arestas e reporte o que encontrar no [GitHub](https://github.com/WhiskeySockets/Baileys/issues).
 </Warning>
 
 ## O que ele suporta
@@ -26,7 +26,7 @@ O vídeo AV1 do WhatsApp não é suportado. O compartilhamento de tela marca o s
 ## Requisitos
 
 - Node.js 20 ou mais recente.
-- `@itsukichan/baileys` 7.2.0 ou mais recente. É uma peer dependency do pacote `@itsukichan/baileys`.
+- `baileys` 7.2.0 ou mais recente. É uma peer dependency do pacote `baileys` sem escopo.
 - [`node-datachannel`](https://www.npmjs.com/package/node-datachannel) no Node. Ele abre a conexão com o relay de mídia do WhatsApp (DTLS, SCTP e um data channel WebRTC). É uma peer dependency opcional, mas as chamadas não conseguem transportar mídia sem ele ou outro discador de relay.
 - FFmpeg no `PATH`, ou no caminho definido em `FFMPEG_PATH`, para tocar qualquer coisa que não seja PCM bruto. Vídeo precisa de um FFmpeg compilado com libx264.
 
@@ -56,14 +56,14 @@ Este exemplo atende todas as chamadas, toca um arquivo nelas e salva o que quem 
 
 ```typescript
 import { createWriteStream } from 'node:fs'
-import makeWASocket, { useMultiFileAuthState } from '@itsukichan/baileys'
+import makeWASocket, { useMultiFileAuthState } from 'baileys'
 import { CallStatus, createAudioPlayer, createAudioResource, createCallManager, entersState } from 'baileys-voip'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth')
-const suki = makeWASocket({ auth: state })
-suki.ev.on('creds.update', saveCreds)
+const sock = makeWASocket({ auth: state })
+sock.ev.on('creds.update', saveCreds)
 
-const calls = createCallManager(suki)
+const calls = createCallManager(sock)
 
 calls.on('incoming', async offer => {
 	const call = await offer.accept()
@@ -93,7 +93,7 @@ A API segue o [`@discordjs/voice`](https://discord.js.org/docs/packages/voice/ma
 | `createAudioResource`, `StreamType` | Os mesmos nomes, mais `createVideoResource` e `VideoStreamType`. Aqui, `StreamType.Raw` significa s16le, mono, 16 kHz |
 | `VoiceReceiver` | `call.receiver.subscribe(jid)`, `call.receiver.video(jid)` e `call.receiver.speaking` |
 | `entersState` | O mesmo, para chamadas e para os dois players |
-| Adapter creator | `createCallManager(suki)` |
+| Adapter creator | `createCallManager(sock)` |
 
 ## Teste com celulares reais
 

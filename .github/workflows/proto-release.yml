@@ -1,20 +1,17 @@
 name: Publish protococktail
 
-# Triggered only by tags shaped like `protococktail@<version>` that point at a commit on main.
-# The update PR has to be merged first, so the version on npm is always the one in main's
+# Triggered only by tags shaped like `protococktail@<version>` that point at a commit on master.
+# The update PR has to be merged first, so the version on npm is always the one in master's
 # packages/proto, which every Baileys PR builds and tests against. Never publish from a PR branch:
 # Baileys depends on protococktail with a caret range, so a version published before it is on
-# main reaches users without the Baileys code merged after it ever being tested against it.
+# master reaches users without the Baileys code merged after it ever being tested against it.
 #
 # Nothing is published until the gate job passes:
 #   1. the tag, package.json version (<major>.<revision>.<patch>), metadata.json, the proto header and
 #      the generated index.js all name the same revision;
 #   2. `buf breaking` against the last published protococktail is reported, not enforced;
-#   3. the protococktail tests, the Baileys type check, build and full test suite
-#      all pass with this proto (packages/proto/scripts/gate.sh). This is what decides.
-#      The Baileys API gate is intentionally excluded from gate.sh: Baileys re-exports
-#      proto, so every new revision changes that surface, and a new revision is not a
-#      major on its own.
+#   3. the protococktail tests, the Baileys type check, build and full test suite, and the Baileys API
+#      gate all pass with this proto (packages/proto/scripts/gate.sh). This is what decides.
 # A version that is already on npm is skipped, not republished.
 
 on:
@@ -36,11 +33,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Require the tagged commit to be on main
+      - name: Require the tagged commit to be on master
         run: |
-          git fetch --no-tags origin main
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::$GITHUB_REF_NAME is not on main. Merge the update PR, then tag the merge commit." >&2
+          git fetch --no-tags origin master
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::$GITHUB_REF_NAME is not on master. Merge the update PR, then tag the merge commit." >&2
             exit 1
           fi
 

@@ -8,8 +8,8 @@ import { proto, revision, waVersion } from 'protococktail'
 const bytes = proto.Message.encode({ conversation: 'hello' }).finish()
 const message = proto.Message.decode(bytes)
 
-revision  // 1057788672, the WA Web client revision the schema was extracted from
-waVersion // [2, 3000, 1057788672]
+revision  // 1029496320, the WA Web client revision the schema was extracted from
+waVersion // [2, 3000, 1029496320]
 ```
 
 The package is ESM only and ships its own types. It contains:
@@ -63,7 +63,7 @@ Baileys depends on `protococktail` with a caret range (`^<major>.<revision>.<pat
 
 Publish only from `master`, after the update PR is merged. The version on npm has to be the version in `master`'s `packages/proto`, because that is what every Baileys PR builds and tests against. `2.1057788672.0` was published from the unmerged update PR. Group history merged into Baileys afterwards, tested against the older workspace copy, and failed against `2.1057788672.0` because WhatsApp had renamed `MessageHistoryMetadata.oldestMessageTimestamp` to `oldestMessageTimestampInWindow`. Under the rule above that revision is `3.1057788672.0`.
 
-`2.1029496320.0` carries the same schema and data as `1.1029496320.1`. It went to a new major because it removed three subpath exports (`./WAProto.proto`, `./metadata.json`, `./data/sources.json`). Under the rule above that would have been a patch; the 2.x line stays. Baileys 7.1.1 depended on `^2`; Baileys in this tree depends on the workspace copy of protococktail 3 (`workspace:^` in `packages/baileys/package.json`). Get `WAProto.proto`, `metadata.json`, and `data/sources.json` from the release tag.
+`2.1029496320.0` carries the same schema and data as `1.1029496320.1`. It went to a new major because it removed three subpath exports (`./WAProto.proto`, `./metadata.json`, `./data/sources.json`). Under the rule above that would have been a patch; the 2.x line stays, and Baileys from 7.1.1 on depends on `^2`. Get `WAProto.proto`, `metadata.json`, and `data/sources.json` from the release tag.
 
 ## Updating to a new revision
 
@@ -92,7 +92,7 @@ packages/proto/scripts/gate.sh                             # from the repo root
 
 Modules in `modules.json` that the bundle does not have are skipped and listed (`missing=` in the output). The live client does not put every protobuf module in its bootstrap script, so a module can be missing only because it is lazy-loaded. Either way its top-level types are kept from the previous schema (`kept=` in the output) until the next major.
 
-Known for the next update: from revision 1044822804 on, WA Web no longer has `LIDMigrationMapping` or `LIDMigrationMappingSyncPayload` (Baileys does not handle the successor sync message: the `LIDMigrationMappingSyncMessage` sync action is decoded generically and left unprocessed, and LID-PN mapping arrives via `contactAction` and `pnForLidChatAction` instead), and newer revisions rename or remove several other fields. Extracting 1057172481 gives 27 `buf breaking` findings against `1.1029496320.1`. `modules.json` lists `WAWebProtobufsAICommonDeprecated.pb` and `WAWebProtobufsAea.pb`, which newer revisions need; older revisions skip them.
+Known for the next update: from revision 1044822804 on, WA Web no longer has `LIDMigrationMapping` or `LIDMigrationMappingSyncPayload` (Baileys decodes the latter), and newer revisions rename or remove several other fields. Extracting 1057172481 gives 27 `buf breaking` findings against `1.1029496320.1`. `modules.json` lists `WAWebProtobufsAICommonDeprecated.pb` and `WAWebProtobufsAea.pb`, which newer revisions need; older revisions skip them.
 
 ## Automatic updates
 
@@ -102,8 +102,8 @@ Known for the next update: from revision 1044822804 on, WA Web no longer has `LI
 2. `scripts/gate.sh` runs the protococktail tests, the Baileys type check, build and test suite against the new schema.
 3. If the gate passes, the version stays on the current major. If it fails, `scripts/bump-major.mjs` moves to a new major, and the PR lists the failing steps; Baileys has to be adapted in that PR.
 4. Either way the workflow only opens the update PR, with `PERSONAL_TOKEN` so the full CI runs on it. Nothing is published from the PR branch.
-5. `.github/workflows/merge-proto.yml` runs every hour. Once the PR is a day old, every check on its head has passed and it stays on `master`'s major, it merges the PR and tags `protococktail@<version>` on the merge commit, which publishes.
-6. If CI fails, or the PR is a new major, nothing merges on its own. Bump the major (`node packages/proto/scripts/bump-major.mjs`) and fix Baileys in the same PR, by hand. Merge it, then tag the merge commit.
+5. Nothing merges on its own: anyone who can push to the update branch could slip a change into an automatically merged PR. A maintainer reviews the diff and merges it once CI passes (the usual required reviews apply). If CI fails, bump the major (`node packages/proto/scripts/bump-major.mjs`) and fix Baileys in the same PR first.
+6. The merge changes `packages/proto/package.json` on `master`, and `.github/workflows/tag-proto.yml` tags `protococktail@<version>` on that commit, which publishes.
 
 Run it by hand from the Actions tab with `dry-run` to see the result without a PR or a release.
 

@@ -3,7 +3,7 @@ title: "FAQ"
 description: "Dúvidas comuns sobre conexão, entrega, LIDs e sincronização de histórico."
 ---
 
-Esta página reúne respostas para as perguntas que aparecem com mais frequência em issues e na comunidade. Se a sua não está aqui, navegue pela documentação ou abra uma discussão no [GitHub](https://github.com/Itsukichann/Baileys/discussions).
+Esta página reúne respostas para as perguntas que aparecem com mais frequência em issues e na comunidade. Se a sua não está aqui, navegue pela documentação ou abra uma discussão no [GitHub](https://github.com/WhiskeySockets/Baileys/discussions).
 
 ## O Baileys é afiliado ao WhatsApp?
 
@@ -20,7 +20,7 @@ A opção `printQRInTerminal` está **obsoleta**. Escute o campo `qr` em `connec
 ```ts
 import qrcode from 'qrcode-terminal'
 
-suki.ev.on('connection.update', ({ qr }) => {
+sock.ev.on('connection.update', ({ qr }) => {
   if (qr) qrcode.generate(qr, { small: true })
 })
 ```
@@ -31,7 +31,7 @@ O sistema de reentrega do WhatsApp exige que você devolva a mensagem original q
 
 ## Devo usar `useMultiFileAuthState` em produção?
 
-Não. É adequado para desenvolvimento e bots pequenos, mas faz I/O em disco que não escala. Use a [implementação](https://github.com/Itsukichann/Baileys/blob/main/src/Utils/use-multi-file-auth-state.ts) como referência e respalde sua autenticação real com um banco de dados. Veja [Salvar e restaurar sessões do WhatsApp](/pt-BR/authentication/session-management).
+Não. É adequado para desenvolvimento e bots pequenos, mas faz I/O em disco que não escala. Use a [implementação](https://github.com/WhiskeySockets/Baileys/blob/master/src/Utils/use-multi-file-auth-state.ts) como referência e respalde sua autenticação real com um banco de dados. Veja [Salvar e restaurar sessões do WhatsApp](/pt-BR/authentication/session-management).
 
 ## Devo rodar o Baileys por conta própria em produção?
 
@@ -42,9 +42,9 @@ Pode rodar, e muitas equipes fazem isso. Aí fica com você a atualização do p
 Defina `syncFullHistory: true` e use um preset de navegador desktop. Ambas as opções fazem parte da configuração do socket — veja [Receber histórico completo](/pt-BR/concepts/socket-config#receber-histórico-completo-de-mensagens).
 
 ```ts
-import makeWASocket, { Browsers } from '@itsukichan/baileys'
+import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   browser: Browsers.macOS('Desktop'),
   syncFullHistory: true,
 })
@@ -63,7 +63,7 @@ Toda chamada `sendMessage` para um grupo busca a lista de participantes para cri
 ```ts
 const groupCache = new NodeCache(/* ... */)
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   cachedGroupMetadata: async (jid) => groupCache.get(jid),
 })
 ```
@@ -74,7 +74,7 @@ Não. Evite chamar `fetchLatestWaWebVersion` em toda conexão — versões mais 
 
 ## Como evito que as notificações sumam do meu celular?
 
-O Baileys marca sua presença como online ao conectar por padrão, o que suprime as notificações do celular. Defina `markOnlineOnConnect: false` na configuração do socket. Você também pode enviar `suki.sendPresenceUpdate('unavailable')` periodicamente.
+O Baileys marca sua presença como online ao conectar por padrão, o que suprime as notificações do celular. Defina `markOnlineOnConnect: false` na configuração do socket. Você também pode enviar `sock.sendPresenceUpdate('unavailable')` periodicamente.
 
 ## A Mobile API é suportada?
 
@@ -82,6 +82,6 @@ Não. O Baileys só suporta o protocolo do WhatsApp Web via Aparelhos Conectados
 
 ## Onde reporto bugs ou peço ajuda?
 
-- Bugs: [GitHub Issues](https://github.com/Itsukichann/Baileys/issues)
-- Discussão: [GitHub Discussions](https://github.com/Itsukichann/Baileys/discussions)
+- Bugs: [GitHub Issues](https://github.com/WhiskeySockets/Baileys/issues)
+- Discussão: [GitHub Discussions](https://github.com/WhiskeySockets/Baileys/discussions)
 - Migração: [Migrar para o Baileys v7](/pt-BR/migration/v7)

@@ -33,11 +33,11 @@ Back in August 10th, I made a comment about "immortal libraries". I believe with
 4. The AI coding agent then uses Sentinel's internal MCP tooling to brief maintainers on coming changes in Discord/Slack, assess conformance issues (parity gaps), performance benchmarking, and % completion and % covered under tests. 
 5. The end result: A pull request or issue regarding a real verified problem, posted after human verification from maintainers & publication from Polymorfa.
 
-Sentinel makes it 100x easier for us to maintain our libraries despite the vast differences in architecture, coding style, so on, and does not force libraries to follow a certain stanadard (like how Cobalt @Annotates WA Web modules).
+Sentinel makes it 100x easier for us to maintain our libraries despite the vast differences in architecture, coding style, so on, and does not force libraries to follow a certain standard (like how Cobalt @Annotates WA Web modules).
 
 ### The Baileys Advent
 
-For the month of Decemeber 2026, I will be challenging myself in a personal capacity and the capacity of the members of my team at [Polymorfa](https://polymorfa.com/), to ship a Baileys minor or patch version every single day till the new year. 
+For the month of December 2026, I will be challenging myself in a personal capacity and the capacity of the members of my team at [Polymorfa](https://polymorfa.com/), to ship a Baileys minor or patch version every single day till the new year. 
 
 **No breaking changes.** Just nice additions, documented changes, and real feedback, interacting hands-on with users. We will begin with clearing up the backlog of issues and PRs that exist today. We have already planned the next 2 minor releases: 7.2.0 on Monday 7th of December and 7.3.0 on Wednesday 9th of December, and patch releases for bugs & non-breaking features will be sprinkled in between. 
 
@@ -136,7 +136,7 @@ When we make a mistake and need to rectify it with another publish, a bump of th
 
 Finally, we are now at the level of the Baileys package.
 
-- Timeouts from `suki.query()` now properly throw a `Boom` rather than returning `undefined`, with error status 408, following `DisconnectReason.timedOut`. Reusing a message id that's still waiting will return a 409.
+- Timeouts from `sock.query()` now properly throw a `Boom` rather than returning `undefined`, with error status 408, following `DisconnectReason.timedOut`. Reusing a message id that's still waiting will return a 409.
 - `useMultiFileAuthState` has been *deprecated*. [@adiwajshing](https://github.com/adiwajshing/), the creator of the Baileys project, only created it for demo purposes and said that it must never be used in production.
   - Despite that, I updated it to include:
     - Atomic writes with a `.bak` copy
@@ -146,7 +146,7 @@ Finally, we are now at the level of the Baileys package.
   - The new auth state is much more rigid and corruption-resistant.
   - The SignalKeyStore has been updated to allow for listing entries and CRUD, adding `clear()`, `list()`, and `listIds()`, on top of `get()` and `set()`. This allows for a more organized retrieval and storage process. This allows for later migration of Baileys auth state into other libraries and is also required by the `migrateAuthState` function.
 - For those who call `keys.transaction(work, key)` directly. It is deprecated in favor of `keys.transactWith({ records }, work)`. Both patterns continue working for now.
-- If you somehow call `suki.messageMutex.mutex(task)` or other mutexes manually without a key, they now require a key per collection. Issues a warning `BAILEYS_UNKEYED_MUTEX`. 
+- If you somehow call `sock.messageMutex.mutex(task)` or other mutexes manually without a key, they now require a key per collection. Issues a warning `BAILEYS_UNKEYED_MUTEX`. 
 - If you import any of the old Signal Group implementation (`baileys/lib/Signal/Group/*`), its only kept for compatibility with a warning.
 - Likewise for whose who use `getNextPreKeysNode(...).update`.
 - If you set `WHATSAPP_RUST_BRIDGE_*` environment variables, you need to rename them to `BAILEYS_CORE_*`. The old ones still work behind a warning.
@@ -170,11 +170,11 @@ That has multiple disadvantages:
 So, we rewrote the connection lifecycle!
 
 Behind the `autoConnect: false` flag, the socket does not start as soon as its made, and rather waits for you. From this point on, it also automatically reconnects to WhatsApp when it times out / trivial disconnections. This will be the default later.
-- `suki.connect()` - making a socket does not automatically open it up, and this makes things much simpler and less prone to race conditions, for example when requesting pairing codes
-- `suki.disconnect()` - properly disconnects from the whatsapp servers without destroying the entire socket, can simply just reconnect via `connect()`
+- `sock.connect()` - making a socket does not automatically open it up, and this makes things much simpler and less prone to race conditions, for example when requesting pairing codes
+- `sock.disconnect()` - properly disconnects from the whatsapp servers without destroying the entire socket, can simply just reconnect via `connect()`
 - `socket.destroy()` - properly destroys the socket, its cache, and frees up memory.
 
-We also added, for convinience a `reconnect: false` flag. This flag is only relevant if you use `autoConnect: false`. It allows you to manually handle reconnects the legacy way, rather than let the new system manage them.
+We also added, for convenience a `reconnect: false` flag. This flag is only relevant if you use `autoConnect: false`. It allows you to manually handle reconnects the legacy way, rather than let the new system manage them.
 
 
 -----

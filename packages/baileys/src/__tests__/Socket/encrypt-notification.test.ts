@@ -69,17 +69,17 @@ describe('encrypt notification from the server', () => {
 		const logger = DEFAULT_CONNECTION_CONFIG.logger.child({})
 		const errorSpy = jest.spyOn(logger, 'error')
 
-		const suki = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, logger, auth: state, markOnlineOnConnect: false })
-		const ws = suki.ws as unknown as FakeSocketClient
+		const sock = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, logger, auth: state, markOnlineOnConnect: false })
+		const ws = sock.ws as unknown as FakeSocketClient
 		teardown = async () => {
 			try {
-				await suki.end(undefined)
+				await sock.end(undefined)
 			} finally {
 				await clear()
 			}
 		}
 
-		const [handle] = suki.ws.listeners('CB:notification')
+		const [handle] = sock.ws.listeners('CB:notification')
 		if (!handle) {
 			throw new Error('Missing notification handler')
 		}
@@ -106,22 +106,22 @@ describe('encrypt notification from the server', () => {
 		const setup = async () => {
 			const session = await makeSession()
 			session.state.creds.me = { id: '1234567890:1@s.whatsapp.net', name: 'Test User' }
-			const suki = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: session.state, markOnlineOnConnect: false })
-			const ws = suki.ws as unknown as FakeSocketClient
+			const sock = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: session.state, markOnlineOnConnect: false })
+			const ws = sock.ws as unknown as FakeSocketClient
 			teardown = async () => {
 				try {
-					await suki.end(undefined)
+					await sock.end(undefined)
 				} finally {
 					await session.clear()
 				}
 			}
 
-			const [handle] = suki.ws.listeners('CB:notification')
+			const [handle] = sock.ws.listeners('CB:notification')
 			if (!handle) {
 				throw new Error('Missing notification handler')
 			}
 
-			return { suki, ws, state: session.state, handle }
+			return { sock, ws, state: session.state, handle }
 		}
 
 		const sentNodes = async (ws: FakeSocketClient) => Promise.all(ws.sent.map(decodeSentFrame))
@@ -131,7 +131,7 @@ describe('encrypt notification from the server', () => {
 
 		/** Waits until the socket sent a node matching `match`, then answers it with an empty iq result */
 		const answerNext = async (
-			suki: Sock,
+			sock: Sock,
 			ws: FakeSocketClient,
 			match: (node: BinaryNode) => boolean,
 			content?: BinaryNode[]
@@ -140,7 +140,7 @@ describe('encrypt notification from the server', () => {
 			for (const deadline = Date.now() + 10_000; Date.now() < deadline; ) {
 				const node = (await sentNodes(ws)).find(match)
 				if (node) {
-					suki.ws.emit(`TAG:${node.attrs.id}`, {
+					sock.ws.emit(`TAG:${node.attrs.id}`, {
 						tag: 'iq',
 						attrs: { id: node.attrs.id!, type: 'result', from: S_WHATSAPP_NET },
 						content
@@ -176,10 +176,10 @@ describe('encrypt notification from the server', () => {
 		it.each(['0', '4', '10', '500'])(
 			'uploads a full WA Web batch on an encrypt notification with <count value="%s">',
 			async value => {
-				const { suki, ws, state, handle } = await setup()
+				const { sock, ws, state, handle } = await setup()
 
 				const handled = handle(encryptNotification(`count-${value}`, [{ tag: 'count', attrs: { value } }]))
-				const upload = await answerNext(suki, ws, isPreKeyUpload)
+				const upload = await answerNext(sock, ws, isPreKeyUpload)
 				await handled
 				await uploadDone(state, 1 + INITIAL_PREKEY_COUNT)
 
@@ -190,7 +190,7 @@ describe('encrypt notification from the server', () => {
 		)
 
 		it('reuses generated but not uploaded pre-keys and only generates the shortfall', async () => {
-			const { suki, ws, state, handle } = await setup()
+			const { sock, ws, state, handle } = await setup()
 
 			const pending: { [id: string]: ReturnType<typeof Curve.generateKeyPair> } = {}
 			for (let id = 1; id <= 100; id++) {
@@ -202,7 +202,7 @@ describe('encrypt notification from the server', () => {
 			state.creds.nextPreKeyId = 101
 
 			const handled = handle(encryptNotification('reuse-1', [{ tag: 'count', attrs: { value: '0' } }]))
-			const upload = await answerNext(suki, ws, isPreKeyUpload)
+			const upload = await answerNext(sock, ws, isPreKeyUpload)
 			await handled
 			await uploadDone(state, 1 + INITIAL_PREKEY_COUNT)
 
@@ -217,7 +217,7 @@ describe('encrypt notification from the server', () => {
 		})
 
 		it('acks the notification without waiting for the upload', async () => {
-			const { suki, ws, state, handle } = await setup()
+			const { sock, ws, state, handle } = await setup()
 
 			await handle(encryptNotification('ack-first-1', [{ tag: 'count', attrs: { value: '3' } }]))
 			// the upload has not been answered, and the notification is already acked
@@ -229,41 +229,41 @@ describe('encrypt notification from the server', () => {
 				})
 			)
 
-			await answerNext(suki, ws, isPreKeyUpload)
+			await answerNext(sock, ws, isPreKeyUpload)
 			await uploadDone(state, 1 + INITIAL_PREKEY_COUNT)
 		})
 
 		it('shares an upload already in flight instead of starting a second one', async () => {
-			const { suki, ws, handle } = await setup()
+			const { sock, ws, handle } = await setup()
 
-			const inFlight = suki.uploadPreKeys()
+			const inFlight = sock.uploadPreKeys()
 			const handled = handle(encryptNotification('in-flight-1', [{ tag: 'count', attrs: { value: '3' } }]))
-			await answerNext(suki, ws, isPreKeyUpload)
+			await answerNext(sock, ws, isPreKeyUpload)
 			await Promise.all([inFlight, handled])
 
 			expect((await sentNodes(ws)).filter(isPreKeyUpload)).toHaveLength(1)
 		})
 
 		it('uploads a full batch on connect when the server count is low', async () => {
-			const { suki, ws } = await setup()
+			const { sock, ws } = await setup()
 
-			const checked = suki.uploadPreKeysToServerIfRequired()
-			await answerNext(suki, ws, node => node.tag === 'iq' && node.attrs.type === 'get', [
+			const checked = sock.uploadPreKeysToServerIfRequired()
+			await answerNext(sock, ws, node => node.tag === 'iq' && node.attrs.type === 'get', [
 				{ tag: 'count', attrs: { value: '3' } }
 			])
-			const upload = await answerNext(suki, ws, isPreKeyUpload)
+			const upload = await answerNext(sock, ws, isPreKeyUpload)
 			await checked
 
 			expect(uploadedKeys(upload)).toHaveLength(INITIAL_PREKEY_COUNT)
 		})
 
 		it('uploads a full batch when the key bundle digest is missing', async () => {
-			const { suki, ws } = await setup()
+			const { sock, ws } = await setup()
 
-			const digest = suki.digestKeyBundle()
+			const digest = sock.digestKeyBundle()
 			const assertion = expect(digest).rejects.toThrow('no digest node')
-			await answerNext(suki, ws, node => node.tag === 'iq' && node.attrs.type === 'get')
-			const upload = await answerNext(suki, ws, isPreKeyUpload)
+			await answerNext(sock, ws, node => node.tag === 'iq' && node.attrs.type === 'get')
+			const upload = await answerNext(sock, ws, isPreKeyUpload)
 			await assertion
 
 			expect(uploadedKeys(upload)).toHaveLength(INITIAL_PREKEY_COUNT)

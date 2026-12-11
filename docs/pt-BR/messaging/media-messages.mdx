@@ -20,7 +20,7 @@ Buffer
 ### Imagem
 
 ```typescript
-await suki.sendMessage(
+await sock.sendMessage(
     jid,
     {
         image: {
@@ -34,7 +34,7 @@ await suki.sendMessage(
 ### Vídeo
 
 ```typescript
-await suki.sendMessage(
+await sock.sendMessage(
     jid,
     {
         video: {
@@ -46,25 +46,27 @@ await suki.sendMessage(
 )
 ```
 
+O Baileys lê `seconds`, `width` e `height` do arquivo MP4 ou MOV quando você não os informa, para que o destinatário veja a duração e o formato certo do balão antes de baixar o vídeo. Isso não precisa de `ffmpeg`. Os valores que você passar são mantidos. Se o arquivo não puder ser lido, o vídeo é enviado sem eles.
+
 ### Mensagens associadas
 
-Use `association: { type, parent }` em `suki.sendMessage` para vincular uma mensagem a outra. Passe a mensagem inteira ou sua chave em `parent`. Se o mesmo socket ainda estiver aguardando a confirmação do servidor para a mensagem original, o Baileys espera antes de enviar a mensagem associada. Você pode enviar os arquivos de um álbum enquanto a confirmação do álbum ainda está pendente. A opção `defaultQueryTimeoutMs` define o tempo de espera. Defina `defaultQueryTimeoutMs: undefined` na configuração do socket para desativar o tempo limite padrão de todas as consultas desse socket. Nesse caso, a mensagem associada aguarda a confirmação ou o encerramento da conexão.
+Use `association: { type, parent }` em `sock.sendMessage` para vincular uma mensagem a outra. Passe a mensagem inteira ou sua chave em `parent`. Se o mesmo socket ainda estiver aguardando a confirmação do servidor para a mensagem original, o Baileys espera antes de enviar a mensagem associada. Você pode enviar os arquivos de um álbum enquanto a confirmação do álbum ainda está pendente. A opção `defaultQueryTimeoutMs` define o tempo de espera. Defina `defaultQueryTimeoutMs: undefined` na configuração do socket para desativar o tempo limite padrão de todas as consultas desse socket. Nesse caso, a mensagem associada aguarda a confirmação ou o encerramento da conexão.
 
 Envie primeiro o arquivo na qualidade padrão. O atalho `'HD'` escolhe `HD_IMAGE_DUAL_UPLOAD` para imagens e `HD_VIDEO_DUAL_UPLOAD` para vídeos.
 
 ```typescript
-const sent = await suki.sendMessage(jid, { image: standardFile })
+const sent = await sock.sendMessage(jid, { image: standardFile })
 if (sent) {
-    await suki.sendMessage(jid, { image: hdFile, association: { type: 'HD', parent: sent } })
+    await sock.sendMessage(jid, { image: hdFile, association: { type: 'HD', parent: sent } })
 }
 ```
 
 Para vincular uma segunda versão do vídeo codificada em HEVC, use `HEVC_VIDEO_DUAL_UPLOAD`.
 
 ```typescript
-const sent = await suki.sendMessage(jid, { video: standardFile })
+const sent = await sock.sendMessage(jid, { video: standardFile })
 if (sent) {
-    await suki.sendMessage(jid, { video: hevcFile, association: { type: 'HEVC_VIDEO_DUAL_UPLOAD', parent: sent } })
+    await sock.sendMessage(jid, { video: hevcFile, association: { type: 'HEVC_VIDEO_DUAL_UPLOAD', parent: sent } })
 }
 ```
 
@@ -110,7 +112,7 @@ import { createHash } from 'node:crypto'
 
 const values = ['Red', 'Blue']
 const images = [red, blue] // Buffers containing the files to send
-const poll = await suki.sendMessage(jid, {
+const poll = await sock.sendMessage(jid, {
     poll: {
         name: 'Color?',
         values,
@@ -119,8 +121,8 @@ const poll = await suki.sendMessage(jid, {
     }
 })
 if (poll) {
-    await suki.sendMessage(jid, { image: red, caption: 'Red', association: { type: 'MEDIA_POLL', parent: poll } })
-    await suki.sendMessage(jid, { image: blue, caption: 'Blue', association: { type: 'MEDIA_POLL', parent: poll } })
+    await sock.sendMessage(jid, { image: red, caption: 'Red', association: { type: 'MEDIA_POLL', parent: poll } })
+    await sock.sendMessage(jid, { image: blue, caption: 'Blue', association: { type: 'MEDIA_POLL', parent: poll } })
 }
 ```
 
@@ -129,12 +131,12 @@ if (poll) {
 Envie o álbum com a quantidade de imagens e vídeos. Em seguida, envie cada arquivo separadamente com a associação `MEDIA_ALBUM`.
 
 ```typescript
-const album = await suki.sendMessage(jid, {
+const album = await sock.sendMessage(jid, {
     album: { expectedImageCount: 1, expectedVideoCount: 1 }
 })
 if (album) {
-    await suki.sendMessage(jid, { image: photo, association: { type: 'MEDIA_ALBUM', parent: album } })
-    await suki.sendMessage(jid, { video: clip, association: { type: 'MEDIA_ALBUM', parent: album } })
+    await sock.sendMessage(jid, { image: photo, association: { type: 'MEDIA_ALBUM', parent: album } })
+    await sock.sendMessage(jid, { video: clip, association: { type: 'MEDIA_ALBUM', parent: album } })
 }
 ```
 
@@ -143,12 +145,25 @@ if (album) {
 O WhatsApp não suporta `.gif`. Envie como `.mp4` com `gifPlayback: true`.
 
 ```typescript
-await suki.sendMessage(
+await sock.sendMessage(
     jid,
     {
         video: fs.readFileSync('Media/ma_gif.mp4'),
         caption: 'hello word',
         gifPlayback: true
+    }
+)
+```
+
+### Figurinha
+
+Figurinhas são arquivos `.webp`. O Baileys lê o cabeçalho WebP e define `isAnimated` para figurinhas animadas, seja um `Buffer`, uma `url` ou um `stream`. Passe `isAnimated` você mesmo para substituir a detecção.
+
+```typescript
+await sock.sendMessage(
+    jid,
+    {
+        sticker: fs.readFileSync('Media/sticker.webp')
     }
 )
 ```
@@ -162,7 +177,7 @@ ffmpeg -i input.mp4 -c:a libopus -ac 1 -avoid_negative_ts make_zero output.ogg
 ```
 
 ```typescript
-await suki.sendMessage(
+await sock.sendMessage(
     jid,
     {
         audio: {
@@ -177,10 +192,12 @@ await suki.sendMessage(
   Flags `ffmpeg`: `codec: libopus`, `ac: 1`, `avoid_negative_ts make_zero`.
 </Note>
 
+Se você não informar `seconds`, o Baileys lê a duração dos cabeçalhos do arquivo, sem decodificar o áudio. Isso funciona com Ogg (Opus, Vorbis, FLAC), MP4/M4A, MP3, AAC (ADTS), WAV, AMR e FLAC. Em outros formatos, o áudio é enviado sem duração.
+
 ### Visualizar uma vez
 
 ```typescript
-await suki.sendMessage(
+await sock.sendMessage(
     jid,
     {
         image: {
@@ -203,9 +220,9 @@ await suki.sendMessage(
 
 ```typescript
 import { createWriteStream } from 'fs'
-import { downloadMediaMessage, getContentType } from '@itsukichan/baileys'
+import { downloadMediaMessage, getContentType } from '@whiskeysockets/baileys'
 
-suki.ev.on('messages.upsert', async ({ messages }) => {
+sock.ev.on('messages.upsert', async ({ messages }) => {
     for (const m of messages) {
         if (!m.message) continue
         const messageType = getContentType(m.message)
@@ -217,7 +234,7 @@ suki.ev.on('messages.upsert', async ({ messages }) => {
                 { },
                 {
                     logger,
-                    reuploadRequest: suki.updateMediaMessage
+                    reuploadRequest: sock.updateMediaMessage
                 }
             )
             const writeStream = createWriteStream('./my-download.jpeg')
@@ -230,9 +247,9 @@ suki.ev.on('messages.upsert', async ({ messages }) => {
 ## Re-upload de mídia antiga
 
 ```typescript
-await suki.updateMediaMessage(msg)
+await sock.updateMediaMessage(msg)
 ```
 
 <Note>
-  `reuploadRequest: suki.updateMediaMessage` em `downloadMediaMessage` cuida disso automaticamente em 404 ou 410.
+  `reuploadRequest: sock.updateMediaMessage` em `downloadMediaMessage` cuida disso automaticamente em 404 ou 410.
 </Note>

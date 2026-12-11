@@ -3,7 +3,7 @@ title: "Gerenciar conversas"
 description: "Arquive, silencie, marque, fixe, favorite ou delete conversas e mensagens."
 ---
 
-`suki.chatModify(modification, jid)` envia atualizações criptografadas de app-state para o WhatsApp em uma conversa específica. Cada modificação é um objeto descrevendo a operação — arquivar, silenciar, marcar como lida, deletar, fixar ou favoritar.
+`sock.chatModify(modification, jid)` envia atualizações criptografadas de app-state para o WhatsApp em uma conversa específica. Cada modificação é um objeto descrevendo a operação — arquivar, silenciar, marcar como lida, deletar, fixar ou favoritar.
 
 <Warning>
   Se você enviar um `chatModify` malformado ou inconsistente, o WhatsApp pode te deslogar de todos os aparelhos e exigir um novo login. Sempre passe o `lastMessages` correto quando a API exigir.
@@ -15,7 +15,7 @@ Passe a mensagem mais recente da conversa em `lastMessages` para o WhatsApp reco
 
 ```typescript
 const lastMsgInChat = await getLastMessageInChat(jid) // implemente do seu lado
-await suki.chatModify({ archive: true, lastMessages: [lastMsgInChat] }, jid)
+await sock.chatModify({ archive: true, lastMessages: [lastMsgInChat] }, jid)
 ```
 
 ## Silenciar / dessilenciar
@@ -30,9 +30,9 @@ A duração do silenciamento é em **milissegundos**. Use `null` para dessilenci
 
 ```typescript
 // silenciar por 8 horas
-await suki.chatModify({ mute: 8 * 60 * 60 * 1000 }, jid)
+await sock.chatModify({ mute: 8 * 60 * 60 * 1000 }, jid)
 // dessilenciar
-await suki.chatModify({ mute: null }, jid)
+await sock.chatModify({ mute: null }, jid)
 ```
 
 ## Marcar como lida ou não lida
@@ -40,7 +40,7 @@ await suki.chatModify({ mute: null }, jid)
 ```typescript
 const lastMsgInChat = await getLastMessageInChat(jid) // implemente do seu lado
 // marcar como não lida
-await suki.chatModify({ markRead: false, lastMessages: [lastMsgInChat] }, jid)
+await sock.chatModify({ markRead: false, lastMessages: [lastMsgInChat] }, jid)
 ```
 
 ## Deletar mensagem só para você
@@ -48,7 +48,7 @@ await suki.chatModify({ markRead: false, lastMessages: [lastMsgInChat] }, jid)
 Remove a mensagem apenas da sua visualização. Outros participantes não são afetados. Forneça o `id` da mensagem, se foi enviada por você (`fromMe`) e o `timestamp`.
 
 ```typescript
-await suki.chatModify(
+await sock.chatModify(
     {
         clear: {
             messages: [
@@ -70,7 +70,7 @@ Remove a conversa da sua lista. Passe a última mensagem para o WhatsApp sincron
 
 ```typescript
 const lastMsgInChat = await getLastMessageInChat(jid) // implemente do seu lado
-await suki.chatModify({
+await sock.chatModify({
         delete: true,
         lastMessages: [
             {
@@ -86,7 +86,7 @@ await suki.chatModify({
 ## Fixar / desfixar conversa
 
 ```typescript
-await suki.chatModify({
+await sock.chatModify({
         pin: true // ou `false` para desfixar
     },
     jid
@@ -98,7 +98,7 @@ await suki.chatModify({
 Use `star: true` para favoritar e `star: false` para desfavoritar. Você pode incluir várias mensagens na mesma chamada.
 
 ```typescript
-await suki.chatModify({
+await sock.chatModify({
         star: {
             messages: [
                 {
@@ -120,7 +120,7 @@ await suki.chatModify({
 ### Verificar se um JID existe no WhatsApp
 
 ```typescript
-const [result] = await suki.onWhatsApp(jid)
+const [result] = await sock.onWhatsApp(jid)
 if (result.exists) console.log(`${jid} existe no WhatsApp, como jid: ${result.jid}`)
 ```
 
@@ -130,7 +130,7 @@ Você precisa da mensagem mais antiga atualmente na conversa para paginar para t
 
 ```typescript
 const msg = await getOldestMessageInChat(jid) // implemente do seu lado
-await suki.fetchMessageHistory(
+await sock.fetchMessageHistory(
     50, // quantidade (máx. 50 por consulta)
     msg.key,
     msg.messageTimestamp
@@ -144,7 +144,7 @@ await suki.fetchMessageHistory(
 ### Buscar texto de status
 
 ```typescript
-const status = await suki.fetchStatus(jid)
+const status = await sock.fetchStatus(jid)
 console.log('status: ' + status)
 ```
 
@@ -154,17 +154,17 @@ Passe `'image'` como segundo argumento para obter a foto em alta resolução em 
 
 ```typescript
 // foto em baixa resolução
-const ppLowRes = await suki.profilePictureUrl(jid)
+const ppLowRes = await sock.profilePictureUrl(jid)
 console.log(ppLowRes)
 
 // foto em alta resolução
-const ppHighRes = await suki.profilePictureUrl(jid, 'image')
+const ppHighRes = await sock.profilePictureUrl(jid, 'image')
 ```
 
 ### Buscar perfil business
 
 ```typescript
-const profile = await suki.getBusinessProfile(jid)
+const profile = await sock.getBusinessProfile(jid)
 console.log('descrição business: ' + profile.description + ', categoria: ' + profile.category)
 ```
 
@@ -175,13 +175,13 @@ console.log('descrição business: ' + profile.description + ', categoria: ' + p
 ### Alterar status do perfil
 
 ```typescript
-await suki.updateProfileStatus('Hello World!')
+await sock.updateProfileStatus('Hello World!')
 ```
 
 ### Alterar nome do perfil
 
 ```typescript
-await suki.updateProfileName('My name')
+await sock.updateProfileName('My name')
 ```
 
 ### Alterar foto de perfil
@@ -191,11 +191,11 @@ Instale `jimp` ou `sharp` antes de chamar `updateProfilePicture`. Para imagens W
 Aceita os mesmos tipos `WAMediaUpload` das mensagens de mídia (`Buffer`, `{ url }` ou `{ stream }`).
 
 ```typescript
-await suki.updateProfilePicture(jid, { url: './new-profile-picture.jpeg' })
+await sock.updateProfilePicture(jid, { url: './new-profile-picture.jpeg' })
 ```
 
 ### Remover foto de perfil
 
 ```typescript
-await suki.removeProfilePicture(jid)
+await sock.removeProfilePicture(jid)
 ```

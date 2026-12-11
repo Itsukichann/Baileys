@@ -10,7 +10,7 @@ After connecting successfully, the socket downloads and processes your existing 
 Listen for `messaging-history.set` and persist the data however you like. At minimum, store messages so you can return them from your [`getMessage`](/concepts/socket-config) callback.
 
 ```ts
-suki.ev.on('messaging-history.set', ({
+sock.ev.on('messaging-history.set', ({
   chats: newChats,
   contacts: newContacts,
   messages: newMessages,
@@ -27,9 +27,9 @@ suki.ev.on('messaging-history.set', ({
 By default, Baileys connects with a Chrome browser profile, which limits how much history WhatsApp returns on the initial sync. To get full history, use the macOS desktop browser preset and set `syncFullHistory`:
 
 ```ts
-import makeWASocket, { Browsers } from '@itsukichan/baileys'
+import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
 
-const suki = makeWASocket({
+const sock = makeWASocket({
   browser: Browsers.macOS('Desktop'),
   syncFullHistory: true,
 })
@@ -44,17 +44,17 @@ const suki = makeWASocket({
 If you don't want history at all, return `false` from `shouldSyncHistoryMessage`:
 
 ```ts
-const suki = makeWASocket({
+const sock = makeWASocket({
   shouldSyncHistoryMessage: () => false,
 })
 ```
 
 ## On-demand history sync
 
-Beyond the initial sync, you can ask the main device for older messages at any time using `suki.fetchMessageHistory`:
+Beyond the initial sync, you can ask the main device for older messages at any time using `sock.fetchMessageHistory`:
 
 ```ts
-await suki.fetchMessageHistory(/* count, oldestMsgKey, oldestMsgTimestamp */)
+await sock.fetchMessageHistory(/* count, oldestMsgKey, oldestMsgTimestamp */)
 ```
 
 This is useful for paginating through history on demand instead of pulling everything up front.

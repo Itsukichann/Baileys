@@ -82,7 +82,7 @@ export type InteractiveCarouselOptions = {
  *
  * @example
  * ```ts
- * await suki.sendMessage(jid, {
+ * await sock.sendMessage(jid, {
  * 	interactive: {
  * 		body: 'Pick a size',
  * 		footer: 'Shop',

@@ -11,7 +11,7 @@ name: Bridge WASM Build
 on:
   push:
     branches:
-      - main
+      - master
       - develop
     paths:
       - 'packages/core/**'
