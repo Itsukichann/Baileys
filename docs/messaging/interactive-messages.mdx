@@ -199,7 +199,7 @@ WhatsApp only shows template messages that come from the WhatsApp Business API. 
 Replies arrive in `messages.upsert` like any other message. `getInteractiveResponse` turns every reply type into one shape.
 
 ```typescript
-import { getInteractiveResponse } from 'baileys'
+import { getInteractiveResponse } from '@itsukichan/baileys'
 
 sock.ev.on('messages.upsert', ({ messages }) => {
 	for (const msg of messages) {
@@ -239,7 +239,7 @@ For `native_flow` replies, `params` holds the parsed `paramsJson` and `id` holds
 You can answer interactive messages from Baileys too.
 
 ```typescript
-import { proto } from 'baileys'
+import { proto } from '@itsukichan/baileys'
 
 // quick reply on an interactive message or template
 await sock.sendMessage(jid, {
@@ -296,7 +296,7 @@ Native flow replies carry `native_flow_name` on the `<enc>` node. Baileys sets `
 If you build the proto yourself and send it with `relayMessage`, add the node with `getBizNodeForMessage`:
 
 ```typescript
-import { getBizNodeForMessage } from 'baileys'
+import { getBizNodeForMessage } from '@itsukichan/baileys'
 
 const bizNode = getBizNodeForMessage(message)
 await sock.relayMessage(jid, message, {
