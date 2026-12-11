@@ -35,14 +35,14 @@ jobs:
           [[ "$RELEASE_TAG" =~ ^v[0-9] ]] || { echo "::error::$RELEASE_TAG is not a release tag." >&2; exit 1; }
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Require the tagged commit to be on master
+      - name: Require the tagged commit to be on main
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_SHA: ${{ steps.release.outputs.sha }}
         run: |
-          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/master...$RELEASE_SHA" --jq .status)"
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$RELEASE_SHA" --jq .status)"
           if [ "$status" != "identical" ] && [ "$status" != "behind" ]; then
-            echo "::error::$RELEASE_TAG points at $RELEASE_SHA, which is not on master ($status). Tag a commit on master." >&2
+            echo "::error::$RELEASE_TAG points at $RELEASE_SHA, which is not on main ($status). Tag a commit on main." >&2
             exit 1
           fi
 
@@ -82,7 +82,7 @@ jobs:
           echo "Publishing with dist-tag: $tag"
 
       - name: Build baileys
-        run: pnpm --filter baileys build
+        run: pnpm --filter @itsukichan/baileys build
 
       # npm publish does NOT rewrite the `workspace:` protocol (only pnpm/yarn do) and the
       # root has no `workspaces` field, so the published manifest would keep `workspace:^`
@@ -128,7 +128,7 @@ jobs:
 
       # Each publish is skipped when that version is already on npm, so a rerun finishes a
       # release that failed partway instead of failing on the package that did go out.
-      - name: Publish in NPM (as `baileys`)
+      - name: Publish in NPM (as `@itsukichan/baileys`)
         working-directory: packages/baileys
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -139,18 +139,6 @@ jobs:
             npm publish --access public --provenance --tag ${{ steps.dist_tag.outputs.tag }}
           fi
 
-      - name: Publish in NPM (whiskeysockets scope)
-        working-directory: packages/baileys
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          if npm view "@whiskeysockets/baileys@$VERSION" version >/dev/null 2>&1; then
-            echo "@whiskeysockets/baileys@$VERSION is already published; skipping."
-          else
-            npx json -I -f package.json -e "this.name='@whiskeysockets/baileys'"
-            npm publish --access public --provenance --tag ${{ steps.dist_tag.outputs.tag }}
-            npx json -I -f package.json -e "this.name='baileys'"
-          fi
 
       - name: Check for an existing GitHub release
         id: existing_release
@@ -169,7 +157,8 @@ jobs:
         id: generate_changelog
         working-directory: packages/baileys
         run: |
-          changelog=$(npm run changelog:last --silent)
+          changelog=$(npm run changelog:last --silent || true)
+          if [ -z "$changelog" ]; then changelog="Release ${{ github.ref_name }}. See the commit history for changes."; fi
           echo "changelog<<EOF" >> $GITHUB_OUTPUT
           echo "${changelog}" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
