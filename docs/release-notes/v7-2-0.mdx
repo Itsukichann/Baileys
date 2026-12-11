@@ -56,7 +56,7 @@ The calling stack is [whatsapp-rust](https://github.com/oxidezap/whatsapp-rust)'
 ```typescript
 import { CallStatus, createAudioPlayer, createAudioResource, createCallManager, entersState } from 'baileys-voip'
 
-const calls = createCallManager(sock)
+const calls = createCallManager(suki)
 
 calls.on('incoming', async offer => {
 	const call = await offer.accept()
@@ -84,14 +84,14 @@ The package ships with an interactive call tester. `npx -p baileys-voip -p node-
 
 Start with the [calls overview](/calls/overview) for requirements, install and a first call.
 
-Baileys itself has a new hook for calling plugins: `sock.setCallStanzaHandler(handler)` sees every `<call>` stanza before Baileys processes it and can take over its ack. Without a handler, Baileys acks call stanzas as before and still emits the `call` event for every stanza. ([#3039](https://github.com/WhiskeySockets/Baileys/pull/3039))
+Baileys itself has a new hook for calling plugins: `suki.setCallStanzaHandler(handler)` sees every `<call>` stanza before Baileys processes it and can take over its ack. Without a handler, Baileys acks call stanzas as before and still emits the `call` event for every stanza. ([#3039](https://github.com/WhiskeySockets/Baileys/pull/3039))
 
 ## Buttons, lists and interactive messages
 
 `sendMessage` can send buttons, lists, templates and interactive messages again, including native flow buttons and carousels with media cards. It adds the `<biz>` node WhatsApp needs next to these messages, which WhatsApp Web requires before it renders them. ([#3031](https://github.com/WhiskeySockets/Baileys/pull/3031))
 
 ```typescript
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	interactive: {
 		body: 'Pick a size',
 		nativeFlow: {
@@ -111,8 +111,8 @@ await sock.sendMessage(jid, {
 **Group statuses.** You can post, receive, react to, reply to and delete statuses posted inside a group. Pass `groupStatus: true` when you send to the group. Incoming group statuses set `isGroupStatus`. ([#3032](https://github.com/WhiskeySockets/Baileys/pull/3032))
 
 ```typescript
-const post = await sock.sendMessage(groupJid, { text: 'Meeting moved to 3pm' }, { groupStatus: true })
-await sock.sendMessage(groupJid, { delete: post.key }, { groupStatus: true })
+const post = await suki.sendMessage(groupJid, { text: 'Meeting moved to 3pm' }, { groupStatus: true })
+await suki.sendMessage(groupJid, { delete: post.key }, { groupStatus: true })
 ```
 
 WhatsApp Web receives group statuses but does not post them, so the posting stanza follows what WhatsApp Web accepts on receipt. Test it with your own groups before you rely on it.
@@ -128,7 +128,7 @@ See [group statuses](/features/broadcasts-stories#group-statuses) and [receiving
 Baileys supports both sides of "Send message history" to new group members. Because Baileys keeps no message store, you pass the messages to share. ([#3033](https://github.com/WhiskeySockets/Baileys/pull/3033))
 
 ```typescript
-await sock.sendGroupHistory(groupJid, ['1234@lid'], messagesFromYourStore)
+await suki.sendGroupHistory(groupJid, ['1234@lid'], messagesFromYourStore)
 ```
 
 - `groupCreate` takes `memberShareGroupHistoryMode`, and `groupMemberShareHistoryMode(jid, mode)` changes it later.
@@ -146,7 +146,7 @@ Secrets are removed when WhatsApp Web would remove the message: on revoke, delet
 The in-memory cache that answers retry receipts is now configurable, and its default changed from 512 messages for 5 minutes to 256 messages with no time limit:
 
 ```typescript
-const sock = makeWASocket({ recentMessageCache: { maxMessages: 512, ttlMs: 300_000 } })
+const suki = makeWASocket({ recentMessageCache: { maxMessages: 512, ttlMs: 300_000 } })
 ```
 
 Custom key stores must accept `message-secret` and should implement `listIds`. The [migration guide](/migration/v7-2-0) has the details.

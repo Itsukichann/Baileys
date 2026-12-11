@@ -23,7 +23,7 @@ describe('Interactive messages (DM)', () => {
 	test('bob receives native flow buttons and alice receives his quick reply', async () => {
 		const body = `Pick a size ${Date.now()}`
 		const received = bob.waitForMessage(m => m.message?.interactiveMessage?.body?.text === body)
-		const sent = await alice.sock.sendMessage(bob.meJid, {
+		const sent = await alice.suki.sendMessage(bob.meJid, {
 			interactive: {
 				body,
 				footer: 'Shop',
@@ -42,7 +42,7 @@ describe('Interactive messages (DM)', () => {
 		expect(nativeFlow?.buttons?.map(b => JSON.parse(b.buttonParamsJson!).id)).toEqual(['size_s', 'size_l'])
 
 		const reply = alice.waitForMessage(m => !!m.message?.templateButtonReplyMessage && !m.key?.fromMe)
-		await bob.sock.sendMessage(
+		await bob.suki.sendMessage(
 			alice.meJid,
 			{ buttonReply: { id: 'size_l', displayText: 'Large', index: 1 }, type: 'template' },
 			{ quoted: msg as WAMessage }
@@ -55,7 +55,7 @@ describe('Interactive messages (DM)', () => {
 	test('bob receives reply buttons and alice receives his button reply', async () => {
 		const body = `Continue? ${Date.now()}`
 		const received = bob.waitForMessage(m => m.message?.buttonsMessage?.contentText === body)
-		await alice.sock.sendMessage(bob.meJid, {
+		await alice.suki.sendMessage(bob.meJid, {
 			replyButtons: { body, buttons: [{ id: 'yes', text: 'Yes' }] }
 		})
 
@@ -63,7 +63,7 @@ describe('Interactive messages (DM)', () => {
 		expect(msg.message?.buttonsMessage?.headerType).toBe(proto.Message.ButtonsMessage.HeaderType.EMPTY)
 
 		const reply = alice.waitForMessage(m => !!m.message?.buttonsResponseMessage && !m.key?.fromMe)
-		await bob.sock.sendMessage(alice.meJid, {
+		await bob.suki.sendMessage(alice.meJid, {
 			buttonReply: { id: 'yes', displayText: 'Yes', index: 0 },
 			type: 'plain'
 		})
@@ -73,7 +73,7 @@ describe('Interactive messages (DM)', () => {
 
 	test('alice receives a native flow response with its params', async () => {
 		const reply = alice.waitForMessage(m => !!m.message?.interactiveResponseMessage && !m.key?.fromMe)
-		await bob.sock.sendMessage(alice.meJid, {
+		await bob.suki.sendMessage(alice.meJid, {
 			nativeFlowResponse: { name: 'galaxy_message', params: { flow_token: 'abc' }, body: 'Sent' }
 		})
 

@@ -80,7 +80,7 @@ const sendWithRefusedDevice = async (refusal: 'user' | 'iq', { refused = [REMOVE
 		['5511999999999', []]
 	])
 	const encryptedFor: string[] = []
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		logger: P({ level: 'silent' }),
 		markOnlineOnConnect: false,
@@ -122,8 +122,8 @@ const sendWithRefusedDevice = async (refusal: 'user' | 'iq', { refused = [REMOVE
 			}
 		})
 	})
-	const ws = sock.ws as unknown as FakeSocketClient
-	await sock.signalRepository.lidMapping.storeLIDPNMappings([{ lid: CONTACT_LID, pn: CONTACT }])
+	const ws = suki.ws as unknown as FakeSocketClient
+	await suki.signalRepository.lidMapping.storeLIDPNMappings([{ lid: CONTACT_LID, pn: CONTACT }])
 
 	const answered = new Set<string>()
 	const sentNodes: BinaryNode[] = []
@@ -141,7 +141,7 @@ const sendWithRefusedDevice = async (refusal: 'user' | 'iq', { refused = [REMOVE
 				const notAcceptable = { tag: 'error', attrs: { code: '406', text: 'not-acceptable' } }
 				const users = getBinaryNodeChildren(getBinaryNodeChild(node, 'key'), 'user')
 				const isKeyFetch = node.attrs.xmlns === 'encrypt' && users.length > 0
-				sock.ws.emit(`TAG:${id}`, {
+				suki.ws.emit(`TAG:${id}`, {
 					tag: 'iq',
 					attrs: { id, type: isKeyFetch && refusal === 'iq' ? 'error' : 'result', from: S_WHATSAPP_NET },
 					content: !isKeyFetch
@@ -167,7 +167,7 @@ const sendWithRefusedDevice = async (refusal: 'user' | 'iq', { refused = [REMOVE
 	})()
 
 	try {
-		await sock.relayMessage(to, { conversation: 'hello' }, { messageId: 'MSG_1' })
+		await suki.relayMessage(to, { conversation: 'hello' }, { messageId: 'MSG_1' })
 		stopped = true
 		await responder
 		while (sentNodes.length < ws.sent.length) {
@@ -181,7 +181,7 @@ const sendWithRefusedDevice = async (refusal: 'user' | 'iq', { refused = [REMOVE
 		stopped = true
 		await responder
 		await new Promise(resolve => setTimeout(resolve, 50))
-		await sock.end(undefined)
+		await suki.end(undefined)
 	}
 }
 

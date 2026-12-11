@@ -41,13 +41,13 @@ const READ_AT = 1_700_000_095
 const setup = async () => {
 	const { state, clear } = await makeSession()
 	state.creds.me = { id: ME_ID, name: 'Me' }
-	const sock = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, markOnlineOnConnect: false })
-	const ws = sock.ws as unknown as FakeSocketClient
+	const suki = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, markOnlineOnConnect: false })
+	const ws = suki.ws as unknown as FakeSocketClient
 	return {
-		sock,
+		suki,
 		ws,
 		teardown: async () => {
-			await sock.end(undefined)
+			await suki.end(undefined)
 			await clear()
 		}
 	}
@@ -62,11 +62,11 @@ const readReceipt = (id: string) => ({
 
 describe('direct chat receipts', () => {
 	it('do not overwrite the message timestamp with the receipt time', async () => {
-		const { sock, ws, teardown } = await setup()
+		const { suki, ws, teardown } = await setup()
 		const updates: unknown[] = []
 		const receipts: unknown[] = []
-		sock.ev.on('messages.update', u => updates.push(...u))
-		sock.ev.on('message-receipt.update', r => receipts.push(...r))
+		suki.ev.on('messages.update', u => updates.push(...u))
+		suki.ev.on('message-receipt.update', r => receipts.push(...r))
 		try {
 			ws.emit('CB:receipt', readReceipt('MSG_1'))
 			await settle()
@@ -90,13 +90,13 @@ describe('direct chat receipts', () => {
 	})
 
 	it('keep the send time of a message buffered with its receipt', async () => {
-		const { sock, ws, teardown } = await setup()
+		const { suki, ws, teardown } = await setup()
 		const upserts: { messageTimestamp?: unknown; status?: unknown }[] = []
-		sock.ev.on('messages.upsert', ({ messages }) => upserts.push(...messages))
+		suki.ev.on('messages.upsert', ({ messages }) => upserts.push(...messages))
 		try {
 			// an offline catch-up delivers our sent message and its read receipt in one buffer
-			sock.ev.buffer()
-			sock.ev.emit('messages.upsert', {
+			suki.ev.buffer()
+			suki.ev.emit('messages.upsert', {
 				type: 'append',
 				messages: [
 					{
@@ -108,7 +108,7 @@ describe('direct chat receipts', () => {
 			})
 			ws.emit('CB:receipt', readReceipt('MSG_2'))
 			await settle()
-			await sock.ev.flush()
+			await suki.ev.flush()
 			await settle()
 
 			expect(upserts).toHaveLength(1)

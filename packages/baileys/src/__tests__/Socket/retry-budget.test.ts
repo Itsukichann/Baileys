@@ -69,7 +69,7 @@ const retryReceipt = (id: string, count: number, moreIds: string[] = []): Binary
 const setup = (maxMsgRetryCount: number) => {
 	const creds = initAuthCreds()
 	creds.me = { id: ME_PN, lid: ME_LID, name: 'Me' }
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		logger: P({ level: 'silent' }),
 		markOnlineOnConnect: false,
@@ -84,7 +84,7 @@ const setup = (maxMsgRetryCount: number) => {
 			encryptMessage: async () => ({ type: 'msg' as const, ciphertext: new Uint8Array([1, 2, 3]) })
 		})
 	})
-	const ws = sock.ws as unknown as FakeSocketClient
+	const ws = suki.ws as unknown as FakeSocketClient
 
 	// answers every iq the socket sends (the session refresh before a resend) with an empty result
 	const answered = new Set<string>()
@@ -98,7 +98,7 @@ const setup = (maxMsgRetryCount: number) => {
 			const id = node.attrs.id
 			if (node.tag !== 'iq' || !id || answered.has(id)) continue
 			answered.add(id)
-			sock.ws.emit(`TAG:${id}`, {
+			suki.ws.emit(`TAG:${id}`, {
 				tag: 'iq',
 				attrs: { id, type: 'result', from: S_WHATSAPP_NET },
 				content: [{ tag: 'list', attrs: {} }]
@@ -114,7 +114,7 @@ const setup = (maxMsgRetryCount: number) => {
 		}
 	})()
 
-	const [handleReceipt] = sock.ws.listeners('CB:receipt') as ((node: BinaryNode) => Promise<void>)[]
+	const [handleReceipt] = suki.ws.listeners('CB:receipt') as ((node: BinaryNode) => Promise<void>)[]
 
 	return {
 		receive: (node: BinaryNode) => handleReceipt!(node),
@@ -127,7 +127,7 @@ const setup = (maxMsgRetryCount: number) => {
 			stopped = true
 			await responder
 			await new Promise(resolve => setTimeout(resolve, 50))
-			await sock.end(undefined)
+			await suki.end(undefined)
 		}
 	}
 }

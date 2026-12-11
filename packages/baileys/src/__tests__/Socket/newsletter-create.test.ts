@@ -35,14 +35,14 @@ const createdWithoutPicture = {
 }
 
 describe('newsletterCreate', () => {
-	const sock = makeNewsletterSocket({} as SocketConfig)
+	const suki = makeNewsletterSocket({} as SocketConfig)
 
 	beforeEach(() => query.mockReset())
 
 	it('returns the metadata of a channel created without a picture', async () => {
 		query.mockResolvedValueOnce(mexReply({ xwa2_newsletter_create: createdWithoutPicture }))
 
-		const meta = await sock.newsletterCreate('Test Channel', 'Test Description')
+		const meta = await suki.newsletterCreate('Test Channel', 'Test Description')
 
 		expect(meta).toMatchObject({
 			id: '120363000000000000@newsletter',
@@ -66,7 +66,7 @@ describe('newsletterCreate', () => {
 			})
 		)
 
-		const meta = await sock.newsletterCreate('Test Channel')
+		const meta = await suki.newsletterCreate('Test Channel')
 
 		expect(meta.id).toBe('120363000000000000@newsletter')
 		expect(meta.description).toBeUndefined()
@@ -75,7 +75,7 @@ describe('newsletterCreate', () => {
 	it('throws a Boom instead of a TypeError when the create returns null', async () => {
 		query.mockResolvedValueOnce(mexReply({ xwa2_newsletter_create: null }))
 
-		await expect(sock.newsletterCreate('Test Channel')).rejects.toMatchObject({
+		await expect(suki.newsletterCreate('Test Channel')).rejects.toMatchObject({
 			isBoom: true,
 			message: expect.stringContaining('Failed to create newsletter')
 		})

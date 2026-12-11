@@ -14,15 +14,15 @@ import makeWASocket, { useMultiFileAuthState } from '@whiskeysockets/baileys'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
 })
 
-sock.ev.on('connection.update', ({ qr }) => {
+suki.ev.on('connection.update', ({ qr }) => {
   if (qr) console.log('QR:', qr)
 })
 
-sock.ev.on('creds.update', saveCreds)
+suki.ev.on('creds.update', saveCreds)
 ```
 
 ## Como o estado de autenticação é estruturado
@@ -58,14 +58,14 @@ import P from 'pino'
 const logger = P({ level: 'silent' })
 const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: {
     creds: state.creds,
     keys: makeCacheableSignalKeyStore(state.keys, logger),
   },
 })
 
-sock.ev.on('creds.update', saveCreds)
+suki.ev.on('creds.update', saveCreds)
 ```
 
 ## Exemplo completo de reconexão
@@ -84,14 +84,14 @@ const logger = P({ level: 'silent' })
 async function connectToWhatsApp() {
   const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-  const sock = makeWASocket({
+  const suki = makeWASocket({
     auth: {
       creds: state.creds,
       keys: makeCacheableSignalKeyStore(state.keys, logger),
     },
   })
 
-  sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
+  suki.ev.on('connection.update', ({ connection, lastDisconnect }) => {
     if (connection === 'close') {
       const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode
 
@@ -110,7 +110,7 @@ async function connectToWhatsApp() {
     }
   })
 
-  sock.ev.on('creds.update', saveCreds)
+  suki.ev.on('creds.update', saveCreds)
 }
 
 connectToWhatsApp()

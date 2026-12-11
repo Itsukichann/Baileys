@@ -34,15 +34,15 @@ const { makeSession } = await import('../TestUtils/session')
 
 const withSocket = async (
 	config: Partial<UserFacingSocketConfig>,
-	run: (sock: ReturnType<typeof makeWASocket>) => Promise<void> | void
+	run: (suki: ReturnType<typeof makeWASocket>) => Promise<void> | void
 ) => {
 	const { state, clear } = await makeSession()
 	state.creds.me = { id: '15550000001:1@s.whatsapp.net', name: 'Me' }
-	const sock = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, markOnlineOnConnect: false, ...config })
+	const suki = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, markOnlineOnConnect: false, ...config })
 	try {
-		await run(sock)
+		await run(suki)
 	} finally {
-		await sock.end(undefined)
+		await suki.end(undefined)
 		await clear()
 	}
 }
@@ -51,8 +51,8 @@ const JID = '15550000002@s.whatsapp.net'
 
 describe('recentMessageCache socket config', () => {
 	it('sizes the retry cache from recentMessageCache.maxMessages', async () => {
-		await withSocket({ recentMessageCache: { maxMessages: 2 } }, sock => {
-			const cache = sock.messageRetryManager!
+		await withSocket({ recentMessageCache: { maxMessages: 2 } }, suki => {
+			const cache = suki.messageRetryManager!
 			cache.addRecentMessage(JID, 'A', { conversation: 'a' })
 			cache.addRecentMessage(JID, 'B', { conversation: 'b' })
 			cache.addRecentMessage(JID, 'C', { conversation: 'c' })
@@ -62,8 +62,8 @@ describe('recentMessageCache socket config', () => {
 	})
 
 	it('applies recentMessageCache.ttlMs', async () => {
-		await withSocket({ recentMessageCache: { ttlMs: 10 } }, async sock => {
-			const cache = sock.messageRetryManager!
+		await withSocket({ recentMessageCache: { ttlMs: 10 } }, async suki => {
+			const cache = suki.messageRetryManager!
 			cache.addRecentMessage(JID, 'A', { conversation: 'a' })
 			await new Promise(resolve => setTimeout(resolve, 40))
 			expect(cache.getRecentMessage(JID, 'A')).toBeUndefined()
@@ -71,8 +71,8 @@ describe('recentMessageCache socket config', () => {
 	})
 
 	it('keeps 256 messages with no time limit when unset', async () => {
-		await withSocket({}, async sock => {
-			const cache = sock.messageRetryManager!
+		await withSocket({}, async suki => {
+			const cache = suki.messageRetryManager!
 			for (let i = 0; i < 257; i++) cache.addRecentMessage(JID, `M${i}`, { conversation: `${i}` })
 			await new Promise(resolve => setTimeout(resolve, 20))
 			expect(cache.getRecentMessage(JID, 'M0')).toBeUndefined()
@@ -81,8 +81,8 @@ describe('recentMessageCache socket config', () => {
 	})
 
 	it('does not create the cache when enableRecentMessageCache is false', async () => {
-		await withSocket({ enableRecentMessageCache: false, recentMessageCache: { maxMessages: 10 } }, sock => {
-			expect(sock.messageRetryManager).toBeNull()
+		await withSocket({ enableRecentMessageCache: false, recentMessageCache: { maxMessages: 10 } }, suki => {
+			expect(suki.messageRetryManager).toBeNull()
 		})
 	})
 })
@@ -98,21 +98,21 @@ describe('sending a revoke', () => {
 					throw new Error('metadata unavailable')
 				}
 			},
-			async sock => {
-				sock.messageSecretStore.remember(
+			async suki => {
+				suki.messageSecretStore.remember(
 					target,
 					{ conversation: 'hi', messageContextInfo: { messageSecret: Buffer.alloc(32, 1) } },
 					1700000000
 				)
-				sock.messageRetryManager!.addRecentMessage(GROUP, 'TARGET', { conversation: 'hi' })
+				suki.messageRetryManager!.addRecentMessage(GROUP, 'TARGET', { conversation: 'hi' })
 
 				await expect(
-					sock.relayMessage(GROUP, { protocolMessage: { type: 0, key: target } }, { messageId: 'REVOKE' })
+					suki.relayMessage(GROUP, { protocolMessage: { type: 0, key: target } }, { messageId: 'REVOKE' })
 				).rejects.toThrow('metadata unavailable')
-				await sock.messageSecretStore.flush()
+				await suki.messageSecretStore.flush()
 
-				expect(await sock.messageSecretStore.get(target)).toBeDefined()
-				expect(sock.messageRetryManager!.getRecentMessage(GROUP, 'TARGET')).toBeDefined()
+				expect(await suki.messageSecretStore.get(target)).toBeDefined()
+				expect(suki.messageRetryManager!.getRecentMessage(GROUP, 'TARGET')).toBeDefined()
 			}
 		)
 	})

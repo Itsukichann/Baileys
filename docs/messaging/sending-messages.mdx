@@ -1,16 +1,16 @@
 ---
 title: "Send messages"
-description: "Text, links, contacts, locations, reactions, polls, and pins via `sock.sendMessage`."
+description: "Text, links, contacts, locations, reactions, polls, and pins via `suki.sendMessage`."
 ---
 
-Every message in Baileys goes through a single method: `sock.sendMessage(jid, content, options?)`. The `jid` is the WhatsApp ID of the recipient, `content` is an `AnyMessageContent` object describing the message type, and the optional `options` parameter accepts `MiscMessageGenerationOptions` for things like quoting, disappearing messages, and timestamps.
+Every message in Baileys goes through a single method: `suki.sendMessage(jid, content, options?)`. The `jid` is the WhatsApp ID of the recipient, `content` is an `AnyMessageContent` object describing the message type, and the optional `options` parameter accepts `MiscMessageGenerationOptions` for things like quoting, disappearing messages, and timestamps.
 
 ```typescript
 const jid: string
 const content: AnyMessageContent
 const options: MiscMessageGenerationOptions
 
-sock.sendMessage(jid, content, options)
+suki.sendMessage(jid, content, options)
 ```
 
 <Info>
@@ -24,7 +24,7 @@ See the full list of content types in the [AnyMessageContent type alias](https:/
 The simplest message sends a plain string in the `text` field.
 
 ```typescript
-await sock.sendMessage(jid, { text: 'hello world' })
+await suki.sendMessage(jid, { text: 'hello world' })
 ```
 
 ### Quote / reply
@@ -32,7 +32,7 @@ await sock.sendMessage(jid, { text: 'hello world' })
 Pass the original `WAMessage` object as `quoted` in the options to thread a reply beneath it. This works with all message types.
 
 ```typescript
-await sock.sendMessage(jid, { text: 'hello world' }, { quoted: message })
+await suki.sendMessage(jid, { text: 'hello world' }, { quoted: message })
 ```
 
 ### Mention a user
@@ -40,7 +40,7 @@ await sock.sendMessage(jid, { text: 'hello world' }, { quoted: message })
 Include the `@number` mention in the text and list the full JIDs in `mentions`. The `@` prefix in the text is optional but recommended so WhatsApp highlights the mention in the UI.
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         text: '@12345678901',
@@ -55,7 +55,7 @@ Retrieve the `WAMessage` object from your store and pass it as `forward`. WhatsA
 
 ```typescript
 const msg = getMessageFromStore() // implement this on your end
-await sock.sendMessage(jid, { forward: msg }) // WA forward the message!
+await suki.sendMessage(jid, { forward: msg }) // WA forward the message!
 ```
 
 ### Location message
@@ -63,7 +63,7 @@ await sock.sendMessage(jid, { forward: msg }) // WA forward the message!
 Send a pin on the map by providing `degreesLatitude` and `degreesLongitude`.
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         location: {
@@ -86,7 +86,7 @@ const vcard = 'BEGIN:VCARD\n' // metadata of the contact card
             + 'TEL;type=CELL;type=VOICE;waid=911234567890:+91 12345 67890\n' // WhatsApp ID + phone number
             + 'END:VCARD'
 
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         contacts: {
@@ -102,7 +102,7 @@ await sock.sendMessage(
 Pass the `key` of the message you want to react to. Use an empty string for `text` to remove an existing reaction.
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         react: {
@@ -124,7 +124,7 @@ Pin or unpin a message by passing its `key`. Set `type` to `1` to pin and `0` to
 | 30 days  | 2592000   |
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         pin: {
@@ -141,7 +141,7 @@ await sock.sendMessage(
 Create a poll with a name, an array of option strings, and the number of options a voter can select. Set `toAnnouncementGroup` to `true` when posting to a community announcement group.
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         poll: {
@@ -171,7 +171,7 @@ yarn add link-preview-js
 Once installed, send a message with a URL in the `text` field — Baileys detects the URL automatically and fetches preview metadata.
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         text: 'Hi, this was sent using https://github.com/whiskeysockets/baileys'
@@ -194,7 +194,7 @@ Send a protocol message to enable or disable disappearing messages in a chat, or
   <Step title="Enable disappearing messages for a chat">
     ```typescript
     // turn on disappearing messages
-    await sock.sendMessage(
+    await suki.sendMessage(
         jid,
         // this is 1 week in seconds -- how long you want messages to appear for
         { disappearingMessagesInChat: WA_DEFAULT_EPHEMERAL }
@@ -204,13 +204,13 @@ Send a protocol message to enable or disable disappearing messages in a chat, or
   <Step title="Send a single disappearing message">
     ```typescript
     // will send as a disappearing message
-    await sock.sendMessage(jid, { text: 'hello' }, { ephemeralExpiration: WA_DEFAULT_EPHEMERAL })
+    await suki.sendMessage(jid, { text: 'hello' }, { ephemeralExpiration: WA_DEFAULT_EPHEMERAL })
     ```
   </Step>
   <Step title="Disable disappearing messages for a chat">
     ```typescript
     // turn off disappearing messages
-    await sock.sendMessage(
+    await suki.sendMessage(
         jid,
         { disappearingMessagesInChat: false }
     )

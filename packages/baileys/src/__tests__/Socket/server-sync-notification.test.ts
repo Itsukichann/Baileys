@@ -75,7 +75,7 @@ const settle = (ms = 200) => new Promise(resolve => setTimeout(resolve, ms))
 const setup = async () => {
 	const { state, clear } = await makeSession()
 	state.creds.me = { id: '15550000001:1@s.whatsapp.net', name: 'Test User' }
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		auth: state,
 		markOnlineOnConnect: false,
@@ -84,7 +84,7 @@ const setup = async () => {
 	})
 	deliver = frames => {
 		nextFrames = frames
-		sock.ws.emit('message', Buffer.alloc(0))
+		suki.ws.emit('message', Buffer.alloc(0))
 	}
 
 	return {
@@ -96,7 +96,7 @@ const setup = async () => {
 			reply = undefined
 			deliver = undefined
 			sent.length = 0
-			await sock.end(undefined)
+			await suki.end(undefined)
 			await clear()
 		}
 	}

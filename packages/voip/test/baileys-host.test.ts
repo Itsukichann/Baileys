@@ -97,11 +97,11 @@ function fakeSocket() {
 			ws.emit(`TAG:${node.attrs.id}`, ack)
 		}
 	}
-	const sock = fake as unknown as WASocket
-	const host = createVoipHost(sock, async () => {
+	const suki = fake as unknown as WASocket
+	const host = createVoipHost(suki, async () => {
 		throw new Error('unexpected relay dial')
 	})
-	return { fake, sock, host, ws, ev, calls, errors, tokens }
+	return { fake, suki, host, ws, ev, calls, errors, tokens }
 }
 
 const ack: BinaryNode = {
@@ -236,11 +236,11 @@ test('resolvePeer fails if device discovery has no LID mapping', async () => {
 })
 
 test('tapCallStanzas forwards flagged node bytes and removes only its listener', async () => {
-	const { sock, ws } = fakeSocket()
+	const { suki, ws } = fakeSocket()
 	const forwarded: Uint8Array[] = []
 	const existing: BinaryNode[] = []
 	ws.on('CB:call', node => existing.push(node))
-	const untap = tapCallStanzas(sock, bytes => {
+	const untap = tapCallStanzas(suki, bytes => {
 		forwarded.push(bytes)
 	})
 	ws.emit('CB:call', offer)
@@ -349,11 +349,11 @@ test('encryptForDevices with requireAll fails on any device it cannot key', asyn
 })
 
 test('tapCallStanzas uses the Baileys hook and turns the engine decision into the ack owner', async () => {
-	const { fake, sock, ws, errors } = fakeSocket()
+	const { fake, suki, ws, errors } = fakeSocket()
 	const hook = withHook(fake)
 	const forwarded: Uint8Array[] = []
 	const decisions: (CallStanzaAck | void | Error)[] = ['handled', 'baileys', undefined, new Error('ingest failed')]
-	const untap = tapCallStanzas(sock, async bytes => {
+	const untap = tapCallStanzas(suki, async bytes => {
 		forwarded.push(bytes)
 		const decision = decisions.shift()
 		if (decision instanceof Error) throw decision
@@ -379,10 +379,10 @@ test('tapCallStanzas uses the Baileys hook and turns the engine decision into th
 })
 
 test('tapCallStanzas forwards hooked stanzas synchronously, in arrival order', async () => {
-	const { fake, sock } = fakeSocket()
+	const { fake, suki } = fakeSocket()
 	const hook = withHook(fake)
 	const order: string[] = []
-	tapCallStanzas(sock, bytes => {
+	tapCallStanzas(suki, bytes => {
 		order.push(String(bytes.length))
 	})
 	const small: BinaryNode = { tag: 'call', attrs: { id: 'a' } }
@@ -392,8 +392,8 @@ test('tapCallStanzas forwards hooked stanzas synchronously, in arrival order', a
 })
 
 test('tapCallStanzas reports a rejected decision on the CB:call fallback', async () => {
-	const { sock, ws, errors } = fakeSocket()
-	tapCallStanzas(sock, async () => {
+	const { suki, ws, errors } = fakeSocket()
+	tapCallStanzas(suki, async () => {
 		throw new Error('late failure')
 	})
 	ws.emit('CB:call', offer)

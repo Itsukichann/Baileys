@@ -74,7 +74,7 @@ const { makeSession } = await import('../TestUtils/session')
 const setup = async () => {
 	const { state, clear } = await makeSession()
 	state.creds.me = { id: '15550000001:1@s.whatsapp.net', name: 'Test User' }
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		auth: state,
 		markOnlineOnConnect: false,
@@ -83,16 +83,16 @@ const setup = async () => {
 	})
 	deliver = frames => {
 		nextFrames = frames
-		sock.ws.emit('message', Buffer.alloc(0))
+		suki.ws.emit('message', Buffer.alloc(0))
 	}
 
 	return {
-		sock,
+		suki,
 		teardown: async () => {
 			reply = undefined
 			deliver = undefined
 			sent.length = 0
-			await sock.end(undefined)
+			await suki.end(undefined)
 			await clear()
 		}
 	}
@@ -170,9 +170,9 @@ describe('community queries', () => {
 			request.tag === 'iq' && request.attrs.xmlns === 'w:g2'
 				? iqResult(request, [parentGroupNode('120363000000000001', 'My Community')])
 				: undefined
-		const { sock, teardown } = await setup()
+		const { suki, teardown } = await setup()
 		try {
-			const meta = await sock.communityMetadata('120363000000000001@g.us')
+			const meta = await suki.communityMetadata('120363000000000001@g.us')
 			expect(meta.subject).toBe('My Community')
 			expect(meta.isCommunity).toBe(true)
 		} finally {
@@ -194,9 +194,9 @@ describe('community queries', () => {
 						}
 					])
 				: undefined
-		const { sock, teardown } = await setup()
+		const { suki, teardown } = await setup()
 		try {
-			const all = await sock.communityFetchAllParticipating()
+			const all = await suki.communityFetchAllParticipating()
 			expect(Object.keys(all)).toEqual(['120363000000000001@g.us'])
 			expect(all['120363000000000001@g.us']?.subject).toBe('My Community')
 			expect(all['120363000000000001@g.us']?.isCommunity).toBe(true)

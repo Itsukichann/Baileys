@@ -21,7 +21,7 @@ Prefer `{ url }` or `{ stream }` over a raw `Buffer`. When you pass a URL, Baile
 ### Image message
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         image: {
@@ -37,7 +37,7 @@ await sock.sendMessage(
 Set `ptv: true` to send the video as a video note (circle video).
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         video: {
@@ -53,23 +53,23 @@ Baileys reads `seconds`, `width` and `height` from the MP4 or MOV file when you 
 
 ### Associated messages
 
-Use `association: { type, parent }` in `sock.sendMessage` to link a message to another message. Pass the whole message or its key as `parent`. If the same socket is still waiting for the parent's server acknowledgement, Baileys holds the child until the ACK arrives. Album children can send while that ACK is pending. The wait uses `defaultQueryTimeoutMs`. Set `defaultQueryTimeoutMs: undefined` in the socket config to disable the default timeout for all queries on that socket. The child then waits for the acknowledgement or for the connection to close.
+Use `association: { type, parent }` in `suki.sendMessage` to link a message to another message. Pass the whole message or its key as `parent`. If the same socket is still waiting for the parent's server acknowledgement, Baileys holds the child until the ACK arrives. Album children can send while that ACK is pending. The wait uses `defaultQueryTimeoutMs`. Set `defaultQueryTimeoutMs: undefined` in the socket config to disable the default timeout for all queries on that socket. The child then waits for the acknowledgement or for the connection to close.
 
 Send the standard file first. The `'HD'` shortcut selects `HD_IMAGE_DUAL_UPLOAD` for images and `HD_VIDEO_DUAL_UPLOAD` for videos.
 
 ```typescript
-const sent = await sock.sendMessage(jid, { image: standardFile })
+const sent = await suki.sendMessage(jid, { image: standardFile })
 if (sent) {
-    await sock.sendMessage(jid, { image: hdFile, association: { type: 'HD', parent: sent } })
+    await suki.sendMessage(jid, { image: hdFile, association: { type: 'HD', parent: sent } })
 }
 ```
 
 For a second copy of a video encoded in HEVC, use `HEVC_VIDEO_DUAL_UPLOAD`.
 
 ```typescript
-const sent = await sock.sendMessage(jid, { video: standardFile })
+const sent = await suki.sendMessage(jid, { video: standardFile })
 if (sent) {
-    await sock.sendMessage(jid, { video: hevcFile, association: { type: 'HEVC_VIDEO_DUAL_UPLOAD', parent: sent } })
+    await suki.sendMessage(jid, { video: hevcFile, association: { type: 'HEVC_VIDEO_DUAL_UPLOAD', parent: sent } })
 }
 ```
 
@@ -115,7 +115,7 @@ import { createHash } from 'node:crypto'
 
 const values = ['Red', 'Blue']
 const images = [red, blue] // Buffers containing the files to send
-const poll = await sock.sendMessage(jid, {
+const poll = await suki.sendMessage(jid, {
     poll: {
         name: 'Color?',
         values,
@@ -124,8 +124,8 @@ const poll = await sock.sendMessage(jid, {
     }
 })
 if (poll) {
-    await sock.sendMessage(jid, { image: red, caption: 'Red', association: { type: 'MEDIA_POLL', parent: poll } })
-    await sock.sendMessage(jid, { image: blue, caption: 'Blue', association: { type: 'MEDIA_POLL', parent: poll } })
+    await suki.sendMessage(jid, { image: red, caption: 'Red', association: { type: 'MEDIA_POLL', parent: poll } })
+    await suki.sendMessage(jid, { image: blue, caption: 'Blue', association: { type: 'MEDIA_POLL', parent: poll } })
 }
 ```
 
@@ -134,12 +134,12 @@ if (poll) {
 Send the album with the image and video counts. Then send each file separately with a `MEDIA_ALBUM` association.
 
 ```typescript
-const album = await sock.sendMessage(jid, {
+const album = await suki.sendMessage(jid, {
     album: { expectedImageCount: 1, expectedVideoCount: 1 }
 })
 if (album) {
-    await sock.sendMessage(jid, { image: photo, association: { type: 'MEDIA_ALBUM', parent: album } })
-    await sock.sendMessage(jid, { video: clip, association: { type: 'MEDIA_ALBUM', parent: album } })
+    await suki.sendMessage(jid, { image: photo, association: { type: 'MEDIA_ALBUM', parent: album } })
+    await suki.sendMessage(jid, { video: clip, association: { type: 'MEDIA_ALBUM', parent: album } })
 }
 ```
 
@@ -148,7 +148,7 @@ if (album) {
 WhatsApp does not support `.gif` files. Send GIFs as `.mp4` videos with the `gifPlayback` flag set to `true`.
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         video: fs.readFileSync('Media/ma_gif.mp4'),
@@ -163,7 +163,7 @@ await sock.sendMessage(
 Stickers are `.webp` files. Baileys reads the WebP header and sets `isAnimated` for animated stickers, whether you pass a `Buffer`, a `url` or a `stream`. Pass `isAnimated` yourself to override the detection.
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         sticker: fs.readFileSync('Media/sticker.webp')
@@ -180,7 +180,7 @@ ffmpeg -i input.mp4 -c:a libopus -ac 1 -avoid_negative_ts make_zero output.ogg
 ```
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         audio: {
@@ -205,7 +205,7 @@ If you leave out `seconds`, Baileys reads the duration from the file's headers w
 Add `viewOnce: true` to any media content object to make the message self-destruct after the recipient views it. This works with images, videos, and audio.
 
 ```typescript
-await sock.sendMessage(
+await suki.sendMessage(
     jid,
     {
         image: {
@@ -232,13 +232,13 @@ Without these dependencies, thumbnails are omitted and messages still send succe
 
 Use `downloadMediaMessage` to save incoming media. Pass `'stream'` as the second argument to get a `Readable` (recommended for large files), or `'buffer'` to get the full file as a `Buffer`.
 
-Pass `reuploadRequest: sock.updateMediaMessage` so Baileys can automatically re-request media that has expired from WhatsApp's servers.
+Pass `reuploadRequest: suki.updateMediaMessage` so Baileys can automatically re-request media that has expired from WhatsApp's servers.
 
 ```typescript
 import { createWriteStream } from 'fs'
 import { downloadMediaMessage, getContentType } from '@whiskeysockets/baileys'
 
-sock.ev.on('messages.upsert', async ({ messages }) => {
+suki.ev.on('messages.upsert', async ({ messages }) => {
     for (const m of messages) {
         if (!m.message) continue
         const messageType = getContentType(m.message) // 'imageMessage', 'videoMessage', etc.
@@ -251,7 +251,7 @@ sock.ev.on('messages.upsert', async ({ messages }) => {
                 {
                     logger,
                     // pass this so that Baileys can request a re-upload of expired media
-                    reuploadRequest: sock.updateMediaMessage
+                    reuploadRequest: suki.updateMediaMessage
                 }
             )
             const writeStream = createWriteStream('./my-download.jpeg')
@@ -266,9 +266,9 @@ sock.ev.on('messages.upsert', async ({ messages }) => {
 WhatsApp automatically removes media from its servers after a period of time. If a device still has the original file, it can re-upload it so other devices can download it again. Call `updateMediaMessage` with the message object to trigger a re-upload request:
 
 ```typescript
-await sock.updateMediaMessage(msg)
+await suki.updateMediaMessage(msg)
 ```
 
 <Note>
-Passing `reuploadRequest: sock.updateMediaMessage` to `downloadMediaMessage` handles this automatically — Baileys retries the download after requesting a re-upload when it receives a `404` or `410` HTTP error from WhatsApp's media servers.
+Passing `reuploadRequest: suki.updateMediaMessage` to `downloadMediaMessage` handles this automatically — Baileys retries the download after requesting a re-upload when it receives a `404` or `410` HTTP error from WhatsApp's media servers.
 </Note>

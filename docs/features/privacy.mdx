@@ -8,8 +8,8 @@ Baileys gives you programmatic access to the same privacy controls available in 
 ## Block and unblock users
 
 ```typescript
-await sock.updateBlockStatus(jid, 'block')   // Block user
-await sock.updateBlockStatus(jid, 'unblock') // Unblock user
+await suki.updateBlockStatus(jid, 'block')   // Block user
+await suki.updateBlockStatus(jid, 'unblock') // Unblock user
 ```
 
 ## Fetch all privacy settings
@@ -17,7 +17,7 @@ await sock.updateBlockStatus(jid, 'unblock') // Unblock user
 Pass `true` to force a fresh fetch from WhatsApp.
 
 ```typescript
-const privacySettings = await sock.fetchPrivacySettings(true)
+const privacySettings = await suki.fetchPrivacySettings(true)
 console.log('privacy settings: ' + privacySettings)
 ```
 
@@ -26,7 +26,7 @@ console.log('privacy settings: ' + privacySettings)
 Returns an array of JIDs you have blocked.
 
 ```typescript
-const response = await sock.fetchBlocklist()
+const response = await suki.fetchBlocklist()
 console.log(response)
 ```
 
@@ -36,7 +36,7 @@ Controls who can see the last time you were active on WhatsApp.
 
 ```typescript
 const value = 'all' // 'contacts' | 'contact_blacklist' | 'none'
-await sock.updateLastSeenPrivacy(value)
+await suki.updateLastSeenPrivacy(value)
 ```
 
 | Value               | Who can see your last seen   |
@@ -52,7 +52,7 @@ Controls who can see when you are currently online.
 
 ```typescript
 const value = 'all' // 'match_last_seen'
-await sock.updateOnlinePrivacy(value)
+await suki.updateOnlinePrivacy(value)
 ```
 
 | Value              | Who can see your online status            |
@@ -66,7 +66,7 @@ Controls who can view your profile photo.
 
 ```typescript
 const value = 'all' // 'contacts' | 'contact_blacklist' | 'none'
-await sock.updateProfilePicturePrivacy(value)
+await suki.updateProfilePicturePrivacy(value)
 ```
 
 | Value               | Who can see your profile picture |
@@ -82,7 +82,7 @@ Controls who can see your WhatsApp Status (Stories) updates.
 
 ```typescript
 const value = 'all' // 'contacts' | 'contact_blacklist' | 'none'
-await sock.updateStatusPrivacy(value)
+await suki.updateStatusPrivacy(value)
 ```
 
 | Value               | Who can see your status updates  |
@@ -98,7 +98,7 @@ Controls whether your read receipts (blue ticks) are sent.
 
 ```typescript
 const value = 'all' // 'none'
-await sock.updateReadReceiptsPrivacy(value)
+await suki.updateReadReceiptsPrivacy(value)
 ```
 
 | Value    | Behavior                          |
@@ -116,7 +116,7 @@ Controls who can add you to groups without your approval.
 
 ```typescript
 const value = 'all' // 'contacts' | 'contact_blacklist'
-await sock.updateGroupsAddPrivacy(value)
+await suki.updateGroupsAddPrivacy(value)
 ```
 
 | Value               | Who can add you to groups         |
@@ -131,7 +131,7 @@ Sets the default timer applied to new chats you start. Pass `0` to disable disap
 
 ```typescript
 const ephemeral = 86400
-await sock.updateDefaultDisappearingMode(ephemeral)
+await suki.updateDefaultDisappearingMode(ephemeral)
 ```
 
 | Duration | Seconds   |

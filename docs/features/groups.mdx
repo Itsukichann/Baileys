@@ -3,7 +3,7 @@ title: "Groups"
 description: "Create groups, manage participants and invites, and toggle ephemeral messages."
 ---
 
-Baileys exposes a full set of group management methods on the `sock` object. Most operations that modify a group — changing its name, description, settings, or participants — require your account to be an admin of that group.
+Baileys exposes a full set of group management methods on the `suki` object. Most operations that modify a group — changing its name, description, settings, or participants — require your account to be an admin of that group.
 
 <Warning>
   You must be a group admin to perform most of the operations on this page. Attempting them as a regular member will throw an error.
@@ -15,9 +15,9 @@ Pass a subject (the group name) and an array of participant JIDs. The resolved v
 
 ```typescript
 // title & participants
-const group = await sock.groupCreate('My Fab Group', ['1234@s.whatsapp.net', '4564@s.whatsapp.net'])
+const group = await suki.groupCreate('My Fab Group', ['1234@s.whatsapp.net', '4564@s.whatsapp.net'])
 console.log('created group with id: ' + group.gid)
-await sock.sendMessage(group.id, { text: 'hello there' }) // say hello to everyone on the group
+await suki.sendMessage(group.id, { text: 'hello there' }) // say hello to everyone on the group
 ```
 
 ## Add, remove, promote, or demote participants
@@ -26,7 +26,7 @@ await sock.sendMessage(group.id, { text: 'hello there' }) // say hello to everyo
 
 ```typescript
 // id & people to add to the group (will throw error if it fails)
-await sock.groupParticipantsUpdate(
+await suki.groupParticipantsUpdate(
     jid,
     ['abcd@s.whatsapp.net', 'efgh@s.whatsapp.net'],
     'add' // replace this parameter with 'remove' or 'demote' or 'promote'
@@ -42,11 +42,11 @@ It returns one result per participant with `status` (`'200'` or the server's err
 <CodeGroup>
 
 ```typescript Change subject
-await sock.groupUpdateSubject(jid, 'New Subject!')
+await suki.groupUpdateSubject(jid, 'New Subject!')
 ```
 
 ```typescript Change description
-await sock.groupUpdateDescription(jid, 'New Description!')
+await suki.groupUpdateDescription(jid, 'New Description!')
 ```
 
 </CodeGroup>
@@ -57,13 +57,13 @@ await sock.groupUpdateDescription(jid, 'New Description!')
 
 ```typescript
 // only allow admins to send messages
-await sock.groupSettingUpdate(jid, 'announcement')
+await suki.groupSettingUpdate(jid, 'announcement')
 // allow everyone to send messages
-await sock.groupSettingUpdate(jid, 'not_announcement')
+await suki.groupSettingUpdate(jid, 'not_announcement')
 // allow everyone to modify the group's settings -- like display picture etc.
-await sock.groupSettingUpdate(jid, 'unlocked')
+await suki.groupSettingUpdate(jid, 'unlocked')
 // only allow admins to modify the group's settings
-await sock.groupSettingUpdate(jid, 'locked')
+await suki.groupSettingUpdate(jid, 'locked')
 ```
 
 | Setting value      | Effect                                        |
@@ -77,7 +77,7 @@ await sock.groupSettingUpdate(jid, 'locked')
 
 ```typescript
 // will throw error if it fails
-await sock.groupLeave(jid)
+await suki.groupLeave(jid)
 ```
 
 ## Invite links
@@ -87,7 +87,7 @@ await sock.groupLeave(jid)
 The raw `code` value is just the token. Prepend `'https://chat.whatsapp.com/'` to build a shareable link.
 
 ```typescript
-const code = await sock.groupInviteCode(jid)
+const code = await suki.groupInviteCode(jid)
 console.log('group code: ' + code)
 // shareable link:
 const link = 'https://chat.whatsapp.com/' + code
@@ -98,7 +98,7 @@ const link = 'https://chat.whatsapp.com/' + code
 Revoking generates a new code and invalidates all previously shared links.
 
 ```typescript
-const code = await sock.groupRevokeInvite(jid)
+const code = await suki.groupRevokeInvite(jid)
 console.log('New group code: ' + code)
 ```
 
@@ -107,7 +107,7 @@ console.log('New group code: ' + code)
 Pass only the raw code, not the full URL.
 
 ```typescript
-const response = await sock.groupAcceptInvite(code)
+const response = await suki.groupAcceptInvite(code)
 console.log('joined to: ' + response)
 ```
 
@@ -120,7 +120,7 @@ console.log('joined to: ' + response)
 You can inspect a group before joining it.
 
 ```typescript
-const response = await sock.groupGetInviteInfo(code)
+const response = await suki.groupGetInviteInfo(code)
 console.log('group information: ' + response)
 ```
 
@@ -129,7 +129,7 @@ console.log('group information: ' + response)
 When you receive an in-chat group invite message, you can accept it directly.
 
 ```typescript
-const response = await sock.groupAcceptInviteV4(jid, groupInviteMessage)
+const response = await suki.groupAcceptInviteV4(jid, groupInviteMessage)
 console.log('joined to: ' + response)
 ```
 
@@ -138,7 +138,7 @@ console.log('joined to: ' + response)
 Fetch the current participants, name, description, and other properties for any group you belong to.
 
 ```typescript
-const metadata = await sock.groupMetadata(jid)
+const metadata = await suki.groupMetadata(jid)
 console.log(metadata.id + ', title: ' + metadata.subject + ', description: ' + metadata.desc)
 ```
 
@@ -162,7 +162,7 @@ The `GroupMetadata` object includes:
 Returns a map of group JIDs to their `GroupMetadata`. Also emits a `groups.update` event internally.
 
 ```typescript
-const response = await sock.groupFetchAllParticipating()
+const response = await suki.groupFetchAllParticipating()
 console.log(response)
 ```
 
@@ -173,14 +173,14 @@ When `joinApprovalMode` is enabled on a group, new members must be approved befo
 ### List pending join requests
 
 ```typescript
-const response = await sock.groupRequestParticipantsList(jid)
+const response = await suki.groupRequestParticipantsList(jid)
 console.log(response)
 ```
 
 ### Approve or reject requests
 
 ```typescript
-const response = await sock.groupRequestParticipantsUpdate(
+const response = await suki.groupRequestParticipantsUpdate(
     jid, // group id
     ['abcd@s.whatsapp.net', 'efgh@s.whatsapp.net'],
     'approve' // or 'reject'
@@ -193,7 +193,7 @@ console.log(response)
 Pass `0` to disable disappearing messages, or one of the durations below to enable them.
 
 ```typescript
-await sock.groupToggleEphemeral(jid, 86400)
+await suki.groupToggleEphemeral(jid, 86400)
 ```
 
 | Duration | Seconds     |
@@ -208,7 +208,7 @@ await sock.groupToggleEphemeral(jid, 86400)
 Control whether all members or only admins can add new participants to the group.
 
 ```typescript
-await sock.groupMemberAddMode(
+await suki.groupMemberAddMode(
     jid,
     'all_member_add' // or 'admin_add'
 )
@@ -229,13 +229,13 @@ The group setting `memberShareGroupHistoryMode` decides who may send history. Ad
 
 ```typescript
 // set it when you create the group (WhatsApp Web uses 'all_member_share' by default)
-await sock.groupCreate('My Group', participants, { memberShareGroupHistoryMode: 'all_member_share' })
+await suki.groupCreate('My Group', participants, { memberShareGroupHistoryMode: 'all_member_share' })
 
 // change it later
-await sock.groupMemberShareHistoryMode(jid, 'admin_share') // or 'all_member_share'
+await suki.groupMemberShareHistoryMode(jid, 'admin_share') // or 'all_member_share'
 
 // changes made by other admins arrive as groups.update
-sock.ev.on('groups.update', updates => {
+suki.ev.on('groups.update', updates => {
     for (const { id, memberShareGroupHistoryMode } of updates) {
         if (memberShareGroupHistoryMode) console.log(id, memberShareGroupHistoryMode)
     }
@@ -252,7 +252,7 @@ sock.ev.on('groups.update', updates => {
 Baileys keeps no message store, so you pass the messages you have for the group. Baileys picks the ones WhatsApp would share: the last 30 days, at most 100, and only supported types (text, media, contacts, locations, documents, stickers, polls, events, group invites and albums). It packs them into an encrypted bundle, uploads it, and sends it only to the receivers and to your other devices. After the server acknowledges the bundle, Baileys sends a hidden notice to the whole group so other members know who the history was sent to.
 
 ```typescript
-const { bundle, notice, sharedMessageKeys } = await sock.sendGroupHistory(
+const { bundle, notice, sharedMessageKeys } = await suki.sendGroupHistory(
     groupJid,
     ['1234@lid'],          // the new members
     messagesFromYourStore  // WAMessage[] of this group
@@ -266,7 +266,7 @@ Receivers that are not participants of the group are ignored. Pass `{ sendNotice
 You can add more than plain messages:
 
 ```typescript
-await sock.sendGroupHistory(groupJid, [newMember], messages, {
+await suki.sendGroupHistory(groupJid, [newMember], messages, {
     pinnedMessages,        // messages pinned in the group, most recently pinned first
     commentMessages,       // comments on the shared messages
     themeMessage,          // the chat theme message
@@ -287,11 +287,11 @@ Baileys does not remember who already received a group's history. `sendGroupHist
 A bundle arrives as a normal `messages.upsert` message with `message.messageHistoryBundle`. Import it with `importGroupHistoryBundle`. Baileys downloads and decrypts the bundle and emits the messages through `messaging-history.set`, with keys rewritten for your account. Each imported message has `groupHistoryIndividualMessageInfo.bundleMessageKey` set to the key of the bundle it came from.
 
 ```typescript
-sock.ev.on('messages.upsert', async ({ messages }) => {
+suki.ev.on('messages.upsert', async ({ messages }) => {
     for (const msg of messages) {
         if (msg.message?.messageHistoryBundle && !msg.key.fromMe) {
             try {
-                const imported = await sock.importGroupHistoryBundle(msg)
+                const imported = await suki.importGroupHistoryBundle(msg)
                 console.log(`imported ${imported.length} messages`)
             } catch (err) {
                 // expired, not addressed to you, or the download failed
@@ -311,13 +311,13 @@ Imported messages include out-of-window pins, comments and the theme message. Op
 WhatsApp keeps a per-group preference, synced between your devices, for sharing recent messages when you add members. Baileys emits it as `chats.update` with `groupHistoryToggle`, and you can set it with `chatModify`:
 
 ```typescript
-sock.ev.on('chats.update', updates => {
+suki.ev.on('chats.update', updates => {
     for (const { id, groupHistoryToggle } of updates) {
         if (groupHistoryToggle !== undefined) console.log(id, groupHistoryToggle)
     }
 })
 
-await sock.chatModify({ groupHistoryToggle: true }, groupJid)
+await suki.chatModify({ groupHistoryToggle: true }, groupJid)
 ```
 
 <Note>
@@ -333,17 +333,17 @@ import NodeCache from '@cacheable/node-cache'
 
 const groupCache = new NodeCache({ stdTTL: 5 * 60, useClones: false })
 
-const sock = makeWASocket({
+const suki = makeWASocket({
     cachedGroupMetadata: async (jid) => groupCache.get(jid)
 })
 
-sock.ev.on('groups.update', async ([event]) => {
-    const metadata = await sock.groupMetadata(event.id)
+suki.ev.on('groups.update', async ([event]) => {
+    const metadata = await suki.groupMetadata(event.id)
     groupCache.set(event.id, metadata)
 })
 
-sock.ev.on('group-participants.update', async (event) => {
-    const metadata = await sock.groupMetadata(event.id)
+suki.ev.on('group-participants.update', async (event) => {
+    const metadata = await suki.groupMetadata(event.id)
     groupCache.set(event.id, metadata)
 })
 ```

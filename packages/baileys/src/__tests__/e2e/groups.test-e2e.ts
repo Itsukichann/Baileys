@@ -12,7 +12,7 @@ jest.setTimeout(90_000)
 const createGroup = async (creator: TestClient, subject: string, members: TestClient[]): Promise<string> => {
 	const uniqueSubject = `${subject}-${Date.now()}`
 	const seenByMembers = members.map(m => m.waitForEvent('groups.upsert', g => g.some(x => x.subject === uniqueSubject)))
-	const { id } = await creator.sock.groupCreate(
+	const { id } = await creator.suki.groupCreate(
 		uniqueSubject,
 		members.map(m => m.meJid)
 	)
@@ -41,11 +41,11 @@ describe('Groups', () => {
 
 		const text1 = `Hello group from A ${Date.now()}`
 		const bobReceives1 = bob.waitForText(text1, { remoteJid: groupJid })
-		await alice.sock.sendMessage(groupJid, { text: text1 })
+		await alice.suki.sendMessage(groupJid, { text: text1 })
 		await bobReceives1
 
 		const charlieSeesGroup = charlie.waitForEvent('groups.upsert', groups => groups.some(g => g.id === groupJid))
-		const addResult = await alice.sock.groupParticipantsUpdate(groupJid, [charlie.meJid], 'add')
+		const addResult = await alice.suki.groupParticipantsUpdate(groupJid, [charlie.meJid], 'add')
 		expect(addResult[0]?.status).toBe('200')
 		await charlieSeesGroup
 
@@ -54,7 +54,7 @@ describe('Groups', () => {
 			bob.waitForText(text2, { remoteJid: groupJid }),
 			charlie.waitForText(text2, { remoteJid: groupJid })
 		])
-		await alice.sock.sendMessage(groupJid, { text: text2 })
+		await alice.suki.sendMessage(groupJid, { text: text2 })
 		await text2ReceivedByAll
 
 		const text3 = `B says hi ${Date.now()}`
@@ -62,14 +62,14 @@ describe('Groups', () => {
 			alice.waitForText(text3, { remoteJid: groupJid }),
 			charlie.waitForText(text3, { remoteJid: groupJid })
 		])
-		await bob.sock.sendMessage(groupJid, { text: text3 })
+		await bob.suki.sendMessage(groupJid, { text: text3 })
 		await text3ReceivedByAll
 	})
 
 	test('alice removes charlie from a group', async () => {
 		const groupJid = await createGroup(alice, 'Remove Test Group', [bob, charlie])
 
-		const removeResult = await alice.sock.groupParticipantsUpdate(groupJid, [charlie.meJid], 'remove')
+		const removeResult = await alice.suki.groupParticipantsUpdate(groupJid, [charlie.meJid], 'remove')
 		expect(removeResult[0]?.status).toBe('200')
 
 		const text = `After remove ${Date.now()}`
@@ -84,30 +84,30 @@ describe('Groups', () => {
 				throw err
 			}
 		)
-		await alice.sock.sendMessage(groupJid, { text })
+		await alice.suki.sendMessage(groupJid, { text })
 		await Promise.all([bobReceives, charlieDoesNotReceive])
 	})
 
 	test('alice promotes bob to admin and demotes back', async () => {
 		const groupJid = await createGroup(alice, 'Promote Test Group', [bob])
 
-		const promoteResult = await alice.sock.groupParticipantsUpdate(groupJid, [bob.meJid], 'promote')
+		const promoteResult = await alice.suki.groupParticipantsUpdate(groupJid, [bob.meJid], 'promote')
 		expect(promoteResult[0]?.status).toBe('200')
 
-		const demoteResult = await alice.sock.groupParticipantsUpdate(groupJid, [bob.meJid], 'demote')
+		const demoteResult = await alice.suki.groupParticipantsUpdate(groupJid, [bob.meJid], 'demote')
 		expect(demoteResult[0]?.status).toBe('200')
 	})
 
 	test('groupMetadata reflects fresh participant list after an add', async () => {
 		const groupJid = await createGroup(alice, 'Cache Test Group', [bob])
 
-		const before = await alice.sock.groupMetadata(groupJid)
+		const before = await alice.suki.groupMetadata(groupJid)
 		expect(before.participants.length).toBe(2)
 
-		const addResult = await alice.sock.groupParticipantsUpdate(groupJid, [charlie.meJid], 'add')
+		const addResult = await alice.suki.groupParticipantsUpdate(groupJid, [charlie.meJid], 'add')
 		expect(addResult[0]?.status).toBe('200')
 
-		const after = await alice.sock.groupMetadata(groupJid)
+		const after = await alice.suki.groupMetadata(groupJid)
 		expect(after.participants.length).toBe(3)
 	})
 })

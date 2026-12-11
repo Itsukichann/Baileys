@@ -56,7 +56,7 @@ A pilha de chamadas é a do [whatsapp-rust](https://github.com/oxidezap/whatsapp
 ```typescript
 import { CallStatus, createAudioPlayer, createAudioResource, createCallManager, entersState } from 'baileys-voip'
 
-const calls = createCallManager(sock)
+const calls = createCallManager(suki)
 
 calls.on('incoming', async offer => {
 	const call = await offer.accept()
@@ -84,14 +84,14 @@ O `baileys-voip` é novo. As chamadas foram testadas contra o WhatsApp no iPhone
 
 Comece pela [visão geral de chamadas](/pt-BR/calls/overview) para ver os requisitos, a instalação e uma primeira chamada.
 
-O próprio Baileys ganhou um hook para plugins de chamada: o `sock.setCallStanzaHandler(handler)` recebe cada stanza `<call>` antes de o Baileys processá-la e pode assumir o ack dela. Sem um handler, o Baileys faz o ack das stanzas de chamada como antes e continua emitindo o evento `call` para cada stanza. ([#3039](https://github.com/WhiskeySockets/Baileys/pull/3039))
+O próprio Baileys ganhou um hook para plugins de chamada: o `suki.setCallStanzaHandler(handler)` recebe cada stanza `<call>` antes de o Baileys processá-la e pode assumir o ack dela. Sem um handler, o Baileys faz o ack das stanzas de chamada como antes e continua emitindo o evento `call` para cada stanza. ([#3039](https://github.com/WhiskeySockets/Baileys/pull/3039))
 
 ## Botões, listas e mensagens interativas
 
 O `sendMessage` voltou a enviar botões, listas, templates e mensagens interativas, incluindo botões de native flow e carrosséis com cards de mídia. Ele adiciona o nó `<biz>` que o WhatsApp precisa junto dessas mensagens, e sem o qual o WhatsApp Web não as mostra. ([#3031](https://github.com/WhiskeySockets/Baileys/pull/3031))
 
 ```typescript
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	interactive: {
 		body: 'Pick a size',
 		nativeFlow: {
@@ -111,8 +111,8 @@ O `getInteractiveResponse(msg)` lê a escolha de qualquer tipo de resposta: bot�
 **Status de grupo.** Você pode publicar, receber, reagir, responder e apagar status publicados dentro de um grupo. Passe `groupStatus: true` ao enviar para o grupo. Status de grupo recebidos definem `isGroupStatus`. ([#3032](https://github.com/WhiskeySockets/Baileys/pull/3032))
 
 ```typescript
-const post = await sock.sendMessage(groupJid, { text: 'Meeting moved to 3pm' }, { groupStatus: true })
-await sock.sendMessage(groupJid, { delete: post.key }, { groupStatus: true })
+const post = await suki.sendMessage(groupJid, { text: 'Meeting moved to 3pm' }, { groupStatus: true })
+await suki.sendMessage(groupJid, { delete: post.key }, { groupStatus: true })
 ```
 
 O WhatsApp Web recebe status de grupo, mas não os publica, então a stanza de publicação segue o que o WhatsApp Web aceita ao receber. Teste com os seus próprios grupos antes de depender disso.
@@ -128,7 +128,7 @@ Veja [status de grupo](/pt-BR/features/broadcasts-stories#status-de-grupo) e [re
 O Baileys suporta os dois lados do "Enviar histórico de mensagens" para novos membros de um grupo. Como o Baileys não guarda mensagens, você passa as mensagens que quer compartilhar. ([#3033](https://github.com/WhiskeySockets/Baileys/pull/3033))
 
 ```typescript
-await sock.sendGroupHistory(groupJid, ['1234@lid'], messagesFromYourStore)
+await suki.sendGroupHistory(groupJid, ['1234@lid'], messagesFromYourStore)
 ```
 
 - O `groupCreate` aceita `memberShareGroupHistoryMode`, e o `groupMemberShareHistoryMode(jid, mode)` muda isso depois.
@@ -146,7 +146,7 @@ Os segredos são removidos quando o WhatsApp Web removeria a mensagem: ao apagar
 O cache em memória que responde aos recibos de retry agora é configurável, e o padrão mudou de 512 mensagens por 5 minutos para 256 mensagens sem limite de tempo:
 
 ```typescript
-const sock = makeWASocket({ recentMessageCache: { maxMessages: 512, ttlMs: 300_000 } })
+const suki = makeWASocket({ recentMessageCache: { maxMessages: 512, ttlMs: 300_000 } })
 ```
 
 Auth key stores próprios precisam aceitar `message-secret` e devem implementar `listIds`. O [guia de migração](/pt-BR/migration/v7-2-0) tem os detalhes.

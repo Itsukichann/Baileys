@@ -32,15 +32,15 @@ const { decodeBinaryNode } = await import('../../WABinary')
 const ME = '100000000001:1@s.whatsapp.net'
 
 const makeSocket = (name: string) => {
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		auth: { creds: { ...initAuthCreds(), me: { id: ME, name } }, keys: { get: async () => ({}), set: async () => {} } },
 		logger: P({ level: 'silent' }),
 		markOnlineOnConnect: false
 	})
-	const ws = sock.ws as unknown as SyntheticSocket
+	const ws = suki.ws as unknown as SyntheticSocket
 	ws.sent = []
-	return { sock, ws }
+	return { suki, ws }
 }
 
 // no noise transport is negotiated here, so frames are [intro header?][3-byte length][plain node]
@@ -54,45 +54,45 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 20))
 
 describe('presence on creds.update', () => {
 	it('does not send presence for an update that carries no `me`', async () => {
-		const { sock, ws } = makeSocket('Synthetic')
+		const { suki, ws } = makeSocket('Synthetic')
 
-		sock.ev.emit('creds.update', { lastAccountSyncTimestamp: 1 })
+		suki.ev.emit('creds.update', { lastAccountSyncTimestamp: 1 })
 		await settle()
 
 		expect(ws.sent).toHaveLength(0)
-		await sock.end(undefined)
+		await suki.end(undefined)
 	})
 
 	it('does not send presence when `me` carries no name', async () => {
-		const { sock, ws } = makeSocket('Synthetic')
+		const { suki, ws } = makeSocket('Synthetic')
 
-		sock.ev.emit('creds.update', { me: { id: ME } })
+		suki.ev.emit('creds.update', { me: { id: ME } })
 		await settle()
 
 		expect(ws.sent).toHaveLength(0)
-		await sock.end(undefined)
+		await suki.end(undefined)
 	})
 
 	it('does not send presence when the push name is unchanged', async () => {
-		const { sock, ws } = makeSocket('Synthetic')
+		const { suki, ws } = makeSocket('Synthetic')
 
-		sock.ev.emit('creds.update', { me: { id: ME, name: 'Synthetic' } })
+		suki.ev.emit('creds.update', { me: { id: ME, name: 'Synthetic' } })
 		await settle()
 
 		expect(ws.sent).toHaveLength(0)
-		await sock.end(undefined)
+		await suki.end(undefined)
 	})
 
 	it('announces a new push name with the name attribute set', async () => {
-		const { sock, ws } = makeSocket('Old Name')
+		const { suki, ws } = makeSocket('Old Name')
 
-		sock.ev.emit('creds.update', { me: { id: ME, name: 'New Name' } })
+		suki.ev.emit('creds.update', { me: { id: ME, name: 'New Name' } })
 		await settle()
 
 		expect(ws.sent).toHaveLength(1)
 		const node = await decodeFrame(ws.sent[0]!)
 		expect(node.tag).toBe('presence')
 		expect(node.attrs.name).toBe('New Name')
-		await sock.end(undefined)
+		await suki.end(undefined)
 	})
 })

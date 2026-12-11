@@ -21,22 +21,22 @@ Call `presenceSubscribe` with a chat JID to request that WhatsApp start sending 
 
 ```typescript
 // the presence update is fetched and called here
-sock.ev.on('presence.update', console.log)
+suki.ev.on('presence.update', console.log)
 
 // request updates for a chat
-await sock.presenceSubscribe(jid)
+await suki.presenceSubscribe(jid)
 ```
 
 ### Full subscribe and listen pattern
 
-Assuming `sock` was created elsewhere via `makeWASocket(...)`:
+Assuming `suki` was created elsewhere via `makeWASocket(...)`:
 
 ```typescript
 // Subscribe to presence for a contact or group
-await sock.presenceSubscribe(jid)
+await suki.presenceSubscribe(jid)
 
 // Listen for incoming presence updates
-sock.ev.on('presence.update', ({ id, presences }) => {
+suki.ev.on('presence.update', ({ id, presences }) => {
     // id is the JID of the chat (contact or group)
     for (const [participant, data] of Object.entries(presences)) {
         console.log(
@@ -71,7 +71,7 @@ The event payload has the shape:
 Use `sendPresenceUpdate` to tell WhatsApp what you are currently doing. You can optionally scope it to a specific chat JID; omitting `jid` broadcasts to all open subscriptions.
 
 ```typescript
-await sock.sendPresenceUpdate('available', jid)
+await suki.sendPresenceUpdate('available', jid)
 ```
 
 The available `WAPresence` values are:
@@ -93,7 +93,7 @@ The available `WAPresence` values are:
 When your Baileys client is marked as `available`, WhatsApp treats it as an active desktop session and suppresses push notifications to the paired phone. If you want the phone to keep receiving push notifications, mark your client as offline on connect:
 
 ```typescript
-const sock = makeWASocket({
+const suki = makeWASocket({
     markOnlineOnConnect: false
 })
 ```
@@ -101,5 +101,5 @@ const sock = makeWASocket({
 Alternatively, explicitly send an `unavailable` presence after connecting:
 
 ```typescript
-await sock.sendPresenceUpdate('unavailable')
+await suki.sendPresenceUpdate('unavailable')
 ```

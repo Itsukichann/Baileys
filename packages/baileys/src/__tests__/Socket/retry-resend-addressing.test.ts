@@ -61,7 +61,7 @@ const relayRetry = async (participantJid: string, chat = CHAT) => {
 	const validated: string[] = []
 	const creds = initAuthCreds()
 	creds.me = { id: ME_PN, lid: ME_LID, name: 'Me' }
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		logger: P({ level: 'silent' }),
 		markOnlineOnConnect: false,
@@ -79,10 +79,10 @@ const relayRetry = async (participantJid: string, chat = CHAT) => {
 			}
 		})
 	})
-	const ws = sock.ws as unknown as FakeSocketClient
+	const ws = suki.ws as unknown as FakeSocketClient
 
 	try {
-		await sock.relayMessage(
+		await suki.relayMessage(
 			chat,
 			{ conversation: 'hello' },
 			{ messageId: 'RETRY_1', participant: { jid: participantJid, count: 1 } }
@@ -93,7 +93,7 @@ const relayRetry = async (participantJid: string, chat = CHAT) => {
 		return { attrs: stanza!.attrs, stanza: stanza!, encrypted, validated }
 	} finally {
 		await new Promise(resolve => setTimeout(resolve, 50))
-		await sock.end(undefined)
+		await suki.end(undefined)
 	}
 }
 

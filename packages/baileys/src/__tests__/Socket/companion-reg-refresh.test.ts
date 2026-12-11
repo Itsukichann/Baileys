@@ -67,18 +67,18 @@ const settle = (ms = 100) => new Promise(resolve => setTimeout(resolve, ms))
 
 const setup = async () => {
 	const { state, clear } = await makeSession()
-	const sock = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, markOnlineOnConnect: false })
+	const suki = makeWASocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, markOnlineOnConnect: false })
 	const qrs: string[] = []
-	sock.ev.on('connection.update', ({ qr }) => {
+	suki.ev.on('connection.update', ({ qr }) => {
 		if (qr) qrs.push(qr)
 	})
 	const advSecretUpdates: string[] = []
-	sock.ev.on('creds.update', ({ advSecretKey }) => {
+	suki.ev.on('creds.update', ({ advSecretKey }) => {
 		if (advSecretKey) advSecretUpdates.push(advSecretKey)
 	})
 	const deliver = (node: BinaryNode) => {
 		nextFrames = [node]
-		sock.ws.emit('message', Buffer.alloc(0))
+		suki.ws.emit('message', Buffer.alloc(0))
 	}
 
 	return {
@@ -91,7 +91,7 @@ const setup = async () => {
 		},
 		teardown: async () => {
 			sent.length = 0
-			await sock.end(undefined)
+			await suki.end(undefined)
 			await clear()
 		}
 	}

@@ -18,7 +18,7 @@ Pairing code authentication lets you link Baileys to WhatsApp using an 8-digit c
     ```typescript
     import makeWASocket from '@whiskeysockets/baileys'
 
-    const sock = makeWASocket({})
+    const suki = makeWASocket({})
     ```
 
     <Note>
@@ -27,14 +27,14 @@ Pairing code authentication lets you link Baileys to WhatsApp using an 8-digit c
   </Step>
 
   <Step title="Request a pairing code">
-    Check `sock.authState.creds.registered` before requesting a code. If the socket is already registered (i.e., credentials are already present from a previous session), you do not need to request a new code.
+    Check `suki.authState.creds.registered` before requesting a code. If the socket is already registered (i.e., credentials are already present from a previous session), you do not need to request a new code.
 
     ```typescript
-    if (!sock.authState.creds.registered) {
+    if (!suki.authState.creds.registered) {
       // Phone number must include country code, digits only.
       // Do not include +, (), or - characters.
       const number = '15551234567'
-      const code = await sock.requestPairingCode(number)
+      const code = await suki.requestPairingCode(number)
       console.log(`Pairing code: ${code}`)
     }
     ```
@@ -62,13 +62,13 @@ The phone number you pass to `requestPairingCode` must follow these rules:
 <CodeGroup>
 
 ```typescript Correct
-const code = await sock.requestPairingCode('15551234567')  // US number
-const code = await sock.requestPairingCode('447911123456') // UK number
+const code = await suki.requestPairingCode('15551234567')  // US number
+const code = await suki.requestPairingCode('447911123456') // UK number
 ```
 
 ```typescript Incorrect
-const code = await sock.requestPairingCode('+1 (555) 123-4567') // will fail
-const code = await sock.requestPairingCode('555-123-4567')      // will fail
+const code = await suki.requestPairingCode('+1 (555) 123-4567') // will fail
+const code = await suki.requestPairingCode('555-123-4567')      // will fail
 ```
 
 </CodeGroup>
@@ -87,17 +87,17 @@ const question = (text: string) => new Promise<string>((resolve) => rl.question(
 async function connect() {
   const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-  const sock = makeWASocket({
+  const suki = makeWASocket({
     auth: state,
   })
 
-  sock.ev.on('connection.update', async ({ connection, qr }) => {
+  suki.ev.on('connection.update', async ({ connection, qr }) => {
     // The QR event also fires in pairing code mode — use it as the trigger
     // to request a code if the device isn't registered yet.
-    if (qr && !sock.authState.creds.registered) {
+    if (qr && !suki.authState.creds.registered) {
       const number = await question('Enter your phone number (digits only, with country code):\n')
       try {
-        const code = await sock.requestPairingCode(number)
+        const code = await suki.requestPairingCode(number)
         console.log(`Pairing code: ${code}`)
       } catch (error) {
         // WhatsApp refused the request, for example with bad-request or rate-overlimit
@@ -111,7 +111,7 @@ async function connect() {
     }
   })
 
-  sock.ev.on('creds.update', saveCreds)
+  suki.ev.on('creds.update', saveCreds)
 }
 
 connect()

@@ -67,7 +67,7 @@ it.each([
 		}
 		const plaintext = proto.Message.encode({ conversation: 'synthetic status content' }).finish()
 		const decrypt = jest.fn<() => Promise<Uint8Array>>().mockResolvedValue(Buffer.concat([plaintext, Buffer.from([1])]))
-		const sock = makeWASocket({
+		const suki = makeWASocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			auth,
 			logger: P({ level: 'silent' }),
@@ -80,8 +80,8 @@ it.each([
 			}
 		})
 		const delivered: WAMessage[] = []
-		sock.ev.on('messages.upsert', ({ messages }) => delivered.push(...messages))
-		sock.ev.emit('connection.update', { receivedPendingNotifications: true })
+		suki.ev.on('messages.upsert', ({ messages }) => delivered.push(...messages))
+		suki.ev.emit('connection.update', { receivedPendingNotifications: true })
 		const node: BinaryNode = {
 			tag: 'status',
 			attrs: {
@@ -102,13 +102,13 @@ it.each([
 			]
 		}
 		try {
-			sock.ws.emit('CB:status', node)
+			suki.ws.emit('CB:status', node)
 			for (let i = 0; i < 50 && delivered.length === 0; i++) await new Promise(resolve => setTimeout(resolve, 10))
 			if (!supported) {
 				expect(decrypt).not.toHaveBeenCalled()
 				expect(delivered).toHaveLength(0)
 				const outgoing: BinaryNode[] = []
-				const frames = (sock.ws as unknown as SyntheticSocket).sent
+				const frames = (suki.ws as unknown as SyntheticSocket).sent
 				for (let i = 0; i < frames.length; i++)
 					outgoing.push(await decodeBinaryNode(frames[i]!.subarray(i === 0 ? 7 : 3)))
 				expect(outgoing).toEqual(
@@ -133,7 +133,7 @@ it.each([
 				message: { conversation: 'synthetic status content' }
 			})
 			expect(node.tag).toBe('status')
-			const frames = (sock.ws as unknown as SyntheticSocket).sent
+			const frames = (suki.ws as unknown as SyntheticSocket).sent
 			const outgoing: BinaryNode[] = []
 			for (let i = 0; i < frames.length; i++) {
 				const frame = frames[i]!
@@ -154,7 +154,7 @@ it.each([
 				])
 			)
 		} finally {
-			await sock.end(new Error('synthetic test complete'))
+			await suki.end(new Error('synthetic test complete'))
 		}
 	}
 )
@@ -173,16 +173,16 @@ it('sends a status-class retry receipt for a legacy personal message envelope', 
 		},
 		keys: { get: async () => ({}), set: async () => {} }
 	}
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		auth,
 		logger: P({ level: 'silent' }),
 		shouldSyncHistoryMessage: () => false
 	})
 	await new Promise<void>(resolve => process.nextTick(resolve))
-	sock.ev.emit('connection.update', { receivedPendingNotifications: true })
+	suki.ev.emit('connection.update', { receivedPendingNotifications: true })
 	try {
-		await sock.sendRetryRequest({
+		await suki.sendRetryRequest({
 			tag: 'message',
 			attrs: {
 				from: 'status@broadcast',
@@ -192,7 +192,7 @@ it('sends a status-class retry receipt for a legacy personal message envelope', 
 			},
 			content: [{ tag: 'enc', attrs: { type: 'msg', v: '2' }, content: Buffer.from('authored ciphertext') }]
 		})
-		const frames = (sock.ws as unknown as SyntheticSocket).sent
+		const frames = (suki.ws as unknown as SyntheticSocket).sent
 		const outgoing: BinaryNode[] = []
 		for (let i = 0; i < frames.length; i++) outgoing.push(await decodeBinaryNode(frames[i]!.subarray(i === 0 ? 7 : 3)))
 		expect(outgoing).toEqual(
@@ -209,8 +209,8 @@ it('sends a status-class retry receipt for a legacy personal message envelope', 
 			])
 		)
 	} finally {
-		sock.messageRetryManager?.clear()
-		await sock.end(new Error('authored retry test complete'))
+		suki.messageRetryManager?.clear()
+		await suki.end(new Error('authored retry test complete'))
 	}
 })
 
@@ -256,7 +256,7 @@ async function groupSendFixture(
 	const encrypt = jest
 		.fn<() => Promise<{ type: 'msg'; ciphertext: Uint8Array }>>()
 		.mockResolvedValue({ type: 'msg', ciphertext: Buffer.from('authored distribution') })
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		auth,
 		logger: P({ level: 'silent' }),
@@ -285,12 +285,12 @@ async function groupSendFixture(
 		}
 	})
 	await new Promise<void>(resolve => process.nextTick(resolve))
-	sock.ev.emit('connection.update', { receivedPendingNotifications: true })
-	const transport = sock.ws as unknown as SyntheticSocket
+	suki.ev.emit('connection.update', { receivedPendingNotifications: true })
+	const transport = suki.ws as unknown as SyntheticSocket
 	const group = '120363000000001@g.us'
 	return {
 		rows,
-		sock,
+		suki,
 		encrypt,
 		transport,
 		group,
@@ -301,19 +301,19 @@ async function groupSendFixture(
 }
 
 it('records sender-key delivery only after transport succeeds', async () => {
-	const { rows, sock, encrypt, transport, group, rejectMemory } = await groupSendFixture()
+	const { rows, suki, encrypt, transport, group, rejectMemory } = await groupSendFixture()
 	const device = '200000000002:2@lid'
 	try {
 		transport.rejectNext = true
 		await expect(
-			sock.relayMessage(
+			suki.relayMessage(
 				group,
 				{ conversation: 'authored group message' },
 				{ messageId: 'authored-failed', useCachedGroupMetadata: true, useUserDevicesCache: true }
 			)
 		).rejects.toThrow('authored transport failure')
 		expect(rows.has(`sender-key-memory/${group}`)).toBe(false)
-		await sock.relayMessage(
+		await suki.relayMessage(
 			group,
 			{ conversation: 'authored group message' },
 			{ messageId: 'authored-sent', useCachedGroupMetadata: true, useUserDevicesCache: true }
@@ -323,7 +323,7 @@ it('records sender-key delivery only after transport succeeds', async () => {
 		rows.delete(`sender-key-memory/${group}`)
 		rejectMemory(true)
 		expect(
-			await sock.relayMessage(
+			await suki.relayMessage(
 				group,
 				{ conversation: 'authored accepted transport' },
 				{ messageId: 'authored-cache-rejection', useCachedGroupMetadata: true, useUserDevicesCache: true }
@@ -332,17 +332,17 @@ it('records sender-key delivery only after transport succeeds', async () => {
 		expect(rows.has(`sender-key-memory/${group}`)).toBe(false)
 		rejectMemory(false)
 	} finally {
-		sock.messageRetryManager?.clear()
-		await sock.end(new Error('authored send test complete'))
+		suki.messageRetryManager?.clear()
+		await suki.end(new Error('authored send test complete'))
 	}
 })
 
 it('merges delivery markers from concurrent group sends without dropping either device', async () => {
-	const { rows, sock, group } = await groupSendFixture([['200000000002@lid'], ['300000000003@lid']])
+	const { rows, suki, group } = await groupSendFixture([['200000000002@lid'], ['300000000003@lid']])
 	try {
 		await Promise.all(
 			['first', 'second'].map(messageId =>
-				sock.relayMessage(
+				suki.relayMessage(
 					group,
 					{ conversation: 'authored concurrent send' },
 					{ messageId, useCachedGroupMetadata: true, useUserDevicesCache: true }
@@ -351,8 +351,8 @@ it('merges delivery markers from concurrent group sends without dropping either 
 		)
 		expect(rows.get(`sender-key-memory/${group}`)).toEqual({ '200000000002:2@lid': true, '300000000003:2@lid': true })
 	} finally {
-		sock.messageRetryManager?.clear()
-		await sock.end(new Error('authored concurrency test complete'))
+		suki.messageRetryManager?.clear()
+		await suki.end(new Error('authored concurrency test complete'))
 	}
 })
 
@@ -366,7 +366,7 @@ it('keeps group transport in sender-chain order while the first distribution is 
 	const gate = new Promise<void>(resolve => {
 		release = resolve
 	})
-	const { sock, group, transport } = await groupSendFixture(undefined, async msg => {
+	const { suki, group, transport } = await groupSendFixture(undefined, async msg => {
 		if (msg.senderKeyDistributionMessage && ++distributions === 1) {
 			enter()
 			await gate
@@ -375,15 +375,15 @@ it('keeps group transport in sender-chain order while the first distribution is 
 		return msg
 	})
 	const options = { useCachedGroupMetadata: true, useUserDevicesCache: true }
-	const first = sock.relayMessage(
+	const first = suki.relayMessage(
 		group,
 		{ conversation: 'authored first' },
 		{ ...options, messageId: 'authored-first' }
 	)
-	let second: ReturnType<typeof sock.relayMessage> | undefined
+	let second: ReturnType<typeof suki.relayMessage> | undefined
 	try {
 		await entered
-		second = sock.relayMessage(group, { conversation: 'authored second' }, { ...options, messageId: 'authored-second' })
+		second = suki.relayMessage(group, { conversation: 'authored second' }, { ...options, messageId: 'authored-second' })
 		await new Promise<void>(resolve => setImmediate(resolve))
 		expect(transport.sent).toHaveLength(0)
 		release()
@@ -396,7 +396,7 @@ it('keeps group transport in sender-chain order while the first distribution is 
 	} finally {
 		release()
 		await Promise.allSettled([first, ...(second ? [second] : [])])
-		await sock.end(new Error('authored group ordering complete'))
+		await suki.end(new Error('authored group ordering complete'))
 	}
 })
 
@@ -424,7 +424,7 @@ it('uses the decryption-time status mode when retrying after the mode changes', 
 		},
 		keys: { get: async () => ({}), set: async () => {} }
 	}
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		auth,
 		logger: P({ level: 'silent' }),
@@ -440,11 +440,11 @@ it('uses the decryption-time status mode when retrying after the mode changes', 
 		}
 	})
 	await new Promise<void>(resolve => process.nextTick(resolve))
-	sock.ev.emit('connection.update', { receivedPendingNotifications: true })
+	suki.ev.emit('connection.update', { receivedPendingNotifications: true })
 	const id = 'authored-mode-change'
-	sock.messageRetryManager!.incrementRetryCount(id)
+	suki.messageRetryManager!.incrementRetryCount(id)
 	try {
-		sock.ws.emit('CB:status', {
+		suki.ws.emit('CB:status', {
 			tag: 'status',
 			attrs: {
 				id,
@@ -461,8 +461,8 @@ it('uses the decryption-time status mode when retrying after the mode changes', 
 		expect(remove).toHaveBeenCalledWith(['200000000002:2@lid'], 'status')
 		expect(getMode).toHaveBeenCalledTimes(1)
 	} finally {
-		sock.messageRetryManager?.clear()
-		await sock.end(new Error('authored mode-change complete'))
+		suki.messageRetryManager?.clear()
+		await suki.end(new Error('authored mode-change complete'))
 	}
 })
 
@@ -480,7 +480,7 @@ async function retryTestSocket(overrides: Partial<SocketConfig>) {
 		},
 		keys: { get: async () => ({}), set: async () => {} }
 	}
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		auth,
 		logger: P({ level: 'silent' }),
@@ -489,8 +489,8 @@ async function retryTestSocket(overrides: Partial<SocketConfig>) {
 		...overrides
 	})
 	await new Promise<void>(resolve => process.nextTick(resolve))
-	sock.ev.emit('connection.update', { receivedPendingNotifications: true })
-	return sock
+	suki.ev.emit('connection.update', { receivedPendingNotifications: true })
+	return suki
 }
 
 async function sentNodes(transport: SyntheticSocket) {
@@ -505,7 +505,7 @@ it('shares retry cooldown across phone and linked aliases while keeping scopes s
 	const validate = jest.fn<() => Promise<{ exists: boolean }>>().mockResolvedValue({ exists: true })
 	const remove = jest.fn<(jids: string[], scope?: 'status' | 'default') => Promise<void>>().mockResolvedValue(undefined)
 	let repository: ReturnType<typeof makeLibSignalRepository> | undefined
-	const sock = await retryTestSocket({
+	const suki = await retryTestSocket({
 		makeSignalRepository: (state, logger, lookup) => {
 			const repo = makeLibSignalRepository(state, logger, lookup)
 			repo.validateSession = validate
@@ -526,8 +526,8 @@ it('shares retry cooldown across phone and linked aliases while keeping scopes s
 			['authored-alias-lid', lid, true],
 			['authored-alias-chat', pn, false]
 		] as const) {
-			sock.messageRetryManager!.incrementRetryCount(id)
-			await sock.sendRetryRequest({
+			suki.messageRetryManager!.incrementRetryCount(id)
+			await suki.sendRetryRequest({
 				tag: scoped ? 'status' : 'message',
 				attrs: {
 					id,
@@ -544,8 +544,8 @@ it('shares retry cooldown across phone and linked aliases while keeping scopes s
 
 		expect(remove.mock.calls.map(call => call[1])).toEqual(['status', 'default'])
 	} finally {
-		sock.messageRetryManager?.clear()
-		await sock.end(new Error('authored alias cooldown complete'))
+		suki.messageRetryManager?.clear()
+		await suki.end(new Error('authored alias cooldown complete'))
 	}
 })
 
@@ -553,7 +553,7 @@ it('keeps a decoded group publication kind when a later child forces retry', asy
 	const encoded = proto.Message.encode({
 		groupStatusMessageV2: { message: { conversation: 'authored group publication' } }
 	}).finish()
-	const sock = await retryTestSocket({
+	const suki = await retryTestSocket({
 		makeSignalRepository: (state, logger, lookup) => {
 			const repo = makeLibSignalRepository(state, logger, lookup)
 			repo.decryptMessage = async () => Buffer.concat([encoded, Buffer.from([1])])
@@ -564,9 +564,9 @@ it('keeps a decoded group publication kind when a later child forces retry', asy
 			return repo
 		}
 	})
-	const transport = sock.ws as unknown as SyntheticSocket
+	const transport = suki.ws as unknown as SyntheticSocket
 	try {
-		sock.ws.emit('CB:message', {
+		suki.ws.emit('CB:message', {
 			tag: 'message',
 			attrs: {
 				id: 'authored-group-kind',
@@ -591,8 +591,8 @@ it('keeps a decoded group publication kind when a later child forces retry', asy
 			])
 		)
 	} finally {
-		sock.messageRetryManager?.clear()
-		await sock.end(new Error('authored decoded-kind complete'))
+		suki.messageRetryManager?.clear()
+		await suki.end(new Error('authored decoded-kind complete'))
 	}
 })
 
@@ -601,7 +601,7 @@ it('orders a retry marker reset after an in-flight group relay finishes its mark
 	const injection = new Promise<void>(resolve => {
 		injected = resolve
 	})
-	const { sock, rows, transport, group, encrypt } = await groupSendFixture(undefined, undefined, injected)
+	const { suki, rows, transport, group, encrypt } = await groupSendFixture(undefined, undefined, injected)
 	rows.set(`sender-key-memory/${group}`, { '400000000004:2@lid': true })
 	let release!: () => void, entered!: () => void
 	const sending = new Promise<void>(resolve => {
@@ -612,7 +612,7 @@ it('orders a retry marker reset after an in-flight group relay finishes its mark
 		entered()
 	}
 
-	const first = sock.relayMessage(
+	const first = suki.relayMessage(
 		group,
 		{ conversation: 'authored in-flight group send' },
 		{ messageId: 'authored-in-flight', useCachedGroupMetadata: true, useUserDevicesCache: true }
@@ -620,7 +620,7 @@ it('orders a retry marker reset after an in-flight group relay finishes its mark
 	try {
 		await sending
 		// An authored, parser-valid retry bundle is injected by the fixture repository, not live keys.
-		sock.ws.emit('CB:receipt', {
+		suki.ws.emit('CB:receipt', {
 			tag: 'receipt',
 			attrs: {
 				id: 'authored-uncached-retry',
@@ -663,7 +663,7 @@ it('orders a retry marker reset after an in-flight group relay finishes its mark
 		}
 
 		expect(rows.get(`sender-key-memory/${group}`)).toBeNull()
-		await sock.relayMessage(
+		await suki.relayMessage(
 			group,
 			{ conversation: 'authored after reset' },
 			{ messageId: 'authored-after-reset', useCachedGroupMetadata: true, useUserDevicesCache: true }
@@ -672,22 +672,22 @@ it('orders a retry marker reset after an in-flight group relay finishes its mark
 	} finally {
 		release?.()
 		await Promise.allSettled([first])
-		sock.messageRetryManager?.clear()
-		await sock.end(new Error('authored marker reset complete'))
+		suki.messageRetryManager?.clear()
+		await suki.end(new Error('authored marker reset complete'))
 	}
 })
 
 it('records only successfully transported distribution recipients', async () => {
-	const { sock, rows, group, encrypt } = await groupSendFixture([['200000000002@lid', '300000000003@lid']])
+	const { suki, rows, group, encrypt } = await groupSendFixture([['200000000002@lid', '300000000003@lid']])
 	encrypt.mockRejectedValueOnce(new Error('authored one-device encryption failure'))
 	try {
-		await sock.relayMessage(
+		await suki.relayMessage(
 			group,
 			{ conversation: 'authored partial distribution' },
 			{ messageId: 'authored-partial', useCachedGroupMetadata: true, useUserDevicesCache: true }
 		)
 		expect(rows.get(`sender-key-memory/${group}`)).toEqual({ '300000000003:2@lid': true })
-		await sock.relayMessage(
+		await suki.relayMessage(
 			group,
 			{ conversation: 'authored retry distribution' },
 			{ messageId: 'authored-next', useCachedGroupMetadata: true, useUserDevicesCache: true }
@@ -695,15 +695,15 @@ it('records only successfully transported distribution recipients', async () => 
 		expect(encrypt).toHaveBeenCalledTimes(3)
 		expect(rows.get(`sender-key-memory/${group}`)).toEqual({ '200000000002:2@lid': true, '300000000003:2@lid': true })
 	} finally {
-		sock.messageRetryManager?.clear()
-		await sock.end(new Error('authored partial distribution complete'))
+		suki.messageRetryManager?.clear()
+		await suki.end(new Error('authored partial distribution complete'))
 	}
 })
 
 it('shares the default retry cooldown across incoming and outgoing retries', async () => {
 	let repository!: ReturnType<typeof makeLibSignalRepository>
 	const remove = jest.fn<(jids: string[], scope?: 'default' | 'status') => Promise<void>>().mockResolvedValue(undefined)
-	const sock = await retryTestSocket({
+	const suki = await retryTestSocket({
 		makeSignalRepository: (state, logger, lookup) => {
 			const repo = makeLibSignalRepository(state, logger, lookup)
 			repo.validateSession = async () => ({ exists: true })
@@ -716,19 +716,19 @@ it('shares the default retry cooldown across incoming and outgoing retries', asy
 		lid = '300000000003:2@lid'
 	await repository.lidMapping.storeLIDPNMappings([{ pn, lid }])
 	try {
-		sock.messageRetryManager!.incrementRetryCount('authored-incoming-chat')
-		await sock.sendRetryRequest({
+		suki.messageRetryManager!.incrementRetryCount('authored-incoming-chat')
+		await suki.sendRetryRequest({
 			tag: 'message',
 			attrs: { id: 'authored-incoming-chat', from: pn, t: String(Math.floor(Date.now() / 1000)) },
 			content: [{ tag: 'enc', attrs: { type: 'msg', v: '2' }, content: Buffer.from('authored') }]
 		})
 		expect(remove).toHaveBeenCalledTimes(1)
-		sock.ws.emit('CB:receipt', {
+		suki.ws.emit('CB:receipt', {
 			tag: 'receipt',
 			attrs: { id: 'authored-outgoing-chat', from: lid, type: 'retry', t: String(Math.floor(Date.now() / 1000)) },
 			content: [{ tag: 'retry', attrs: { count: '2' } }]
 		})
-		const transport = sock.ws as unknown as SyntheticSocket
+		const transport = suki.ws as unknown as SyntheticSocket
 		const answered = new Set<string>()
 		for (let i = 0; i < 50; i++) {
 			// This path fetches a fresh bundle even when the cooldown prevents deletion.
@@ -736,7 +736,7 @@ it('shares the default retry cooldown across incoming and outgoing retries', asy
 			for (const node of await sentNodes(transport)) {
 				if (node.tag === 'iq' && node.attrs.xmlns === 'encrypt' && !answered.has(node.attrs.id!)) {
 					answered.add(node.attrs.id!)
-					sock.ws.emit(`TAG:${node.attrs.id}`, {
+					suki.ws.emit(`TAG:${node.attrs.id}`, {
 						tag: 'iq',
 						attrs: { id: node.attrs.id!, type: 'result' },
 						content: [{ tag: 'list', attrs: {}, content: [] }]
@@ -754,8 +754,8 @@ it('shares the default retry cooldown across incoming and outgoing retries', asy
 		).toBe(true)
 		expect(remove).toHaveBeenCalledTimes(1)
 	} finally {
-		sock.messageRetryManager?.clear()
-		await sock.end(new Error('authored bidirectional cooldown complete'))
+		suki.messageRetryManager?.clear()
+		await suki.end(new Error('authored bidirectional cooldown complete'))
 	}
 })
 
@@ -789,12 +789,12 @@ it.each([
 			flushAll: () => rows.clear()
 		}
 		jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
-		let sock: Awaited<ReturnType<typeof retryTestSocket>> | undefined
+		let suki: Awaited<ReturnType<typeof retryTestSocket>> | undefined
 		let retry: Promise<unknown> | undefined
 		try {
-			sock = await retryTestSocket({ placeholderResendCache: cache, enableRecentMessageCache: managed })
+			suki = await retryTestSocket({ placeholderResendCache: cache, enableRecentMessageCache: managed })
 			const recovered: WAMessage[] = []
-			sock.ev.on('messages.upsert', ({ messages }) => recovered.push(...messages))
+			suki.ev.on('messages.upsert', ({ messages }) => recovered.push(...messages))
 			const node = {
 				tag,
 				attrs: { id, from, participant, type: 'text', t: String(Math.floor(Date.now() / 1000)) },
@@ -803,17 +803,17 @@ it.each([
 			const { decodeMessageNode } = await import('../../Utils/decode-wa-message')
 			const { fullMessage: requestMetadata } = decodeMessageNode(
 				node,
-				sock.authState.creds.me!.id,
-				sock.authState.creds.me!.lid!
+				suki.authState.creds.me!.id,
+				suki.authState.creds.me!.lid!
 			)
 			const originalMetadata = structuredClone(requestMetadata)
 			const expected = { key: { ...requestMetadata.key } }
 			const { cleanMessage } = await import('../../Utils/process-message')
-			cleanMessage(expected, sock.authState.creds.me!.id, sock.authState.creds.me!.lid!)
-			if (path === 'unavailable') sock.ws.emit(`CB:${tag}`, node)
-			else if (path === 'direct') retry = sock.requestPlaceholderResend(requestMetadata.key, requestMetadata)
+			cleanMessage(expected, suki.authState.creds.me!.id, suki.authState.creds.me!.lid!)
+			if (path === 'unavailable') suki.ws.emit(`CB:${tag}`, node)
+			else if (path === 'direct') retry = suki.requestPlaceholderResend(requestMetadata.key, requestMetadata)
 			else {
-				retry = sock.sendRetryRequest(node, false, undefined, statusKind)
+				retry = suki.sendRetryRequest(node, false, undefined, statusKind)
 				if (managed) {
 					await retry
 					await jest.advanceTimersByTimeAsync(3000)
@@ -853,16 +853,16 @@ it.each([
 				{
 					shouldProcessHistoryMsg: false,
 					placeholderResendCache: cache,
-					ev: sock.ev,
-					creds: sock.authState.creds,
-					keyStore: sock.authState.keys,
-					signalRepository: sock.signalRepository,
+					ev: suki.ev,
+					creds: suki.authState.creds,
+					keyStore: suki.authState.keys,
+					signalRepository: suki.signalRepository,
 					options: {},
 					getMessage: async () => undefined,
 					logger: P({ level: 'silent' })
 				}
 			)
-			sock.ev.flush()
+			suki.ev.flush()
 			const message = recovered.find(
 				message => message.key.id === id && message.message?.conversation === 'authored recovered content'
 			)
@@ -879,9 +879,9 @@ it.each([
 				await jest.advanceTimersByTimeAsync(2000)
 				await retry
 			} finally {
-				sock?.messageRetryManager?.clear()
+				suki?.messageRetryManager?.clear()
 				try {
-					await sock?.end(new Error('authored placeholder test complete'))
+					await suki?.end(new Error('authored placeholder test complete'))
 				} finally {
 					jest.useRealTimers()
 				}

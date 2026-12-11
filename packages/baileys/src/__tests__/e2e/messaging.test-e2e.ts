@@ -19,7 +19,7 @@ describe('Messaging (DM)', () => {
 		const text = `Hello Bob ${Date.now()}`
 		const received = bob.waitForText(text)
 
-		await alice.sock.sendMessage(bob.meJid, { text })
+		await alice.suki.sendMessage(bob.meJid, { text })
 		const msg = await received
 
 		expect(msg.key?.fromMe).toBe(false)
@@ -30,7 +30,7 @@ describe('Messaging (DM)', () => {
 		const text = `Hello with push name ${Date.now()}`
 		const received = bob.waitForText(text)
 
-		await alice.sock.sendMessage(bob.meJid, { text })
+		await alice.suki.sendMessage(bob.meJid, { text })
 		const msg = await received
 
 		expect(msg.pushName).toBe(alice.pushName)

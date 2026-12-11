@@ -3,7 +3,7 @@ title: "JIDs"
 description: "Como o WhatsApp identifica usuários, grupos e transmissões — incluindo PN/LID."
 ---
 
-O WhatsApp identifica todo participante — usuários, grupos, listas de transmissão e feeds de status — com um **JID** (Jabber ID). JIDs vêm do protocolo XMPP e seguem o formato `local@server`. Você os encontra o tempo todo no Baileys: como destino de `sock.sendMessage`, no `key.remoteJid` de cada mensagem recebida e como parâmetro de consultas a grupos e contatos.
+O WhatsApp identifica todo participante — usuários, grupos, listas de transmissão e feeds de status — com um **JID** (Jabber ID). JIDs vêm do protocolo XMPP e seguem o formato `local@server`. Você os encontra o tempo todo no Baileys: como destino de `suki.sendMessage`, no `key.remoteJid` de cada mensagem recebida e como parâmetro de consultas a grupos e contatos.
 
 O WhatsApp moderno identifica a mesma pessoa de duas formas, dependendo do contexto. Ambas são JIDs:
 
@@ -70,14 +70,14 @@ Ao construir um PNJID a partir de um número:
 const jid = '5511999999999@s.whatsapp.net'
 
 // Verifique se o número existe no WhatsApp antes de mandar mensagem
-const [result] = await sock.onWhatsApp(jid)
+const [result] = await suki.onWhatsApp(jid)
 if (result?.exists) {
-  await sock.sendMessage(result.jid, { text: 'Olá!' })
+  await suki.sendMessage(result.jid, { text: 'Olá!' })
 }
 ```
 
 <Tip>
-  Sempre use o JID retornado por `sock.onWhatsApp` em vez do que você construiu. O WhatsApp pode normalizar o número para um JID canônico.
+  Sempre use o JID retornado por `suki.onWhatsApp` em vez do que você construiu. O WhatsApp pode normalizar o número para um JID canônico.
 </Tip>
 
 ---
@@ -100,23 +100,23 @@ No Baileys 7.x e posteriores:
 
 ### Resolução PNJID ↔ LIDJID
 
-O WhatsApp permite resolver um número para o seu LID. O caminho inverso — de LID para número — não é geralmente suportado. Use `onWhatsApp` para verificações pontuais de existência por PN, e o store `lidMapping` em `sock.signalRepository` para conversões diretas:
+O WhatsApp permite resolver um número para o seu LID. O caminho inverso — de LID para número — não é geralmente suportado. Use `onWhatsApp` para verificações pontuais de existência por PN, e o store `lidMapping` em `suki.signalRepository` para conversões diretas:
 
 ```typescript
 // PN → LID (único)
-const lid = await sock.signalRepository.lidMapping.getLIDForPN(
+const lid = await suki.signalRepository.lidMapping.getLIDForPN(
   '5511999999999@s.whatsapp.net'
 )
 
 // PN → LID (em lote — preferido para volumes)
-const mappings = await sock.signalRepository.lidMapping.getLIDsForPNs([
+const mappings = await suki.signalRepository.lidMapping.getLIDsForPNs([
   '5511999999999@s.whatsapp.net',
   '447911123456@s.whatsapp.net',
 ])
 // [{ pn: '5511999999999@s.whatsapp.net', lid: '...@lid' }, ...]
 
 // LID → PN (apenas se o Baileys já tiver visto o mapeamento antes)
-const pn = await sock.signalRepository.lidMapping.getPNForLID('123456789012345@lid')
+const pn = await suki.signalRepository.lidMapping.getPNForLID('123456789012345@lid')
 ```
 
 Um evento `lid-mapping.update` dispara sempre que o Baileys aprende um novo par PN ↔ LID pela rede. Para consultas de diretório mais avançadas, veja [Protocolo USync](/pt-BR/advanced/usync).
@@ -244,7 +244,7 @@ META_AI_JID      // '13135550002@c.us'
 ```typescript
 import { isJidGroup, isJidBroadcast } from '@whiskeysockets/baileys'
 
-sock.ev.on('messages.upsert', ({ messages, type }) => {
+suki.ev.on('messages.upsert', ({ messages, type }) => {
   if (type !== 'notify') return
   for (const msg of messages) {
     const jid = msg.key.remoteJid!
@@ -264,7 +264,7 @@ sock.ev.on('messages.upsert', ({ messages, type }) => {
 ```typescript
 import { isJidBroadcast, isJidNewsletter } from '@whiskeysockets/baileys'
 
-const sock = makeWASocket({
+const suki = makeWASocket({
   auth: state,
   shouldIgnoreJid: (jid) => isJidBroadcast(jid) || isJidNewsletter(jid),
 })
@@ -277,7 +277,7 @@ import { areJidsSameUser } from '@whiskeysockets/baileys'
 
 const isSameUser = areJidsSameUser(
   msg.key.participant,
-  sock.user?.id
+  suki.user?.id
 )
 ```
 
@@ -288,7 +288,7 @@ import { isLidUser } from '@whiskeysockets/baileys'
 
 async function canonicalLid(jid: string): Promise<string> {
   if (isLidUser(jid)) return jid
-  const lid = await sock.signalRepository.lidMapping.getLIDForPN(jid)
+  const lid = await suki.signalRepository.lidMapping.getLIDForPN(jid)
   return lid ?? jid
 }
 ```

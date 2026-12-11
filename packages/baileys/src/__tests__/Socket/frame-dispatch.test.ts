@@ -57,8 +57,8 @@ const settle = (ms = 50) => new Promise(resolve => setTimeout(resolve, ms))
 
 const setup = async () => {
 	const { state, clear } = await makeSession()
-	const sock = makeSocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state })
-	const ws = sock.ws as unknown as FakeSocketClient
+	const suki = makeSocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state })
+	const ws = suki.ws as unknown as FakeSocketClient
 	const receive = async (...frames: BinaryNode[]) => {
 		nextFrames = frames
 		ws.emit('message', Buffer.alloc(0))
@@ -69,7 +69,7 @@ const setup = async () => {
 		ws,
 		receive,
 		teardown: async () => {
-			await sock.end(undefined)
+			await suki.end(undefined)
 			await clear()
 		}
 	}

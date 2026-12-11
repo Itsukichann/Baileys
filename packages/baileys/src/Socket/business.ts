@@ -25,8 +25,8 @@ import { makeMessagesRecvSocket } from './messages-recv'
 import { executeWMexQuery } from './mex'
 
 export const makeBusinessSocket = (config: SocketConfig) => {
-	const sock = makeMessagesRecvSocket(config)
-	const { authState, query, waUploadToServer, generateMessageTag } = sock
+	const suki = makeMessagesRecvSocket(config)
+	const { authState, query, waUploadToServer, generateMessageTag } = suki
 
 	const updateBussinesProfile = async (args: UpdateBussinesProfileProps) => {
 		const node: BinaryNode[] = []
@@ -374,7 +374,7 @@ export const makeBusinessSocket = (config: SocketConfig) => {
 	}
 
 	return {
-		...sock,
+		...suki,
 		logger: config.logger,
 		getOrderDetails,
 		getCatalog,

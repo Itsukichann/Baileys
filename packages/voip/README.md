@@ -20,8 +20,8 @@ npm i baileys-voip node-datachannel
 import makeWASocket from 'baileys'
 import { createAudioPlayer, createAudioResource, createCallManager, entersState, CallStatus } from 'baileys-voip'
 
-const sock = makeWASocket({ auth })
-const calls = createCallManager(sock)
+const suki = makeWASocket({ auth })
+const calls = createCallManager(suki)
 const player = createAudioPlayer()
 
 calls.on('incoming', async offer => {
@@ -144,7 +144,7 @@ Calls use MLow, WhatsApp's own codec. Some clients send standard Opus instead, m
 Pass the browser dialer, which uses `RTCPeerConnection`:
 
 ```ts
-createCallManager(sock, { dialRelay: createBrowserDatachannelDialer() })
+createCallManager(suki, { dialRelay: createBrowserDatachannelDialer() })
 ```
 
 ## Examples

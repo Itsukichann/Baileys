@@ -49,7 +49,7 @@ const product = {
 }
 
 describe('business catalog over MEX', () => {
-	const sock = makeBusinessSocket(DEFAULT_CONNECTION_CONFIG)
+	const suki = makeBusinessSocket(DEFAULT_CONNECTION_CONFIG)
 
 	afterEach(() => query.mockReset())
 
@@ -68,7 +68,7 @@ describe('business catalog over MEX', () => {
 			})
 		)
 
-		const result = await sock.getCatalog({ jid: OTHER, limit: 50, cursor: 'cursor-1' })
+		const result = await suki.getCatalog({ jid: OTHER, limit: 50, cursor: 'cursor-1' })
 
 		const { iq, queryId, body } = sentQuery(0)
 		expect(iq.attrs).toMatchObject({ type: 'get', xmlns: 'w:mex' })
@@ -110,7 +110,7 @@ describe('business catalog over MEX', () => {
 	it('getCatalog defaults to the own LID and handles an empty catalog', async () => {
 		query.mockResolvedValue(mexResult({ xwa_product_catalog_get_product_catalog: { product_catalog: null } }))
 
-		await expect(sock.getCatalog({})).resolves.toEqual({ products: [], nextPageCursor: undefined })
+		await expect(suki.getCatalog({})).resolves.toEqual({ products: [], nextPageCursor: undefined })
 		const { body } = sentQuery(0)
 		expect(body.variables.request.product_catalog.jid).toBe(ME_LID)
 		expect(body.variables.request.product_catalog.limit).toBe('10')
@@ -132,7 +132,7 @@ describe('business catalog over MEX', () => {
 			]
 		})
 
-		await expect(sock.getCatalog({ jid: OTHER })).rejects.toMatchObject({
+		await expect(suki.getCatalog({ jid: OTHER })).rejects.toMatchObject({
 			message: 'GraphQL server error: catalog not found',
 			output: { statusCode: 404 }
 		})
@@ -149,7 +149,7 @@ describe('business catalog over MEX', () => {
 			})
 		)
 
-		const result = await sock.getCollections(OTHER, 20)
+		const result = await suki.getCollections(OTHER, 20)
 
 		const { queryId, body } = sentQuery(0)
 		expect(queryId).toBe(QueryIds.CATALOG_COLLECTIONS)

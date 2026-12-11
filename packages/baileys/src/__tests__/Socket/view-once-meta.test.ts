@@ -66,7 +66,7 @@ const relay = async (message: WAMessageContent, participant?: { jid: string; cou
 		['5550001111', [{ user: '5550001111', server: 's.whatsapp.net', device: 0 }]],
 		['5511999999999', []]
 	])
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		logger: P({ level: 'silent' }),
 		markOnlineOnConnect: false,
@@ -95,18 +95,18 @@ const relay = async (message: WAMessageContent, participant?: { jid: string; cou
 			encryptMessage: async () => ({ type: 'msg' as const, ciphertext: new Uint8Array([1, 2, 3]) })
 		})
 	})
-	const ws = sock.ws as unknown as FakeSocketClient
-	await sock.signalRepository.lidMapping.storeLIDPNMappings([{ lid: CONTACT_LID, pn: CONTACT }])
+	const ws = suki.ws as unknown as FakeSocketClient
+	await suki.signalRepository.lidMapping.storeLIDPNMappings([{ lid: CONTACT_LID, pn: CONTACT }])
 
 	try {
-		await sock.relayMessage(CONTACT, message, { messageId: 'MSG_1', participant })
+		await suki.relayMessage(CONTACT, message, { messageId: 'MSG_1', participant })
 		const nodes = await Promise.all(ws.sent.map(decodeSentFrame))
 		const stanza = nodes.find(node => node.tag === 'message' && node.attrs.id === 'MSG_1')
 		expect(stanza).toBeDefined()
 		return stanza!
 	} finally {
 		await new Promise(resolve => setTimeout(resolve, 50))
-		await sock.end(undefined)
+		await suki.end(undefined)
 	}
 }
 

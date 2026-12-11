@@ -3,12 +3,12 @@ title: "Atender e fazer chamadas"
 description: "Use o gerenciador de chamadas para atender, recusar, fazer e desligar chamadas 1:1."
 ---
 
-Tudo começa com um gerenciador de chamadas. `createCallManager(sock)` recebe um socket da Baileys, carrega o engine de chamadas e começa a ler os stanzas de chamada do socket.
+Tudo começa com um gerenciador de chamadas. `createCallManager(suki)` recebe um socket da Baileys, carrega o engine de chamadas e começa a ler os stanzas de chamada do socket.
 
 ```typescript
 import { createCallManager } from 'baileys-voip'
 
-const calls = createCallManager(sock)
+const calls = createCallManager(suki)
 calls.on('error', error => console.error('call handling failed', error))
 ```
 

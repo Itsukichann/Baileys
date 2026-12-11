@@ -85,7 +85,7 @@ const makeHarness = () => {
 	const keyFetches: { jid: string; reason?: string }[][] = []
 	const creds = initAuthCreds()
 	creds.me = { id: ME_PN, lid: ME_LID, name: 'Me' }
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		logger: P({ level: 'silent' }),
 		markOnlineOnConnect: false,
@@ -95,7 +95,7 @@ const makeHarness = () => {
 			validateSession: async () => ({ exists: true })
 		})
 	})
-	const ws = sock.ws as unknown as FakeSocketClient
+	const ws = suki.ws as unknown as FakeSocketClient
 
 	const respond = (node: BinaryNode) => {
 		const { id } = node.attrs
@@ -149,7 +149,7 @@ const makeHarness = () => {
 		void decodeSentFrame(frame).then(node => node && respond(node))
 	}
 
-	return { sock, keyFetches }
+	return { suki, keyFetches }
 }
 
 // a socket is built per test; give it room on a loaded machine
@@ -157,40 +157,40 @@ jest.setTimeout(60_000)
 
 describe('getUSyncDevices session refresh', () => {
 	it('forces a session refresh only the first time a LID is mapped', async () => {
-		const { sock, keyFetches } = makeHarness()
+		const { suki, keyFetches } = makeHarness()
 		try {
-			await sock.getUSyncDevices([CONTACT_PN], false, false)
+			await suki.getUSyncDevices([CONTACT_PN], false, false)
 			expect(keyFetches).toEqual([[{ jid: CONTACT_LID, reason: 'identity' }]])
 
 			// The mapping is known now and the session is valid: nothing to fetch, nothing to replace
-			await sock.getUSyncDevices([CONTACT_PN], false, false)
-			await sock.getUSyncDevices([CONTACT_PN], false, false)
+			await suki.getUSyncDevices([CONTACT_PN], false, false)
+			await suki.getUSyncDevices([CONTACT_PN], false, false)
 			expect(keyFetches).toHaveLength(1)
 		} finally {
-			await sock.end(undefined)
+			await suki.end(undefined)
 		}
 	})
 
 	it('does not force a refresh for a LID that was already mapped', async () => {
-		const { sock, keyFetches } = makeHarness()
+		const { suki, keyFetches } = makeHarness()
 		try {
-			await sock.signalRepository.lidMapping.storeLIDPNMappings([{ lid: CONTACT_LID, pn: CONTACT_PN }])
-			await sock.getUSyncDevices([CONTACT_PN], false, false)
+			await suki.signalRepository.lidMapping.storeLIDPNMappings([{ lid: CONTACT_LID, pn: CONTACT_PN }])
+			await suki.getUSyncDevices([CONTACT_PN], false, false)
 			expect(keyFetches).toEqual([])
 		} finally {
-			await sock.end(undefined)
+			await suki.end(undefined)
 		}
 	})
 
 	it('forces a refresh when the LID mapped to a PN changed', async () => {
-		const { sock, keyFetches } = makeHarness()
+		const { suki, keyFetches } = makeHarness()
 		try {
-			await sock.signalRepository.lidMapping.storeLIDPNMappings([{ lid: '333333333333333@lid', pn: CONTACT_PN }])
-			await sock.getUSyncDevices([CONTACT_PN], false, false)
+			await suki.signalRepository.lidMapping.storeLIDPNMappings([{ lid: '333333333333333@lid', pn: CONTACT_PN }])
+			await suki.getUSyncDevices([CONTACT_PN], false, false)
 			expect(keyFetches).toEqual([[{ jid: CONTACT_LID, reason: 'identity' }]])
-			expect(await sock.signalRepository.lidMapping.getLIDForPN(CONTACT_PN, { useUSync: false })).toBe(CONTACT_LID)
+			expect(await suki.signalRepository.lidMapping.getLIDForPN(CONTACT_PN, { useUSync: false })).toBe(CONTACT_LID)
 		} finally {
-			await sock.end(undefined)
+			await suki.end(undefined)
 		}
 	})
 })

@@ -6,20 +6,20 @@ description: "Edite, delete, marque como lido e atualize digitação ou presenç
 ## Deletar mensagem para todos
 
 ```typescript
-const msg = await sock.sendMessage(jid, { text: 'hello world' })
-await sock.sendMessage(jid, { delete: msg.key })
+const msg = await suki.sendMessage(jid, { text: 'hello world' })
+await suki.sendMessage(jid, { delete: msg.key })
 ```
 
 <Note>
-  Para deletar só para você, use `sock.chatModify` com `clear`. Veja [gerenciar conversas](/pt-BR/messaging/chat-management).
+  Para deletar só para você, use `suki.chatModify` com `clear`. Veja [gerenciar conversas](/pt-BR/messaging/chat-management).
 </Note>
 
 ## Editar mensagem
 
 ```typescript
-const sent = await sock.sendMessage(jid, { text: 'hello world' })
+const sent = await suki.sendMessage(jid, { text: 'hello world' })
 
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
       text: 'updated text goes here',
       edit: sent.key,
     });
@@ -31,13 +31,13 @@ O Baileys exige marcar keys individuais — não dá para marcar uma conversa in
 
 ```typescript
 const key: WAMessageKey
-await sock.readMessages([key])
+await suki.readMessages([key])
 ```
 
 ## Atualizar presença
 
 ```typescript
-await sock.sendPresenceUpdate('available', jid)
+await suki.sendPresenceUpdate('available', jid)
 ```
 
 | Valor | Significado |
@@ -53,7 +53,7 @@ await sock.sendPresenceUpdate('available', jid)
 </Warning>
 
 <Note>
-  Marque o Baileys como offline com `sock.sendPresenceUpdate('unavailable')` se quiser pushes no celular enquanto o bot roda.
+  Marque o Baileys como offline com `suki.sendPresenceUpdate('unavailable')` se quiser pushes no celular enquanto o bot roda.
 </Note>
 
 Para chamadas, veja [Lidar com chamadas do WhatsApp](/pt-BR/advanced/calls).

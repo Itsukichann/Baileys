@@ -14,7 +14,7 @@ WhatsApp built these messages for business accounts. WhatsApp Web renders them f
 `interactive` with `nativeFlow` sends an `interactiveMessage`. This is the format WhatsApp uses for current business messages.
 
 ```typescript
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	interactive: {
 		header: { title: 'Sizes' },
 		body: 'Pick a size',
@@ -32,7 +32,7 @@ await sock.sendMessage(jid, {
 Call-to-action buttons open a link, start a call or copy a code. They do not send a reply.
 
 ```typescript
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	interactive: {
 		body: 'Your order has shipped',
 		nativeFlow: {
@@ -53,7 +53,7 @@ A message holds either quick replies (up to 10) or call-to-action buttons (up to
 The header can carry one image, video or document. Baileys uploads it like any other media.
 
 ```typescript
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	interactive: {
 		header: { image: { url: './product.jpg' } },
 		body: 'New arrival',
@@ -71,7 +71,7 @@ For a document header, pass `mimetype` and optionally `fileName` next to `docume
 `single_select` opens a list sheet and `send_location` asks for a location. Only the phone apps show them; WhatsApp Web asks the user to open the phone.
 
 ```typescript
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	interactive: {
 		body: 'What would you like?',
 		nativeFlow: {
@@ -108,7 +108,7 @@ For any other flow, such as `review_and_pay` or `galaxy_message`, pass the butto
 A carousel is a row of cards. Each card needs an image or video header and its own buttons.
 
 ```typescript
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	interactive: {
 		body: 'Our picks this week',
 		carousel: {
@@ -134,7 +134,7 @@ await sock.sendMessage(jid, {
 `list` sends a single-select `listMessage`. The recipient opens it with the button and picks one row.
 
 ```typescript
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	list: {
 		title: 'Menu',
 		body: 'Choose a drink',
@@ -158,7 +158,7 @@ await sock.sendMessage(jid, {
 `replyButtons` sends the older `buttonsMessage`. Prefer native flow quick replies for new code.
 
 ```typescript
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	replyButtons: {
 		header: { title: 'Confirm' },
 		body: 'Continue with the order?',
@@ -178,7 +178,7 @@ The header can also be an image, video, document or location.
 `template` sends a `templateMessage` with quick reply, URL and call buttons.
 
 ```typescript
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	template: {
 		body: 'Your appointment is tomorrow',
 		buttons: [
@@ -201,7 +201,7 @@ Replies arrive in `messages.upsert` like any other message. `getInteractiveRespo
 ```typescript
 import { getInteractiveResponse } from '@itsukichan/baileys'
 
-sock.ev.on('messages.upsert', ({ messages }) => {
+suki.ev.on('messages.upsert', ({ messages }) => {
 	for (const msg of messages) {
 		const response = getInteractiveResponse(msg)
 		if (!response) continue
@@ -242,19 +242,19 @@ You can answer interactive messages from Baileys too.
 import { proto } from '@itsukichan/baileys'
 
 // quick reply on an interactive message or template
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	buttonReply: { id: 'size_l', displayText: 'Large', index: 1 },
 	type: 'template'
 }, { quoted: msg })
 
 // reply button
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	buttonReply: { id: 'yes', displayText: 'Yes', index: 0 },
 	type: 'plain'
 })
 
 // list row
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	listReply: {
 		title: 'Tea',
 		listType: proto.Message.ListResponseMessage.ListType.SINGLE_SELECT,
@@ -263,7 +263,7 @@ await sock.sendMessage(jid, {
 })
 
 // native flow
-await sock.sendMessage(jid, {
+await suki.sendMessage(jid, {
 	nativeFlowResponse: { name: 'galaxy_message', params: { flow_token: 'abc' }, body: 'Sent' }
 })
 ```
@@ -299,7 +299,7 @@ If you build the proto yourself and send it with `relayMessage`, add the node wi
 import { getBizNodeForMessage } from '@itsukichan/baileys'
 
 const bizNode = getBizNodeForMessage(message)
-await sock.relayMessage(jid, message, {
+await suki.relayMessage(jid, message, {
 	additionalNodes: bizNode ? [bizNode] : []
 })
 ```

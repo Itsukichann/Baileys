@@ -58,7 +58,7 @@ const setup = async (
 ) => {
 	const { state, clear } = await makeSession()
 	state.creds.me = { id: ME_ID, name: 'Me' }
-	const sock = makeWASocket({
+	const suki = makeWASocket({
 		...DEFAULT_CONNECTION_CONFIG,
 		auth: state,
 		markOnlineOnConnect: false,
@@ -66,14 +66,14 @@ const setup = async (
 		defaultQueryTimeoutMs
 	})
 	const upserts: WAMessage[] = []
-	sock.ev.on('messages.upsert', ({ messages }) => upserts.push(...messages))
+	suki.ev.on('messages.upsert', ({ messages }) => upserts.push(...messages))
 	return {
-		sock,
+		suki,
 		state,
-		ws: sock.ws as unknown as FakeSocketClient,
+		ws: suki.ws as unknown as FakeSocketClient,
 		upserts,
 		teardown: async () => {
-			await sock.end(undefined)
+			await suki.end(undefined)
 			await clear()
 		}
 	}
@@ -128,10 +128,10 @@ describe('Meta AI msmsg replies', () => {
 
 	it('are decrypted with the secret Baileys stored when we sent the message, without getMessage', async () => {
 		const getMessage = jest.fn(async () => undefined)
-		const { sock, state, upserts, teardown } = await setup(getMessage, 500)
+		const { suki, state, upserts, teardown } = await setup(getMessage, 500)
 		try {
 			// the relay cannot finish without a server; the secret is stored before it sends
-			sock
+			suki
 				.relayMessage(
 					BOT,
 					{ conversation: 'hi bot', messageContextInfo: { messageSecret: Buffer.from(vector.secret, 'hex') } },
@@ -140,14 +140,14 @@ describe('Meta AI msmsg replies', () => {
 				.catch(() => {})
 			await settle(50)
 			const sentKey = { remoteJid: BOT, fromMe: true, id: OUTBOUND_ID }
-			expect(await sock.messageSecretStore.get(sentKey)).toMatchObject({
+			expect(await suki.messageSecretStore.get(sentKey)).toMatchObject({
 				messageSecret: Buffer.from(vector.secret, 'hex')
 			})
 			// and it reached the auth key store, not only the in-memory cache
 			const persisted = await new MessageSecretStore(state.keys, () => ME_ID).get(sentKey)
 			expect(persisted?.messageSecret).toEqual(Buffer.from(vector.secret, 'hex'))
 
-			sock.ws.emit('CB:message', botReply())
+			suki.ws.emit('CB:message', botReply())
 			await settle()
 
 			expect(upserts).toHaveLength(1)

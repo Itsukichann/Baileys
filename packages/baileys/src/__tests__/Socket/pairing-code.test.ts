@@ -76,19 +76,19 @@ const isCompanionHello = (node: BinaryNode) =>
 
 const setup = async () => {
 	const { state, clear } = await makeSession()
-	const sock = makeSocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, defaultQueryTimeoutMs: 2_000 })
-	const ws = sock.ws as unknown as FakeSocketClient
+	const suki = makeSocket({ ...DEFAULT_CONNECTION_CONFIG, auth: state, defaultQueryTimeoutMs: 2_000 })
+	const ws = suki.ws as unknown as FakeSocketClient
 	deliver = frames => {
 		nextFrames = frames
 		ws.emit('message', Buffer.alloc(0))
 	}
 
 	return {
-		sock,
+		suki,
 		teardown: async () => {
 			reply = undefined
 			deliver = undefined
-			await sock.end(undefined)
+			await suki.end(undefined)
 			await clear()
 		}
 	}
@@ -104,17 +104,17 @@ describe('requestPairingCode', () => {
 						content: [{ tag: 'error', attrs: { code: '400', text: 'bad-request' } }]
 					}
 				: undefined
-		const { sock, teardown } = await setup()
+		const { suki, teardown } = await setup()
 		try {
 			const updates: unknown[] = []
-			sock.ev.on('creds.update', update => updates.push({ me: update.me, pairingCode: update.pairingCode }))
-			await expect(sock.requestPairingCode('15550000001')).rejects.toMatchObject({
+			suki.ev.on('creds.update', update => updates.push({ me: update.me, pairingCode: update.pairingCode }))
+			await expect(suki.requestPairingCode('15550000001')).rejects.toMatchObject({
 				message: 'bad-request',
 				data: 400
 			})
 			// the provisional registration is undone, so the next connection registers instead of logging in
-			expect(sock.authState.creds.me).toBeUndefined()
-			expect(sock.authState.creds.pairingCode).toBeUndefined()
+			expect(suki.authState.creds.me).toBeUndefined()
+			expect(suki.authState.creds.pairingCode).toBeUndefined()
 			expect(updates.at(-1)).toEqual({ me: undefined, pairingCode: undefined })
 		} finally {
 			await teardown()
@@ -136,11 +136,11 @@ describe('requestPairingCode', () => {
 						]
 					}
 				: undefined
-		const { sock, teardown } = await setup()
+		const { suki, teardown } = await setup()
 		try {
-			await expect(sock.requestPairingCode('15550000001', 'ABCD1234')).resolves.toBe('ABCD1234')
-			expect(sock.authState.creds.me?.id).toBe('15550000001@s.whatsapp.net')
-			expect(sock.authState.creds.pairingCode).toBe('ABCD1234')
+			await expect(suki.requestPairingCode('15550000001', 'ABCD1234')).resolves.toBe('ABCD1234')
+			expect(suki.authState.creds.me?.id).toBe('15550000001@s.whatsapp.net')
+			expect(suki.authState.creds.pairingCode).toBe('ABCD1234')
 		} finally {
 			await teardown()
 		}

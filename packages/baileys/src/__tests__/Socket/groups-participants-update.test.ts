@@ -29,7 +29,7 @@ const actionResult = (action: string, participants: BinaryNode['attrs'][]): Bina
 })
 
 describe('groupParticipantsUpdate', () => {
-	const sock = makeGroupsSocket(DEFAULT_CONNECTION_CONFIG)
+	const suki = makeGroupsSocket(DEFAULT_CONNECTION_CONFIG)
 
 	afterEach(() => query.mockReset())
 
@@ -38,7 +38,7 @@ describe('groupParticipantsUpdate', () => {
 		async action => {
 			query.mockResolvedValue(actionResult(action, [{ jid: LID, phone_number: PN }]))
 
-			const [result] = await sock.groupParticipantsUpdate(GROUP, [LID], action)
+			const [result] = await suki.groupParticipantsUpdate(GROUP, [LID], action)
 
 			expect(result).toMatchObject({ status: '200', jid: LID, phoneNumber: PN })
 		}
@@ -47,7 +47,7 @@ describe('groupParticipantsUpdate', () => {
 	it('leaves phoneNumber unset when the server sends none', async () => {
 		query.mockResolvedValue(actionResult('add', [{ jid: PN, error: '403' }]))
 
-		const [result] = await sock.groupParticipantsUpdate(GROUP, [PN], 'add')
+		const [result] = await suki.groupParticipantsUpdate(GROUP, [PN], 'add')
 
 		expect(result).toMatchObject({ status: '403', jid: PN })
 		expect(result?.phoneNumber).toBeUndefined()

@@ -27,10 +27,10 @@ import {
 
 const [file = './hello.mp3', target] = process.argv.slice(2)
 const { state, saveCreds } = await useMultiFileAuthState(process.env.AUTH_DIR ?? 'examples/.auth')
-const sock = makeWASocket({ auth: state })
-sock.ev.on('creds.update', saveCreds)
+const suki = makeWASocket({ auth: state })
+suki.ev.on('creds.update', saveCreds)
 
-const calls = createCallManager(sock)
+const calls = createCallManager(suki)
 const player = createAudioPlayer()
 
 async function join(call: Call) {
@@ -86,7 +86,7 @@ async function start(target: string): Promise<Call> {
 	return calls.placeGroupCall(target.endsWith('@g.us') ? target : target.split(','))
 }
 
-sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
+suki.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
 	if (qr) qrcode.generate(qr, { small: true })
 	if (connection === 'open' && target) {
 		start(target)

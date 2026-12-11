@@ -113,7 +113,7 @@ const MUTATIONS = [
 			replaceInDts(r, 'lib/Socket', /^ *fetchStatus: \(.*\n/gm, '')
 		},
 		expect: [
-			{ check: 'socket', kind: 'member-removed', id: 'sock.fetchStatus' },
+			{ check: 'socket', kind: 'member-removed', id: 'suki.fetchStatus' },
 			{ check: 'types', kind: 'type-members-removed', id: '<root>:WASocket' }
 		]
 	},

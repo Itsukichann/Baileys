@@ -282,11 +282,11 @@ type TcTokenIssuanceSocket = TcTokenSocket & {
 const inFlightIssuances = new WeakMap<SignalKeyStoreWithTransaction, Set<string>>()
 
 /** Read the unexpired trusted-contact token for a peer in its storage namespace. */
-export async function readTcToken(sock: TcTokenSocket, jid: string, logger?: ILogger): Promise<Uint8Array | undefined> {
+export async function readTcToken(suki: TcTokenSocket, jid: string, logger?: ILogger): Promise<Uint8Array | undefined> {
 	try {
-		const { lidMapping } = sock.signalRepository
+		const { lidMapping } = suki.signalRepository
 		const storageJid = await resolveTcTokenJid(jidNormalizedUser(jid), lidMapping.getLIDForPN.bind(lidMapping))
-		const { [storageJid]: entry } = await sock.authState.keys.get('tctoken', [storageJid])
+		const { [storageJid]: entry } = await suki.authState.keys.get('tctoken', [storageJid])
 		if (entry?.token?.length && !isTcTokenExpired(entry.timestamp)) {
 			return entry.token
 		}
@@ -297,13 +297,13 @@ export async function readTcToken(sock: TcTokenSocket, jid: string, logger?: ILo
 }
 
 /** Issue a trusted-contact token after a send if the peer is eligible and the token is due. */
-export async function issueTcTokenIfNeeded(sock: TcTokenIssuanceSocket, jid: string, logger?: ILogger): Promise<void> {
+export async function issueTcTokenIfNeeded(suki: TcTokenIssuanceSocket, jid: string, logger?: ILogger): Promise<void> {
 	try {
 		const userJid = jidNormalizedUser(jid)
 		if (!isRegularUser(userJid)) return
 
-		const { keys } = sock.authState
-		const { lidMapping } = sock.signalRepository
+		const { keys } = suki.authState
+		const { lidMapping } = suki.signalRepository
 		const getLIDForPN = lidMapping.getLIDForPN.bind(lidMapping)
 		const storageJid = await resolveTcTokenJid(userJid, getLIDForPN)
 		let inFlight = inFlightIssuances.get(keys)
@@ -322,11 +322,11 @@ export async function issueTcTokenIfNeeded(sock: TcTokenIssuanceSocket, jid: str
 			const issueTimestamp = unixTimestampSeconds()
 			const issueJid = await resolveIssuanceJid(
 				userJid,
-				sock.serverProps.lidTrustedTokenIssueToLid,
+				suki.serverProps.lidTrustedTokenIssueToLid,
 				getLIDForPN,
 				lidMapping.getPNForLID.bind(lidMapping)
 			)
-			const result = await sock.issuePrivacyTokens([issueJid], issueTimestamp)
+			const result = await suki.issuePrivacyTokens([issueJid], issueTimestamp)
 			await storeTcTokensFromIqResult({ result, fallbackJid: storageJid, keys, getLIDForPN })
 
 			await keys.transactWith(

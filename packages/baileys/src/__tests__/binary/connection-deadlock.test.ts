@@ -12,17 +12,17 @@ describe('Connection Deadlock Test', () => {
 
 		state.creds.me = { id: '1234567890:1@s.whatsapp.net', name: 'Test User' }
 
-		const sock = makeWASocket({
+		const suki = makeWASocket({
 			...DEFAULT_CONNECTION_CONFIG,
 			auth: state,
 			shouldSyncHistoryMessage: () => false
 		})
 
 		const regularMessageListener = jest.fn()
-		sock.ev.on('messages.upsert', regularMessageListener)
+		suki.ev.on('messages.upsert', regularMessageListener)
 
 		// 1. Simulate receiving pending notifications. This activates the buffer.
-		sock.ev.emit('connection.update', { receivedPendingNotifications: true })
+		suki.ev.emit('connection.update', { receivedPendingNotifications: true })
 
 		// 2. Now, emit a regular message. Because the previous step should have
 		// flushed the buffer, this message should be processed immediately.
@@ -31,7 +31,7 @@ describe('Connection Deadlock Test', () => {
 			messageTimestamp: Date.now() / 1000,
 			message: { conversation: 'Hello, world!' }
 		}) as WAMessage
-		sock.ev.emit('messages.upsert', { messages: [regularMessage], type: 'notify' })
+		suki.ev.emit('messages.upsert', { messages: [regularMessage], type: 'notify' })
 		// Wait for the event loop to process any final events.
 		await new Promise(resolve => setTimeout(resolve, 50))
 
@@ -48,7 +48,7 @@ describe('Connection Deadlock Test', () => {
 			})
 		)
 
-		await sock.end(new Error('Test completed'))
+		await suki.end(new Error('Test completed'))
 		await clear()
 	})
 })
