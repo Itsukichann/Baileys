@@ -11,7 +11,7 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
     O Baileys não reconecta automaticamente — é proposital. Cheque `DisconnectReason.loggedOut` antes de retry. `401` = deslogado ativamente, não adianta retry.
 
     ```typescript
-    import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeysockets/baileys'
+    import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@itsukichan/baileys'
     import { Boom } from '@hapi/boom'
 
     async function connectToWhatsApp () {
@@ -65,7 +65,7 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
 
     ```typescript
     import NodeCache from '@cacheable/node-cache'
-    import { CacheStore } from '@whiskeysockets/baileys'
+    import { CacheStore } from '@itsukichan/baileys'
 
     const msgRetryCounterCache = new NodeCache() as CacheStore
 
@@ -80,7 +80,7 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
     Você precisa de `getMessage` em `SocketConfig` e `getAggregateVotesInPollMessage`.
 
     ```typescript
-    import { getAggregateVotesInPollMessage } from '@whiskeysockets/baileys'
+    import { getAggregateVotesInPollMessage } from '@itsukichan/baileys'
 
     suki.ev.on('messages.update', async event => {
         for(const { key, update } of event) {
@@ -182,7 +182,7 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
 
     ```typescript
     import { createWriteStream } from 'fs'
-    import { downloadMediaMessage, getContentType } from '@whiskeysockets/baileys'
+    import { downloadMediaMessage, getContentType } from '@itsukichan/baileys'
 
     suki.ev.on('messages.upsert', async ({ messages }) => {
         for (const m of messages) {
@@ -212,7 +212,7 @@ description: "Quedas de conexão, falhas de QR, entrega, sessão e erros de míd
 ## Debug logging completo
 
 ```typescript
-import makeWASocket from '@whiskeysockets/baileys'
+import makeWASocket from '@itsukichan/baileys'
 import P from 'pino'
 
 const suki = makeWASocket({

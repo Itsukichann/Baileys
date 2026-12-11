@@ -12,7 +12,7 @@ Toda conexão Baileys começa chamando `makeWASocket` com um objeto `SocketConfi
 O único campo verdadeiramente obrigatório. Você deve passar um objeto `AuthenticationState`.
 
 ```typescript
-import makeWASocket, { useMultiFileAuthState, makeCacheableSignalKeyStore } from '@whiskeysockets/baileys'
+import makeWASocket, { useMultiFileAuthState, makeCacheableSignalKeyStore } from '@itsukichan/baileys'
 import P from 'pino'
 
 const logger = P({ level: 'silent' })
@@ -41,7 +41,7 @@ suki.ev.on('creds.update', saveCreds)
 Controla como o Baileys se identifica para o WhatsApp. Use a constante `Browsers` em vez de escrever a tupla manualmente — é também o nome que aparece em **Aparelhos conectados**.
 
 ```typescript
-import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
+import makeWASocket, { Browsers } from '@itsukichan/baileys'
 
 const suki = makeWASocket({
   auth: state,
@@ -67,7 +67,7 @@ O navegador escolhido também afeta quanto histórico o WhatsApp envia na primei
 Por padrão, o Baileys conecta com um perfil Chrome, o que limita quanto histórico o WhatsApp entrega. `syncFullHistory` já é `true` por padrão — o passo decisivo é trocar o preset de navegador para `Browsers.macOS('Desktop')`, que o WhatsApp trata como cliente desktop elegível para histórico estendido.
 
 ```typescript
-import makeWASocket, { Browsers } from '@whiskeysockets/baileys'
+import makeWASocket, { Browsers } from '@itsukichan/baileys'
 
 const suki = makeWASocket({
   auth: state,
@@ -125,7 +125,7 @@ Callback que recebe um `WAMessageKey` e retorna a `proto.IMessage` correspondent
 Retorne a mensagem salva só quando o `fromMe` dela bater com o da chave recebida. Não descarte chaves com `fromMe: false`: votos em enquetes que você não criou, enviadas antes da 7.2.0, deixariam de ser descriptografados. Incluir o `fromMe` na chave do seu store resolve as duas coisas:
 
 ```typescript
-import type { proto, WAMessageKey } from '@whiskeysockets/baileys'
+import type { proto, WAMessageKey } from '@itsukichan/baileys'
 
 // Implementação mínima com um Map (troque pelo seu banco de dados)
 const messageStore = new Map<string, proto.IMessage>()
@@ -191,7 +191,7 @@ Cache que conta quantas vezes o Baileys tentou reenviar.
 
 ```typescript
 import NodeCache from '@cacheable/node-cache'
-import { CacheStore } from '@whiskeysockets/baileys'
+import { CacheStore } from '@itsukichan/baileys'
 
 const msgRetryCounterCache = new NodeCache() as CacheStore
 
@@ -239,7 +239,7 @@ suki.ev.on('group-participants.update', async (event) => {
 ### `shouldIgnoreJid`
 
 ```typescript
-import { isJidBroadcast, isJidNewsletter } from '@whiskeysockets/baileys'
+import { isJidBroadcast, isJidNewsletter } from '@itsukichan/baileys'
 
 const suki = makeWASocket({
   auth: state,
@@ -287,7 +287,7 @@ import makeWASocket, {
   fetchLatestBaileysVersion,
   proto,
   type WAMessageKey,
-} from '@whiskeysockets/baileys'
+} from '@itsukichan/baileys'
 import NodeCache from '@cacheable/node-cache'
 import P from 'pino'
 
